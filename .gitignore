@@ -38,10 +38,10 @@ apps/web/src-tauri/.cargo/
 *.so
 *.a
 
-# Data volumes (local dev)
-data/
-storage/
-tmp/
+# Data volumes (local dev, repo root only)
+/data/
+/storage/
+/tmp/
 
 # OS & Editors
 .DS_Store
