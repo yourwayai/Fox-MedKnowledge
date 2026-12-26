@@ -1,0 +1,159 @@
+# Fox-MedKnowledge TODO List (v0.1.0)
+
+> 基于 [medknowledge-ai-engineering-plan.md](architecture/medknowledge-ai-engineering-plan.md) 与 [ADR-0001](decisions/ADR-0001-architecture.md) 整理。
+> 仓库基座：[`apps/web/`](../apps/web/)（Vite + React 18 + TS + Tailwind + Zustand，源自 `yourwayai/fox` v0.2.5）+ [`backend/`](../backend/)（FastAPI + Celery + PostgreSQL + Redis + Qdrant + MinIO）。
+> 范围底线：**开源、自托管、中英文双语、Apache License 2.0、仅用于学习与研究辅助（非临床决策系统）**。
+
+---
+
+## Sprint 0：工程准备（第 1 周）
+
+- [x] **S0-1** 初始化 Monorepo 仓库并推送至 `yourwayai/Fox-MedKnowledge`（`487dfdf`）
+- [x] **S0-2** 迁移 `yourwayai/fox` v0.2.5 前端至 `apps/web/`（保留 `src-tauri/` 冻结作为可选桌面端）
+- [x] **S0-3** 初始化 `backend/`（FastAPI、Celery、配置加载、Fernet 加解密与日志脱敏、5 类适配器 `Protocol`）
+- [x] **S0-4** 配置 `docker-compose.yml`、`infra/nginx/default.conf`（同源 `/api/` 反代 + SSE 关闭缓冲）、`.env.example`、`Makefile`
+- [x] **S0-5** 配置社区与合规文件：`LICENSE`（Apache 2.0）、`NOTICE`、`THIRD_PARTY_LICENSES/fox-MIT.txt`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`README.md`（中英双语）
+- [x] **S0-6** 编写架构决策记录 [ADR-0001](decisions/ADR-0001-architecture.md)（保留 Vite+React 前端 + 模块化单体后端 + 冻结 Tauri）
+- [x] **S0-7** 搭建 GitHub Actions CI（前端 `npm ci`/`test`/`build`，后端 `ruff`/`pytest`）并修复 `.gitignore` 导致 CI 通过（`7c202b3`）
+- [ ] **S0-8** 补充 `docs/decisions/` 其余 ADR：存储与对象键设计、模型接入与加密策略、OCSR 可插拔适配器策略
+- [ ] **S0-9** 在 `infra/` 补充 MinIO bucket 自动初始化脚本（init job），确保 API 接受上传前 bucket 已存在
+- [ ] **S0-10**（可选）升级 GitHub Actions 中的 `actions/checkout` / `setup-node` / `setup-python` 版本，消除 Node 20 弃用提示
+
+---
+
+## Sprint 1：文档基础（第 2–3 周）
+
+### 后端数据库与任务层（`backend/`）
+- [ ] **S1-1** 搭建 SQLAlchemy 2 Session/Base 与 Alembic 配置，编写初始迁移（全部 UUID 主键，保留 `user_id` 归属与必要索引）：
+  - `users`（先支持 `local_single_user` 默认安装级用户）
+  - `provider_configs`（`encrypted_api_key` 密文列）
+  - `documents`（含 `sha256`、`storage_key`、`status`、`parse_version`）
+  - `document_pages`（唯一约束 `(document_id, page_number)`）
+  - `document_blocks`（含 `bbox`、`section_path`、`block_type`）
+  - `document_assets`（`image` / `table_image` / `chemical_candidate`）
+  - `chemical_structures`（分离 `raw_smiles` 与规范化/人工修正字段）
+  - `chat_sessions`、`chat_messages`、`message_citations`
+  - `jobs`（状态、进度 0–100、stage、attempts、error_code）
+  - `notes`（最小数据模型）
+- [ ] **S1-2** 实现 `StorageProvider` 适配器：MinIO/S3 兼容实现 + 本地磁盘回退实现（便于无 MinIO 单测/开发）
+- [ ] **S1-3** 实现 PDF 上传校验与 Documents API：
+  - `POST /api/v1/documents`（MIME + 文件头签名 `%PDF-` + 大小/页数限制 + SHA-256）
+  - `GET /api/v1/documents`、`GET /api/v1/documents/{id}`
+  - `GET /api/v1/documents/{id}/pages/{page}`、`GET /api/v1/documents/{id}/blocks`（分页）
+  - `GET /api/v1/documents/{id}/assets`
+  - `POST /api/v1/documents/{id}/reprocess`
+  - `DELETE /api/v1/documents/{id}`（幂等级联清理 DB、对象存储；后续 Sprint 2 接入 Qdrant 清理）
+- [ ] **S1-4** 实现 Jobs API：`GET /api/v1/jobs/{id}`、`POST /api/v1/jobs/{id}/cancel`
+- [ ] **S1-5** 实现异步 PDF 解析 Pipeline（Celery Worker）：
+  - PyMuPDF 提取元数据、页面尺寸、纯文本、文本块与 `bbox`、内嵌图片
+  - 页面渲染预览图并上传对象存储
+  - 预留 Docling 版面/表格解析与 `OCRProvider`（扫描页 fallback，未安装时给出明确降级/状态提示）
+  - 任务状态回写（`queued` → `running` → `succeeded`/`failed`）、超时限制与安全错误摘要
+- [ ] **S1-6** 编写 Sprint 1 单元测试与集成测试（文件校验、越权拦截、解析结果入库、删除清理、任务幂等与失败回退）
+
+### 前端阅读器与品牌改造（`apps/web/`）
+- [ ] **S1-7** 引入后端 API Client 与 TanStack Query（统一请求 `/api/v1`，处理错误状态与任务轮询）
+- [ ] **S1-8** 实现文档库视图（上传 PDF、解析进度条、状态标签、重解析、删除确认、示例文档引导）
+- [ ] **S1-9** 基于 PDF.js 新增 `components/reader/PdfReader.tsx`：
+  - 与现有 `MarkdownReader.tsx` 形成双轨（PDF 原文阅读 + Markdown 笔记/AI 回答）
+  - 保留 Fox 的“左对话 + 右原文”独立滚动与像素级记忆体验（可按需折叠大纲/缩略图侧栏）
+  - 支持文本层选择触发划词工具条、页面搜索与缩放
+- [ ] **S1-10** 同步更新前端品牌标题、非临床决策提示条，并把 Fox 现有 `e2e-browser.mjs` 中的标题断言一并更新
+- [ ] **S1-11**（验证）`npm test`、`npm run build` 保持通过，并补充 PDF 上传→阅读的基础测试
+
+---
+
+## Sprint 2：AI 阅读与 RAG 问答（第 4–5 周）
+
+### 后端 Provider、检索与问答（`backend/`）
+- [ ] **S2-1** 实现 `LLMProvider` 适配器（优先支持 `openai-compatible`，预留 Anthropic / Gemini 网关说明）与能力声明（`chat` / `vision` / `embedding`）
+- [ ] **S2-2** 实现 Provider 配置 API（密钥 Fernet 加密入库，响应永不回传明文，日志自动脱敏）：
+  - `GET/POST /api/v1/settings/providers`
+  - `PATCH/DELETE /api/v1/settings/providers/{id}`
+  - `POST /api/v1/settings/providers/{id}/test`
+- [ ] **S2-3** 实现文档分块器（基于标题/段落保留 `document_id`、`page_number`、`block_id`、`bbox`、`section_path`、`parser_version`）
+- [ ] **S2-4** 实现 `VectorStoreProvider`（Qdrant）与 Embedding 索引任务：
+  - payload 必含 `user_id`、`document_id`、`page_number`、`block_id`、`language`、`embedding_model`
+  - 严格校验 Embedding 模型与向量维度；更换模型时支持重建 collection，禁止混用
+  - 文档删除与重解析时同步清理/重建对应 Qdrant points
+- [ ] **S2-5** 实现 Chat / RAG API 与安全提示模板：
+  - `POST/GET/DELETE /api/v1/chat/sessions`、`GET /api/v1/chat/sessions/{id}`
+  - `POST /api/v1/chat/sessions/{id}/messages`（非流式）
+  - `POST /api/v1/chat/sessions/{id}/stream`（SSE 事件：`message_start`、`token`、`citation`、`message_end`、`error`）
+  - 支持 `page_scope`、`language`（中/英）、`answer_level`
+  - 显式防 PDF Prompt Injection 边界：文档片段作为不可信证据隔离，不覆盖系统指令
+  - 输出结构含 `citations`（页码、`block_id`、原文短摘录、`bbox`）与 `limitations`
+- [ ] **S2-6** 编写 Provider 加解密、分块、检索过滤隔离（`user_id`）、SSE 断线/取消与防注入测试
+
+### 前端伴读与领域化改造（`apps/web/`）
+- [ ] **S2-7** 改造 `SettingsModal.tsx`：对接后端 `/api/v1/settings/providers`，区分 Chat / Embedding 模型，明确提示“调用外部服务时相关文档片段会离开本机”
+- [ ] **S2-8** 改造 `AIService` 与 `ChatPanel.tsx`：切换至后端 `/api/v1/chat/sessions/*/stream`（SSE），保留 Fox 的流式停止、未完成标记、换模型重答与 `PromptPreviewModal`（升级为展示检索证据片段与 Token 预算）
+- [ ] **S2-9** 将 Fox 划词预设改造为药学/医学/化学学习维度（支持用户继续自定义）：
+  - `机制解释` / `Mechanism`
+  - `药理类比` / `Analogy`
+  - `推导过程` / `Derivation`
+  - `证据审视` / `Evidence Check`
+  - `加入提问` / `Add to Prompt`
+- [ ] **S2-10** 打通引用反向定位：点击回答中的页码/引用卡片 → `PdfReader` 平滑跳转到对应页并高亮 `bbox` 原文区域
+- [ ] **S2-11** 完善中英文 i18n 字典覆盖（沿用 `src/i18n/en.ts` 机制，保持覆盖率单测通过）与专业术语保留规则（药名/基因/蛋白符号）
+- [ ] **S2-12** 实现最小学习笔记保存入口（将问答与引用保存为 Markdown 笔记，复用 Fox 的 Markdown 渲染）
+
+---
+
+## Sprint 3：化学结构识别（第 6–8 周）
+
+### 后端化学 Pipeline（`backend/`）
+- [ ] **S3-1** 完善 PDF 页面图表/图像提取与裁剪图上传（保留 `document_id`、`page_id`、`bbox`、`caption`）
+- [ ] **S3-2** 实现化学结构候选区域检测器（过滤明显非结构图片，标注 `asset_type=chemical_candidate`）
+- [ ] **S3-3** 实现 `OCSRProvider` 具体适配器与降级机制：
+  - DECIMER 可选适配器（独立可选依赖与部署说明，核验模型权重与许可证）
+  - MolScribe 可选适配器评估与接入说明
+  - 未安装/禁用引擎时返回“能力不可用”状态，绝不拖垮主 PDF 解析任务
+- [ ] **S3-4** 实现 `ChemistryValidator`（RDKit）：
+  - SMILES 语法解析、sanitization、规范化 SMILES、isomeric SMILES、InChI / InChIKey
+  - 分子式与分子量计算
+  - 校验状态分层：`valid` / `invalid` / `uncertain` / `needs_review`（含 warnings）
+  - 2D 结构渲染图输出（SVG/PNG）
+- [ ] **S3-5** 实现 Chemical Structures API：
+  - `GET /api/v1/documents/{id}/structures`、`GET /api/v1/structures/{id}`
+  - `POST /api/v1/structures/{id}/validate`
+  - `POST /api/v1/structures/parse`（解析用户输入的 SMILES）
+  - `PATCH /api/v1/structures/{id}`（人工修正 SMILES，保留 `raw_smiles` 与独立修订记录）
+  - `GET /api/v1/structures/{id}/image`
+- [ ] **S3-6** 建立首版化学与文档评估集（仅使用明确授权/开源样本）及评估脚本（分子图规范化精确匹配、立体化学单独统计、RDKit 解析成功率）
+
+### 前端化学结构交互（`apps/web/`）
+- [ ] **S3-7** 在 `PdfReader` 页面叠加化学结构候选标记 Pins（可开关）
+- [ ] **S3-8** 新增 `components/chemistry/` 结构核验抽屉：
+  - 对比展示原始裁剪图与 RDKit 渲染 2D 图
+  - 明确区分信息来源标签：`机器识别 (OCSR)` / `RDKit 计算` / `用户已修正`
+  - 展示引擎版本、原始 SMILES、规范化 SMILES、分子式、分子量、校验状态与警告
+  - 提供“人工修正 SMILES”（后续可选评估 Ketcher 编辑器）与“询问 AI 解释该结构”
+- [ ] **S3-9** 补充化学模块单测、集成测试与界面免责声明（“SMILES 解析成功不代表与原图完全一致”）
+
+---
+
+## Sprint 4：稳定性、安全与 `v0.1.0` 发布（第 9–12 周）
+
+- [ ] **S4-1** 完善 E2E 测试（Playwright）：上传 PDF → 解析 → 阅读 → 提问 → 点击页码引用定位 → 化学结构查看与人工修正
+- [ ] **S4-2** 安全测试专项：越权访问（`user_id` 隔离）、恶意/畸形 PDF、超大文件/超页数、Prompt Injection 回归、日志与响应零密钥泄漏
+- [ ] **S4-3** 压测与回归：删除级联（PG + MinIO + Qdrant）、任务重试/取消/幂等、固定样本解析回归基线
+- [ ] **S4-4** 补齐文档与部署指南：
+  - Docker Compose 生产化加固建议（TLS/Caddy、资源限制、端口不暴露公网、备份策略、日志轮转）
+  - 可选 OCR / OCSR 引擎独立安装、硬件要求（CPU 默认 / GPU 可选）与第三方许可证清单
+  - 英文与中文使用文档、API 文档（`docs/api/`）、Demo 截图 / GIF
+- [ ] **S4-5** 发布检查与打标 `v0.1.0`：
+  - 核对第 11 节全部 12 周验收标准
+  - 确认 CI 全绿、依赖无高危漏洞、`LICENSE` 与 `NOTICE` 完整
+
+---
+
+## v0.1.0 明确不做（范围保护）
+
+- 临床诊断、治疗建议或处方推荐
+- 自动判定药物疗效或安全性
+- 自建大规模医学知识图谱
+- 自训练基础大模型或化学视觉模型
+- 自动保证复杂反应路线、R-group、聚合物、盐形式、混合物及 Markush 结构准确性
+- 多租户 SaaS、团队协作、计费系统
+- 将识别结果直接标记为“已确认的药物身份”

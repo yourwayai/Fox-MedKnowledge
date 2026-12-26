@@ -62,6 +62,12 @@ Fox-MedKnowledge/
 └── NOTICE                    # Upstream attribution
 ```
 
+### Documentation
+
+- Engineering plan: [docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md)
+- TODO list & milestones: [docs/TODO.md](docs/TODO.md)
+- Architecture decisions: [docs/decisions/ADR-0001-architecture.md](docs/decisions/ADR-0001-architecture.md)
+
 ### Quick Start
 
 ```bash
@@ -109,6 +115,7 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 ### 详细文档
 
 - 工程实施方案：[docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md)
+- 任务清单与里程碑：[docs/TODO.md](docs/TODO.md)
 - 架构决策记录：[docs/decisions/ADR-0001-architecture.md](docs/decisions/ADR-0001-architecture.md)
 - 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md) · 安全说明：[SECURITY.md](SECURITY.md)
 
