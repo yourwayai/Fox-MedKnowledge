@@ -1,0 +1,135 @@
+# Fox-MedKnowledge
+
+**An open-source, self-hosted AI learning workspace for pharmacy, medicine, chemistry, and life sciences.**
+
+[English](#english) | [简体中文](#简体中文)
+
+> Learn from scientific documents. Understand molecular structures. Connect life-science knowledge.
+
+---
+
+## English
+
+Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourwayai/fox) (MIT License), combining Fox's distraction-free split-pane AI reading experience with a self-hosted Python backend for PDF parsing, retrieval-augmented Q&A with page citations, and chemical structure recognition (OCSR + RDKit).
+
+> **Educational Use Only:** Fox-MedKnowledge is **not** a clinical decision support system and does **not** provide diagnosis, prescribing, or treatment recommendations. Always verify critical information against primary literature and authoritative guidelines.
+
+### Project Status
+
+**Sprint 0 — Repository foundation (`v0.1.0` in active planning/development)**
+
+- [x] Monorepo skeleton based on `yourwayai/fox` (`apps/web`)
+- [x] FastAPI backend & Celery worker skeleton (`backend`)
+- [x] Pluggable adapter protocols (Storage, VectorStore, OCR, OCSR, LLM)
+- [x] Docker Compose self-hosted stack with same-origin Nginx proxy
+- [x] Apache License 2.0 + MIT upstream attribution (`NOTICE`)
+- [ ] PDF upload, PDF.js reader, and PyMuPDF/Docling parsing pipeline
+- [ ] Provider configuration API with encrypted API key storage
+- [ ] Chunking, embedding, Qdrant indexing, and cited SSE Q&A
+- [ ] Chemical structure candidate detection, DECIMER/MolScribe adapters, RDKit validation
+- [ ] Structure review & manual correction UI
+
+### Architecture
+
+```text
+Web App (apps/web: Vite + React 18 + TS + Tailwind + Zustand, derived from yourwayai/fox)
+       │  REST / SSE (via Nginx same-origin /api/ proxy)
+       ▼
+API (backend: FastAPI)
+       ├── PostgreSQL  (metadata, documents, citations, structures, jobs)
+       ├── Redis       (Celery broker & task queue)
+       ├── MinIO       (PDF originals, page images, structure crops)
+       ├── Qdrant      (document embeddings)
+       └── Worker      (Celery: PDF parse, OCR, OCSR adapters, RDKit, indexing)
+```
+
+### Repository Structure
+
+```text
+Fox-MedKnowledge/
+├── apps/web/                 # Frontend workspace (derived from yourwayai/fox v0.2.5)
+├── backend/                  # FastAPI API, Celery worker, adapters, tests
+├── infra/nginx/              # Same-origin reverse proxy with SSE support
+├── docs/
+│   ├── architecture/         # Full engineering plan
+│   └── decisions/            # Architecture Decision Records (ADRs)
+├── examples/                 # Openly licensed sample fixtures only
+├── THIRD_PARTY_LICENSES/     # Preserved upstream MIT license for Fox
+├── docker-compose.yml
+├── .env.example
+├── Makefile
+├── LICENSE                   # Apache License 2.0
+└── NOTICE                    # Upstream attribution
+```
+
+### Quick Start
+
+```bash
+git clone https://github.com/yourwayai/Fox-MedKnowledge.git
+cd Fox-MedKnowledge
+cp .env.example .env
+# Edit .env and replace all placeholder passwords & Fernet encryption key
+
+docker compose up -d --build
+```
+
+- Web: http://localhost:3000
+- API docs: http://localhost:8000/docs
+- Health: http://localhost:8000/health
+
+### License & Attribution
+
+Licensed under the [Apache License 2.0](LICENSE).
+
+Portions of `apps/web/` are derived from [yourwayai/fox](https://github.com/yourwayai/fox) (`Copyright (c) 2026 YourWay AI`, MIT License). See [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt).
+
+Third-party parsing, OCR, and OCSR engines/models (e.g., PyMuPDF, Docling, PaddleOCR, DECIMER, MolScribe, RDKit) are optional integrations whose licenses must be checked independently.
+
+---
+
+## 简体中文
+
+**面向药学、医学、化学及生命科学专业学生的开源、自托管 AI 学习工作台。**
+
+Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourwayai/fox)（MIT License）构建：保留 Fox 的安静分栏伴读体验、划词多维提问与隐私安全底座，并在此基础上逐步扩展面向医学与药学文献的 **PDF 解析、带页码引用的 RAG 问答、化学结构图识别（OCSR + RDKit 校验）** 与 Docker Compose 自托管后端。
+
+> **非临床决策声明**：本项目仅用于学习与研究辅助，**不是**临床决策支持系统，不提供诊断、处方或治疗建议。涉及临床或专业结论时，请务必核对原始文献与权威指南。
+
+### 当前进度（Sprint 0）
+
+- [x] 完成 Monorepo 骨架，将 `yourwayai/fox` v0.2.5 迁入 `apps/web/`
+- [x] 初始化 `backend/`（FastAPI + Celery + 配置加密与日志脱敏 + 适配器协议接口）
+- [x] 配置 Docker Compose 自托管编排与 Nginx 同源 `/api/` 反代（支持 SSE 流式输出）
+- [x] 配置 CI 工作流、Apache License 2.0、上游 MIT 归属声明（`NOTICE`）与工程文档
+- [ ] Sprint 1：PDF 上传、对象存储、PDF.js 阅读器与 PyMuPDF/Docling 解析流水线
+- [ ] Sprint 2：加密存储 Provider 配置、分块向量化、Qdrant 检索与带引用流式问答
+- [ ] Sprint 3：化学结构候选检测、DECIMER / MolScribe 适配器、RDKit 校验与人工修正界面
+- [ ] Sprint 4：端到端测试、安全审计、评估集与 `v0.1.0` 发布
+
+### 详细文档
+
+- 工程实施方案：[docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md)
+- 架构决策记录：[docs/decisions/ADR-0001-architecture.md](docs/decisions/ADR-0001-architecture.md)
+- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md) · 安全说明：[SECURITY.md](SECURITY.md)
+
+### 快速启动
+
+```bash
+git clone https://github.com/yourwayai/Fox-MedKnowledge.git
+cd Fox-MedKnowledge
+cp .env.example .env
+# 编辑 .env，替换所有示例密码、APP_SECRET_KEY 与有效的 Fernet APP_ENCRYPTION_KEY
+
+docker compose up -d --build
+```
+
+访问：
+- Web 工作台：http://localhost:3000
+- API 文档：http://localhost:8000/docs
+- 健康检查：http://localhost:8000/health
+
+### 开源协议与致谢
+
+本项目采用 [Apache License 2.0](LICENSE)。
+
+`apps/web/` 中源自 [yourwayai/fox](https://github.com/yourwayai/fox) 的代码遵循原 MIT License，详见 [NOTICE](NOTICE) 与 [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt)。第三方模型权重与科学计算组件（如 PyMuPDF、Docling、PaddleOCR、DECIMER、MolScribe、RDKit）为可选集成，其许可证须独立核验。

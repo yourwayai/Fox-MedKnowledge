@@ -1,0 +1,57 @@
+"""System info and provider capability endpoints."""
+
+from fastapi import APIRouter
+
+from app import __version__
+from app.core.config import get_settings
+
+router = APIRouter(prefix="/system", tags=["system"])
+
+SUPPORTED_PROVIDERS = [
+    {
+        "id": "openai-compatible",
+        "display_name": "OpenAI-Compatible API",
+        "capabilities": ["chat", "vision", "embedding"],
+        "requires_base_url": True,
+    },
+    {
+        "id": "anthropic",
+        "display_name": "Anthropic (via adapter/gateway)",
+        "capabilities": ["chat", "vision"],
+        "requires_base_url": False,
+    },
+    {
+        "id": "gemini",
+        "display_name": "Google Gemini (via adapter/gateway)",
+        "capabilities": ["chat", "vision", "embedding"],
+        "requires_base_url": False,
+    },
+]
+
+
+@router.get("/info")
+def get_system_info() -> dict:
+    settings = get_settings()
+    return {
+        "name": settings.app_name,
+        "version": __version__,
+        "environment": settings.app_env,
+        "auth_mode": settings.auth_mode,
+        "educational_only": True,
+        "clinical_decision_support": False,
+        "capabilities": {
+            "pdf_parsing": False,
+            "rag_chat": False,
+            "ocr": settings.ocr_engine,
+            "ocsr": settings.ocsr_engine,
+        },
+        "limits": {
+            "max_upload_size_mb": settings.max_upload_size_mb,
+            "max_pdf_pages": settings.max_pdf_pages,
+        },
+    }
+
+
+@router.get("/providers")
+def list_supported_providers() -> dict:
+    return {"providers": SUPPORTED_PROVIDERS}
