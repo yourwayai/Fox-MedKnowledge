@@ -35,7 +35,7 @@ export const BUNDLE_BUDGET = {
   /** Any lazy chunk loaded on demand by mermaid / elk / cytoscape (KB gz). */
   lazyChunkGz: 500,
   /** All JS under dist/assets combined (KB gz). */
-  totalJsGz: 1800,
+  totalJsGz: 2000,
   /**
    * Lazily loaded chunk name prefixes (mermaid's own dynamic-import graph).
    * Everything else in dist/assets is eager and held to eagerChunkGz.
@@ -85,6 +85,10 @@ export const BUNDLE_BUDGET = {
     'chunk-',
     'event-',
     'dist-js-',
+    // Fox-MedKnowledge: lazily loaded PDF workspace (library + reader + PDF.js).
+    'PdfWorkspace-',
+    'PdfReader-',
+    'pdf-',
   ],
 };
 

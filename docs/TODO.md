@@ -51,17 +51,19 @@
   - 页面渲染预览图并上传对象存储；`bbox` 遵循 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md)，含 `/Rotate 90/270` 测试
   - 预留 Docling 版面/表格解析与 `OCRProvider`（扫描页 fallback，未安装时给出明确降级/状态提示）
   - 任务状态回写（`queued` → `running` → `succeeded`/`failed`）、页数/超时限制、安全错误摘要、重解析幂等清理旧行与旧对象
-- [x] **S1-6** 编写 Sprint 1 单元测试与集成测试（文件校验、越权拦截、解析结果入库、旋转页坐标、删除清理、任务幂等与失败回退；CI 增加 PostgreSQL 16 service 跑真实迁移升降级与 JSONB/TEXT[]/级联测试）
+  - 取消/异常清理：仅删除本轮新建的预览图/资产对象（重解析失败不会破坏既有预览图），已补充中途取消、上传后失败与失败重解析三类测试
+- [x] **S1-6** 编写 Sprint 1 单元测试与集成测试（文件校验、越权拦截、解析结果入库、旋转页坐标、删除清理、任务幂等与失败回退；CI 增加 PostgreSQL 16 service 跑真实迁移升降级与 JSONB/TEXT[]/级联测试，并新增后端 Docker 镜像 build + Linux 依赖导入检查 job）
 
 ### 前端阅读器与品牌改造（`apps/web/`）
-- [ ] **S1-7** 引入后端 API Client 与 TanStack Query（统一请求 `/api/v1`，处理错误状态与任务轮询）
-- [ ] **S1-8** 实现文档库视图（上传 PDF、解析进度条、状态标签、重解析、删除确认、示例文档引导）
-- [ ] **S1-9** 基于 PDF.js 新增 `components/reader/PdfReader.tsx`：
-  - 与现有 `MarkdownReader.tsx` 形成双轨（PDF 原文阅读 + Markdown 笔记/AI 回答）
-  - 保留 Fox 的“左对话 + 右原文”独立滚动与像素级记忆体验（可按需折叠大纲/缩略图侧栏）
-  - 支持文本层选择触发划词工具条、页面搜索与缩放
-- [ ] **S1-10** 同步更新前端品牌标题、非临床决策提示条，并把 Fox 现有 `e2e-browser.mjs` 中的标题断言一并更新
-- [ ] **S1-11**（验证）`npm test`、`npm run build` 保持通过，并补充 PDF 上传→阅读的基础测试
+- [x] **S1-7** 引入后端 API Client 与 TanStack Query（手写 `src/services/api/` 类型与客户端，统一请求 `/api/v1`，处理错误状态；仅在有 `queued/processing` 文档或活动任务时轮询；`vite.config.ts` 增加 `/api` → `http://localhost:8000` 开发代理，与 Nginx 同源路径一致）
+- [x] **S1-8** 实现文档库视图（`components/pdf/DocumentLibrary.tsx`：上传/拖拽 PDF、解析进度条与状态标签、取消解析、重解析、删除二次确认、空状态引导；React Query 轮询仅在活动状态开启）
+- [x] **S1-9** 基于 PDF.js 新增 `components/pdf/PdfReader.tsx`（通过 `React.lazy` 独立懒加载，Worker 经 Vite `?url` 本地打包，无 CDN）：
+  - 与现有 `MarkdownReader.tsx` 形成双轨（顶栏切换 Markdown 伴读 / PDF 文献库，`MarkdownReader.tsx` 未改动）
+  - 复用 Fox 的“左对话 + 右原文”分栏壳，阅读器内提供解析块侧栏、翻页、缩放/适应宽度与文本层原生选择
+  - 实现 ADR-0002 `bbox` 叠加层（可开关；点击解析块列表跳页并高亮对应区域），由浏览器 E2E 用真实 PDF.js 渲染校验坐标比例
+  - 备注：页面内搜索与划词工具条留待 Sprint 2 随 RAG 引用/划词问答一起接入
+- [x] **S1-10** 同步更新前端品牌标题（`index.html`、`package.json` name、中英文 `document.title`、i18n 字典与 `e2e-browser.mjs` 标题断言），顶栏右上角增加常驻非临床决策提示条（非弹窗）；`src-tauri/` 未改动，版本号保持 `package.json` = `tauri.conf.json` = `Cargo.toml` 一致
+- [x] **S1-11**（验证）`npm test`（38 项）、`npm run build`、`npm run build:budget` 通过；`npm run e2e`（14 项，含 PDF 上传 → 轮询至就绪 → 懒加载阅读器 → bbox 叠加层几何校验）通过；预算文档同步更新（PDF 工作区为 lazy chunk，`totalJsGz` 上调至 2000）
 
 ---
 

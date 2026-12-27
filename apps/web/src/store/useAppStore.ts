@@ -309,8 +309,8 @@ export const useAppStore = create<AppState>((set, get) => {
     document.documentElement.lang = initialLanguage === 'zh' ? 'zh-CN' : 'en';
     document.title =
       initialLanguage === 'en'
-        ? 'Fox · Markdown AI Reading Companion'
-        : 'Fox · Markdown AI 伴读助手';
+        ? 'Fox-MedKnowledge · AI Medical & Pharmacy Study Workspace'
+        : 'Fox-MedKnowledge · 医学与药学 AI 学习工作台';
   }
 
   if (typeof window !== 'undefined' && window.matchMedia) {
@@ -967,8 +967,8 @@ export const useAppStore = create<AppState>((set, get) => {
         document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
         document.title =
           language === 'en'
-            ? 'Fox · Markdown AI Reading Companion'
-            : 'Fox · Markdown AI 伴读助手';
+            ? 'Fox-MedKnowledge · AI Medical & Pharmacy Study Workspace'
+            : 'Fox-MedKnowledge · 医学与药学 AI 学习工作台';
       }
       set({ language });
     },

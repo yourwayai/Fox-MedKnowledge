@@ -55,6 +55,12 @@ function manualChunks(id: string): string | undefined {
     return undefined;
   }
 
+  // PDF.js is only reachable through the lazy PdfReader chunk; keep its own
+  // dynamic chunk instead of hoisting it into an eager vendor bundle.
+  if (normalized.includes('/pdfjs-dist/')) {
+    return undefined;
+  }
+
   if (normalized.includes('/katex/')) return 'vendor-katex';
   if (normalized.includes('/prismjs/')) return 'vendor-prism';
   if (normalized.includes('/dompurify/')) return 'vendor-dompurify';
@@ -66,6 +72,15 @@ function manualChunks(id: string): string | undefined {
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    proxy: {
+      // Same-origin path parity with the production Nginx config.
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     rollupOptions: {
       // Avoid EMFILE (too many open files) in constrained CI/Amplify containers

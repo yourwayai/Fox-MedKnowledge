@@ -1,5 +1,5 @@
 {
-  "name": "fox",
+  "name": "fox-medknowledge",
   "private": true,
   "version": "0.2.5",
   "type": "module",
@@ -25,6 +25,7 @@
     "tauri:build:unsigned": "tauri build --config src-tauri/tauri.no-updater.conf.json"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.10",
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@tauri-apps/plugin-http": "^2.9.0",
@@ -38,6 +39,7 @@
     "katex": "^0.19.1",
     "lucide-react": "^1.16.0",
     "mermaid": "^12.3.0",
+    "pdfjs-dist": "^4.10.38",
     "prismjs": "^1.30.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

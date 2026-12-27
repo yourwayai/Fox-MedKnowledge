@@ -335,3 +335,40 @@
 .fox-quote-highlight {
   animation: quoteHighlightPulse 2.4s ease-out forwards;
 }
+
+/* PDF.js text layer (minimal subset of pdf_viewer.css) + bbox overlay (ADR-0002) */
+.fox-pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+
+.fox-pdf-text-layer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.fox-pdf-text-layer span.markedContent {
+  top: 0;
+  height: 0;
+}
+
+.fox-pdf-text-layer ::selection {
+  background: rgba(255, 122, 48, 0.35);
+}
+
+.fox-pdf-bbox {
+  box-sizing: border-box;
+}
+
+.fox-pdf-page {
+  overflow: hidden;
+}

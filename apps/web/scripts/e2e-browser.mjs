@@ -74,6 +74,31 @@ const EDIT_DOC = [
 const SECRET_KEY = 'sk-e2e-secret-ABCD1234WXYZ';
 const MASKED_KEY = 'sk-••••••••WXYZ';
 
+/** Minimal valid single-page PDF (300x400 pt) with one text line, for PDF reader E2E. */
+function buildMinimalPdf() {
+  const content = 'BT /F1 18 Tf 50 300 Td (Hello MedKnowledge) Tj ET';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((body, index) => {
+    offsets.push(Buffer.byteLength(pdf, 'latin1'));
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefOffset = Buffer.byteLength(pdf, 'latin1');
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(pdf, 'latin1');
+}
+
 // Process-wide tracking so a leak in one scenario fails loudly.
 
 const pageErrors = [];
@@ -1093,12 +1118,12 @@ async function scenarioLanguageSwitch(browser, baseUrl) {
     }));
     assert.equal(persisted.stored, 'en', 'language choice must persist in localStorage');
     assert.equal(persisted.lang, 'en', '<html lang> must update');
-    assert.equal(persisted.title, 'Fox · Markdown AI Reading Companion', 'document title must localize');
+    assert.equal(persisted.title, 'Fox-MedKnowledge · AI Medical & Pharmacy Study Workspace', 'document title must localize');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('.fox-chat-header').waitFor({ timeout: 20_000 });
     await page.waitForFunction(
-      () => document.documentElement.lang === 'en' && document.title.includes('Reading Companion'),
+      () => document.documentElement.lang === 'en' && document.title.includes('Fox-MedKnowledge'),
       { timeout: 5000 }
     );
     const reloadedText = await page.locator('body').innerText();
@@ -1120,7 +1145,199 @@ async function scenarioLanguageSwitch(browser, baseUrl) {
     }));
     assert.equal(restored.stored, 'zh');
     assert.equal(restored.lang, 'zh-CN');
-    assert.equal(restored.title, 'Fox · Markdown AI 伴读助手');
+    assert.equal(restored.title, 'Fox-MedKnowledge · 医学与药学 AI 学习工作台');
+  } finally {
+    await context.close();
+  }
+}
+
+/// Scenario — PDF workspace: upload, poll until ready, read with bbox overlay ---
+
+async function scenarioPdfWorkspace(browser, baseUrl) {
+  const { context, page } = await newScenarioContext(browser, baseUrl, 'pdf-workspace', {
+    width: 1280,
+    height: 800,
+  });
+  const pdfBytes = buildMinimalPdf();
+  const nowIso = new Date().toISOString();
+  const baseDoc = {
+    id: 'doc-e2e-1',
+    filename: 'e2e-paper.pdf',
+    mime_type: 'application/pdf',
+    file_size: pdfBytes.length,
+    sha256: '0'.repeat(64),
+    title: 'E2E Paper',
+    language: 'en',
+    page_count: 0,
+    status: 'queued',
+    parse_version: null,
+    error_message: null,
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+  const state = { docs: [], uploadCalls: 0, jobPolls: 0, listCalls: 0, jobDone: false };
+  const jobPayload = (patch) => ({
+    id: 'job-e2e-1',
+    document_id: baseDoc.id,
+    job_type: 'parse_pdf',
+    status: 'running',
+    progress: 40,
+    stage: 'parsing',
+    attempts: 1,
+    error_code: null,
+    error_message: null,
+    started_at: nowIso,
+    finished_at: null,
+    created_at: nowIso,
+    ...patch,
+  });
+
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const method = request.method();
+    const fulfillJson = (body, status = 200) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+    if (method === 'POST' && path === '/api/v1/documents') {
+      state.uploadCalls += 1;
+      state.docs = [{ ...baseDoc }];
+      return fulfillJson({ document_id: baseDoc.id, status: 'queued', job_id: 'job-e2e-1' }, 201);
+    }
+    if (method === 'GET' && path === '/api/v1/documents') {
+      state.listCalls += 1;
+      const items = state.docs.map((doc) =>
+        state.jobDone
+          ? { ...doc, status: 'ready', page_count: 1, parse_version: 'pdfplumber-e2e' }
+          : doc
+      );
+      return fulfillJson({ items, total: items.length, limit: 100, offset: 0 });
+    }
+    if (method === 'GET' && path === '/api/v1/jobs/job-e2e-1') {
+      state.jobPolls += 1;
+      if (state.jobPolls < 2) return fulfillJson(jobPayload({ progress: 40 }));
+      state.jobDone = true;
+      return fulfillJson(jobPayload({ status: 'succeeded', progress: 100, stage: 'done', finished_at: nowIso }));
+    }
+    if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}`) {
+      return fulfillJson(state.jobDone ? { ...baseDoc, status: 'ready', page_count: 1 } : baseDoc);
+    }
+    if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}/pages/1`) {
+      return fulfillJson({
+        id: 'page-e2e-1',
+        document_id: baseDoc.id,
+        page_number: 1,
+        width: 300,
+        height: 400,
+        text_content: 'Hello MedKnowledge',
+        parse_metadata: {},
+        image_url: `/api/v1/documents/${baseDoc.id}/pages/1/image`,
+      });
+    }
+    if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}/blocks`) {
+      return fulfillJson({
+        items: [
+          {
+            id: 'block-e2e-1',
+            document_id: baseDoc.id,
+            page_id: 'page-e2e-1',
+            page_number: 1,
+            block_index: 0,
+            block_type: 'paragraph',
+            text_content: 'Hello MedKnowledge',
+            bbox: [50, 86, 220, 104],
+            section_path: null,
+            language: 'en',
+            metadata: {},
+            created_at: nowIso,
+          },
+        ],
+        total: 1,
+        limit: 200,
+        offset: 0,
+      });
+    }
+    if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}/file`) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/pdf',
+        headers: { 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' },
+        body: pdfBytes,
+      });
+    }
+    return fulfillJson({ detail: `Unmocked ${method} ${path}` }, 404);
+  });
+
+  try {
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.locator('.fox-chat-header').waitFor({ timeout: 20_000 });
+
+    // 1) Switch to the PDF library; the disclaimer stays in the top bar corner.
+    await page.getByRole('button', { name: 'PDF 文献库' }).click();
+    await page.getByText('还没有 PDF 文档。上传第一篇文献开始阅读。').waitFor({ timeout: 10_000 });
+    const topbarText = await page.locator('.fox-topbar').innerText();
+    assert.ok(
+      topbarText.includes('仅供学习参考 · 非临床决策依据'),
+      'non-clinical disclaimer must remain visible in the top bar'
+    );
+
+    // 2) Upload a PDF through the library input; status polls while queued/parsing.
+    await page.locator('input[data-fox-pdf-upload]').setInputFiles({
+      name: 'e2e-paper.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdfBytes,
+    });
+    await page.getByText('已就绪').waitFor({ timeout: 15_000 });
+    assert.equal(state.uploadCalls, 1, 'upload must POST multipart to /api/v1/documents');
+    assert.ok(state.jobPolls >= 2, `job progress must poll while running, got ${state.jobPolls}`);
+
+    // 3) Polling stops once every document is settled.
+    await page.waitForTimeout(2200);
+    const listCallsAfterReady = state.listCalls;
+    await page.waitForTimeout(1800);
+    assert.equal(state.listCalls, listCallsAfterReady, 'document polling must stop after documents settle');
+
+    // 4) Open the reader (lazy PDF.js chunk + local worker) and select a parsed block.
+    await page.getByRole('button', { name: '打开阅读' }).click();
+    await page.locator('.fox-pdf-page canvas').waitFor({ timeout: 20_000 });
+    await page.locator('[data-block-id="block-e2e-1"]').click();
+    await page
+      .locator('[data-bbox-block="block-e2e-1"][data-bbox-selected="true"]')
+      .waitFor({ timeout: 5000 });
+
+    const geometry = await page.evaluate(() => {
+      const canvas = document.querySelector('.fox-pdf-page canvas');
+      const overlay = document.querySelector('[data-bbox-block="block-e2e-1"][data-bbox-selected="true"]');
+      if (!canvas || !overlay) return null;
+      const c = canvas.getBoundingClientRect();
+      const b = overlay.getBoundingClientRect();
+      return {
+        canvasW: c.width,
+        canvasH: c.height,
+        left: b.left - c.left,
+        top: b.top - c.top,
+        width: b.width,
+        height: b.height,
+      };
+    });
+    assert.ok(geometry && geometry.canvasW > 100, `PDF page must render, got ${JSON.stringify(geometry)}`);
+    const expectedLeft = (50 / 300) * geometry.canvasW;
+    const expectedTop = (86 / 400) * geometry.canvasH;
+    const expectedWidth = ((220 - 50) / 300) * geometry.canvasW;
+    const expectedHeight = ((104 - 86) / 400) * geometry.canvasH;
+    assert.ok(Math.abs(geometry.left - expectedLeft) <= 2, `bbox left mismatch: ${geometry.left} vs ${expectedLeft}`);
+    assert.ok(Math.abs(geometry.top - expectedTop) <= 2, `bbox top mismatch: ${geometry.top} vs ${expectedTop}`);
+    assert.ok(Math.abs(geometry.width - expectedWidth) <= 2, `bbox width mismatch: ${geometry.width} vs ${expectedWidth}`);
+    assert.ok(Math.abs(geometry.height - expectedHeight) <= 2, `bbox height mismatch: ${geometry.height} vs ${expectedHeight}`);
+
+    // 5) Overlay toggle hides/restores boxes; back returns to the library list.
+    await page.locator('button[title="高亮框"]').click();
+    assert.equal(await page.locator('[data-bbox-block]').count(), 0, 'overlay toggle must hide boxes');
+    await page.locator('button[title="高亮框"]').click();
+    assert.equal(await page.locator('[data-bbox-block]').count(), 1, 'overlay toggle must restore boxes');
+    await page.locator('button[title="返回文献库"]').click();
+    await page.getByRole('button', { name: '打开阅读' }).waitFor({ timeout: 5000 });
   } finally {
     await context.close();
   }
@@ -1165,6 +1382,7 @@ async function main() {
     ['Unconfigured prompt: mascot status opens the AI settings tab', scenarioUnconfiguredPrompt],
     ['Spec alignment: HTTPS rule, fee hint, trimmed history notice and stop marker', scenarioSpecAlignment],
     ['English switch: whole UI, modals, notices and presets render in English', scenarioLanguageSwitch],
+    ['PDF workspace: upload, poll until ready, lazy PDF.js reader and ADR-0002 bbox overlay', scenarioPdfWorkspace],
   ];
 
   let passed = 0;

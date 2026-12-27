@@ -1916,6 +1916,170 @@ ${'后续内容 '.repeat(100)}
       );
     });
 
+    // --- MedKnowledge: API client, bbox mapping, lazy PDF workspace contract ---
+    await test('API client: same-origin /api/v1 requests, multipart upload and error mapping', async () => {
+      const api = await server.ssrLoadModule('./src/services/api/client.ts');
+      const { ApiError } = api;
+      const calls = [];
+      const prevFetch = globalThis.fetch;
+      const json = (body, status = 200) =>
+        new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), init });
+        if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+        if (String(url).includes('/documents/missing')) {
+          return json({ detail: 'Document not found.' }, 404);
+        }
+        if (init?.method === 'POST' && String(url).endsWith('/documents')) {
+          return json({ document_id: 'doc-1', status: 'queued', job_id: 'job-1' }, 201);
+        }
+        if (String(url).includes('/documents?')) {
+          return json({ items: [], total: 0, limit: 50, offset: 0 });
+        }
+        return json({ id: 'job-1', status: 'succeeded' });
+      };
+      try {
+        const list = await api.listDocuments({ limit: 50, status: 'ready' });
+        assert.equal(list.total, 0);
+        assert.ok(calls[0].url.startsWith('/api/v1/documents?'), 'requests must use the same-origin /api/v1 prefix');
+        assert.ok(calls[0].url.includes('limit=50') && calls[0].url.includes('status=ready'));
+
+        const uploaded = await api.uploadDocument(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), 'paper.pdf');
+        assert.equal(uploaded.document_id, 'doc-1');
+        const uploadCall = calls.find((c) => c.init?.method === 'POST' && c.url.endsWith('/documents'));
+        assert.ok(uploadCall.init.body instanceof FormData, 'upload must send multipart FormData');
+        assert.equal(uploadCall.init.headers, undefined, 'upload must not set Content-Type manually');
+
+        await assert.rejects(
+          () => api.getDocument('missing'),
+          (err) => err instanceof ApiError && err.status === 404 && err.detail === 'Document not found.'
+        );
+
+        await api.deleteDocument('doc-1');
+        const deleteCall = calls.find((c) => c.init?.method === 'DELETE');
+        assert.equal(deleteCall.url, '/api/v1/documents/doc-1');
+
+        assert.equal(api.documentFileUrl('doc-1'), '/api/v1/documents/doc-1/file');
+        assert.equal(api.pageImageUrl('doc-1', 3), '/api/v1/documents/doc-1/pages/3/image');
+        assert.equal(api.assetImageUrl('doc-1', 'a/1'), '/api/v1/documents/doc-1/assets/a%2F1/image');
+
+        globalThis.fetch = async () => {
+          throw new TypeError('fetch failed');
+        };
+        await assert.rejects(
+          () => api.listDocuments(),
+          (err) => err instanceof ApiError && err.status === 0,
+          'network failures must map to ApiError(status=0)'
+        );
+      } finally {
+        globalThis.fetch = prevFetch;
+      }
+    });
+
+    await test('PDF bbox: maps top-left PDF point boxes onto the rendered viewport (ADR-0002)', async () => {
+      const { scaleBboxToViewport } = await server.ssrLoadModule('./src/utils/bbox.ts');
+      const rect = scaleBboxToViewport(
+        [50, 90.48, 100.68, 102.48],
+        { width: 300, height: 400 },
+        { width: 600, height: 800 }
+      );
+      assert.ok(rect, 'valid bbox must produce a rect');
+      assert.ok(Math.abs(rect.left - 100) < 1e-6, `left=${rect.left}`);
+      assert.ok(Math.abs(rect.top - 180.96) < 1e-6, `top=${rect.top}`);
+      assert.ok(Math.abs(rect.width - 101.36) < 1e-6, `width=${rect.width}`);
+      assert.ok(Math.abs(rect.height - 24) < 1e-6, `height=${rect.height}`);
+
+      // Displayed-orientation page (e.g. /Rotate 90): stored width/height are already swapped.
+      assert.deepEqual(
+        scaleBboxToViewport([0, 0, 400, 300], { width: 400, height: 300 }, { width: 800, height: 600 }),
+        { left: 0, top: 0, width: 800, height: 600 }
+      );
+      // Out-of-page coordinates are clamped; reversed corners are normalised.
+      assert.deepEqual(
+        scaleBboxToViewport([-10, 500, 400, -10], { width: 300, height: 400 }, { width: 300, height: 400 }),
+        { left: 0, top: 0, width: 300, height: 400 }
+      );
+      assert.deepEqual(
+        scaleBboxToViewport([10, 20, 5, 10], { width: 100, height: 100 }, { width: 200, height: 200 }),
+        { left: 10, top: 20, width: 10, height: 20 }
+      );
+      assert.equal(scaleBboxToViewport([10, 10, 10, 10], { width: 100, height: 100 }, { width: 200, height: 200 }), null);
+      assert.equal(scaleBboxToViewport(null, { width: 100, height: 100 }, { width: 200, height: 200 }), null);
+      assert.equal(scaleBboxToViewport([1, 2, 3], { width: 100, height: 100 }, { width: 200, height: 200 }), null);
+      assert.equal(scaleBboxToViewport([0, 0, 1, 1], { width: 0, height: 100 }, { width: 200, height: 200 }), null);
+    });
+
+    await test('MedKnowledge: PDF workspace is lazy, worker is local, disclaimer and proxy are wired', () => {
+      const root = process.cwd();
+      const read = (p) => fs.readFileSync(path.join(root, p), 'utf-8');
+      const pkg = JSON.parse(read('package.json'));
+      assert.equal(pkg.name, 'fox-medknowledge', 'package name must use the MedKnowledge brand');
+      assert.ok(pkg.dependencies['pdfjs-dist'], 'pdfjs-dist dependency must be declared');
+      assert.ok(pkg.dependencies['@tanstack/react-query'], 'React Query dependency must be declared');
+
+      const app = read('src/App.tsx');
+      assert.ok(
+        app.includes("React.lazy(() => import('./components/pdf/PdfWorkspace'))"),
+        'PDF workspace must be lazy loaded'
+      );
+      assert.ok(app.includes('<TopBar'), 'top bar with the Markdown/PDF switch must render');
+      assert.ok(app.includes('<Suspense'), 'lazy workspace must be wrapped in Suspense');
+      assert.ok(
+        !app.includes("from './components/pdf/PdfReader'") &&
+          !app.includes("from './components/pdf/DocumentLibrary'"),
+        'App must not statically import PDF components'
+      );
+
+      const workspace = read('src/components/pdf/PdfWorkspace.tsx');
+      assert.ok(
+        workspace.includes("React.lazy(() => import('./PdfReader'))"),
+        'PdfReader must be lazy loaded separately from the document library'
+      );
+
+      const reader = read('src/components/pdf/PdfReader.tsx');
+      assert.ok(
+        reader.includes("from 'pdfjs-dist/build/pdf.worker.min.mjs?url'"),
+        'PDF.js worker must be bundled locally via Vite ?url'
+      );
+      assert.ok(
+        !/https?:\/\/(?:cdn|unpkg|cdnjs|jsdelivr)/i.test(reader),
+        'PDF.js worker must never point to an external CDN'
+      );
+      assert.ok(reader.includes('scaleBboxToViewport'), 'reader must render the ADR-0002 bbox overlay');
+      assert.ok(reader.includes('data-bbox-block'), 'bbox overlay boxes must be identifiable');
+
+      const topbar = read('src/components/TopBar.tsx');
+      assert.ok(
+        topbar.includes('仅供学习参考 · 非临床决策依据'),
+        'persistent non-clinical disclaimer must live in the top bar'
+      );
+      assert.ok(!topbar.includes('fixed inset-0'), 'disclaimer must be a corner banner, not a blocking modal');
+
+      const vite = read('vite.config.ts');
+      assert.ok(
+        vite.includes("'/api'") && vite.includes("target: 'http://localhost:8000'"),
+        'Vite dev proxy must forward /api to the backend'
+      );
+
+      const html = read('index.html');
+      assert.ok(html.includes('Fox-MedKnowledge'), 'index.html title must carry the Fox-MedKnowledge brand');
+
+      const store = read('src/store/useAppStore.ts');
+      assert.ok(
+        store.includes('Fox-MedKnowledge · AI Medical & Pharmacy Study Workspace'),
+        'English document title must use the new brand'
+      );
+      assert.ok(
+        store.includes('Fox-MedKnowledge · 医学与药学 AI 学习工作台'),
+        'Chinese document title must use the new brand'
+      );
+
+      const budget = read('scripts/check-bundle-budget.mjs');
+      for (const prefix of ["'PdfWorkspace-'", "'PdfReader-'", "'pdf-'"]) {
+        assert.ok(budget.includes(prefix), `bundle budget must classify ${prefix} chunks as lazy`);
+      }
+    });
+
     // --- I18n: full English coverage + runtime language switch ---
     await test('I18n: English dictionary covers every UI string and switches runtime output', async () => {
       const { setI18nLanguage, getI18nLanguage, t, hasEnglishTranslation } = await server.ssrLoadModule(

@@ -33,6 +33,8 @@
 >
 > 增量记录（v0.2.5 · 双语界面 i18n）：完整英文词典（`src/i18n/en.ts`，415 条）+ 轻量 `t()` 运行时使入口变为 **126.1 KB gz**（raw 437.6 KB）、首屏 JS **292.3 KB gz**、全部 JS **1703.2 KB gz**，全部仍在预算内（入口 130 / 首屏 320 / 总量 1800）。
 > 同时修正了预算校验器的一个既有问题：此前入口 `index-*.js` 会同时被 `entryJsGz`（130）和 `eagerChunkGz`（110）检查，导致 v0.2.4 基线（入口 **112.9 KB gz**，尚未包含 i18n）就已失败。现入口仅由 `entryJsGz` 约束，`eagerChunkGz` 只约束入口之外的 eager chunk（如 `vendor-*`）；已补充对应单测断言。
+>
+> 增量记录（S1-7 ~ S1-11 · PDF 文献库与阅读器）：新增顶栏（品牌 + Markdown/PDF 模式切换 + 非临床决策提示条）使入口变为 **128.6 KB gz**（预算 130，接近上限，后续再加首屏代码需先瘦身）；首屏 JS **294.8 KB gz**（5 个 chunk，预算 320）。PDF 工作区完全按需加载：`PdfWorkspace-*.js` **17.3 KB gz**（文献库 + React Query）与 `PdfReader-*.js` **108.4 KB gz**（阅读器 + `pdfjs-dist@4.10.38`）均为 lazy chunk；PDF.js Worker 通过 Vite `?url` 本地打包为独立 `.mjs` 资源（不计入 JS 预算，无任何 CDN 依赖）。全部 JS 变为 **1828.9 KB gz**（69 个文件），因此把 `totalJsGz` 从 1800 上调到 **2000**；`lazyPrefixes` 增加 `PdfWorkspace-`、`PdfReader-`、`pdf-`。
 
 ## 分块策略（`vite.config.ts` → `build.rollupOptions.output.manualChunks`）
 
@@ -44,6 +46,8 @@
 | `vendor-prism-*.js` | `prismjs` + 11 种语言语法 | 首屏 modulepreload |
 | `vendor-dompurify-*.js` | `dompurify` | 首屏 modulepreload |
 | Mermaid 系列 | `mermaid.core-*`、`flowDiagram-*`、`elk-*`、`cytoscape*` 等 | **按需**（`import('mermaid')` 后由 Mermaid 自身动态 import） |
+| `PdfWorkspace-*.js` | `DocumentLibrary`、React Query、API 客户端 | **按需**（切换到 PDF 文献库时） |
+| `PdfReader-*.js` | `PdfReader` + `pdfjs-dist`（Worker 为独立 `.mjs` 资源） | **按需**（打开一篇已就绪 PDF 时） |
 
 Mermaid 及其图表运行时**刻意不参与** `manualChunks` 分组——保持其自身动态导入图，避免把大型依赖拖进首屏。
 
@@ -54,8 +58,8 @@ Mermaid 及其图表运行时**刻意不参与** `manualChunks` 分组——保�
 | `entryJsGz` | 130 | 入口 `index-*.js` |
 | `firstLoadJsGz` | 320 | 入口 + 所有 `modulepreload` JS 之和 |
 | `eagerChunkGz` | 110 | 除入口外的非惰性 JS chunk（含 `vendor-*`）；入口仅由 `entryJsGz` 约束 |
-| `lazyChunkGz` | 500 | 任意惰性 chunk（Mermaid 图表运行时） |
-| `totalJsGz` | 1800 | `dist/assets` 下全部 JS 之和 |
+| `lazyChunkGz` | 500 | 任意惰性 chunk（Mermaid 图表运行时、PDF 工作区） |
+| `totalJsGz` | 2000 | `dist/assets` 下全部 JS 之和 |
 
 超出任一预算 → `npm run build:budget` 退出码 1 → CI `frontend` job 失败。确需增加体积时，在同一 PR 中上调 `BUNDLE_BUDGET` 并更新本文件，说明原因。
 

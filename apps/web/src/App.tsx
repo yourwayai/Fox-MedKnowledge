@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { BookOpen, MessageSquare } from 'lucide-react';
 import { ChatPanel } from './components/ChatPanel';
 import { MarkdownReader } from './components/MarkdownReader';
@@ -7,13 +7,38 @@ import { SettingsModal } from './components/SettingsModal';
 import { DomainConfirmModal } from './components/DomainConfirmModal';
 import { DiffPatchModal } from './components/DiffPatchModal';
 import { UpdatePrompt } from './components/UpdatePrompt';
+import { TopBar, type WorkspaceMode } from './components/TopBar';
 import { useI18n } from './i18n/useI18n';
 import { useAppStore } from './store/useAppStore';
 import { isTauriApp, readMarkdownFileFromPath } from './utils/tauriBridge';
 import { computeContentHash, buildDocumentId } from './utils/contextExtractor';
 
+// The PDF workspace (library + PDF.js reader) is lazy-loaded so the Markdown
+// reading experience keeps its lean first-load bundle.
+const PdfWorkspace = React.lazy(() => import('./components/pdf/PdfWorkspace'));
+
+const WORKSPACE_MODE_STORAGE_KEY = 'fox_medknowledge_workspace_mode';
+
+function readInitialWorkspaceMode(): WorkspaceMode {
+  if (typeof window === 'undefined') return 'markdown';
+  try {
+    return window.localStorage.getItem(WORKSPACE_MODE_STORAGE_KEY) === 'pdf' ? 'pdf' : 'markdown';
+  } catch {
+    return 'markdown';
+  }
+}
+
 export const App: React.FC = () => {
   const { t } = useI18n();
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(readInitialWorkspaceMode);
+  const handleWorkspaceModeChange = useCallback((mode: WorkspaceMode) => {
+    setWorkspaceMode(mode);
+    try {
+      window.localStorage.setItem(WORKSPACE_MODE_STORAGE_KEY, mode);
+    } catch {
+      // Storage may be unavailable (private mode); the switch still works in-memory.
+    }
+  }, []);
   const splitRatio = useAppStore((s) => s.splitRatio);
   const setSplitRatio = useAppStore((s) => s.setSplitRatio);
   const setActiveDocument = useAppStore((s) => s.setActiveDocument);
@@ -205,6 +230,8 @@ export const App: React.FC = () => {
         isDragging ? 'select-none cursor-col-resize' : ''
       }`}
     >
+      <TopBar mode={workspaceMode} onModeChange={handleWorkspaceModeChange} />
+
       <div className="flex flex-1 min-h-0">
         {/* Collapsible Left Workspace Folder Sidebar (desktop only — on phones
             it would eat most of the viewport; workspace shortcuts stay in the
@@ -234,14 +261,26 @@ export const App: React.FC = () => {
             <div className="absolute inset-y-0 -left-1 -right-1 z-20" />
           </div>
 
-          {/* Right Markdown Reader Panel */}
+          {/* Right Reader Panel: Markdown companion (default) or PDF workspace */}
           <div
             data-fox-mobile-pane="reader"
             className={`${
               mobilePane === 'reader' ? 'flex' : 'hidden'
             } md:flex flex-1 h-full min-w-0`}
           >
-            <MarkdownReader />
+            {workspaceMode === 'markdown' ? (
+              <MarkdownReader />
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="flex flex-1 items-center justify-center text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('正在加载 PDF 工作区…')}
+                  </div>
+                }
+              >
+                <PdfWorkspace />
+              </Suspense>
+            )}
           </div>
         </div>
       </div>
