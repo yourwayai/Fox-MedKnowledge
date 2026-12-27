@@ -15,16 +15,17 @@
 - [x] **S0-5** 配置社区与合规文件：`LICENSE`（Apache 2.0）、`NOTICE`、`THIRD_PARTY_LICENSES/fox-MIT.txt`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`README.md`（中英双语）
 - [x] **S0-6** 编写架构决策记录 [ADR-0001](decisions/ADR-0001-architecture.md)（保留 Vite+React 前端 + 模块化单体后端 + 冻结 Tauri）
 - [x] **S0-7** 搭建 GitHub Actions CI（前端 `npm ci`/`test`/`build`，后端 `ruff`/`pytest`）并修复 `.gitignore` 导致 CI 通过（`7c202b3`）
-- [ ] **S0-8** 补充 `docs/decisions/` 其余 ADR：存储与对象键设计、模型接入与加密策略、OCSR 可插拔适配器策略
-- [ ] **S0-9** 在 `infra/` 补充 MinIO bucket 自动初始化脚本（init job），确保 API 接受上传前 bucket 已存在
+- [ ] **S0-8** 补充 `docs/decisions/` 其余 ADR：存储与对象键设计、模型接入与加密策略、OCSR 可插拔适配器策略（已补 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md) 坐标约定；其余待相应适配器实现时同步落盘）
+- [x] **S0-9** 在 `infra/` 补充 MinIO bucket 自动初始化脚本（init job），确保 API 接受上传前 bucket 已存在（`backend/app/adapters/storage/init_bucket.py` + Compose `minio-init` 服务，API 等待其成功完成）
 - [ ] **S0-10**（可选）升级 GitHub Actions 中的 `actions/checkout` / `setup-node` / `setup-python` 版本，消除 Node 20 弃用提示
+- [x] **S0-11** 生产环境启动自检：`APP_ENV=production` 时拒绝占位/过短 `APP_SECRET_KEY`、空或无效 Fernet `APP_ENCRYPTION_KEY`、以及 S3 占位凭据，API 与 Worker 均 fail fast
 
 ---
 
 ## Sprint 1：文档基础（第 2–3 周）
 
 ### 后端数据库与任务层（`backend/`）
-- [ ] **S1-1** 搭建 SQLAlchemy 2 Session/Base 与 Alembic 配置，编写初始迁移（全部 UUID 主键，保留 `user_id` 归属与必要索引）：
+- [x] **S1-1** 搭建 SQLAlchemy 2 Session/Base 与 Alembic 配置，编写初始迁移（全部 UUID 主键，保留 `user_id` 归属与必要索引；`local_single_user` 固定默认用户 `00000000-0000-0000-0000-000000000001`；bbox 约定见 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md)）：
   - `users`（先支持 `local_single_user` 默认安装级用户）
   - `provider_configs`（`encrypted_api_key` 密文列）
   - `documents`（含 `sha256`、`storage_key`、`status`、`parse_version`）
@@ -35,7 +36,7 @@
   - `chat_sessions`、`chat_messages`、`message_citations`
   - `jobs`（状态、进度 0–100、stage、attempts、error_code）
   - `notes`（最小数据模型）
-- [ ] **S1-2** 实现 `StorageProvider` 适配器：MinIO/S3 兼容实现 + 本地磁盘回退实现（便于无 MinIO 单测/开发）
+- [x] **S1-2** 实现 `StorageProvider` 适配器：MinIO/S3 兼容实现（boto3，path-style）+ 本地磁盘回退实现（便于无 MinIO 单测/开发），含对象 key 校验与路径穿越防护
 - [ ] **S1-3** 实现 PDF 上传校验与 Documents API：
   - `POST /api/v1/documents`（MIME + 文件头签名 `%PDF-` + 大小/页数限制 + SHA-256）
   - `GET /api/v1/documents`、`GET /api/v1/documents/{id}`

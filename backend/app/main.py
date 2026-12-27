@@ -11,6 +11,7 @@ from app.core.logging import configure_logging
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    settings.validate_startup_security()
     configure_logging(settings.log_level)
 
     app = FastAPI(

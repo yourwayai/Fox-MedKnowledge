@@ -6,6 +6,8 @@
 > 部署形态：Docker Compose 本地部署 / 自托管\
 > 首版重点：AI PDF 阅读 + 化学结构识别\
 > 产品语言：中文 / English
+>
+> **更新说明（2026-12-27）**：前端技术栈已由 [ADR-0001](../decisions/ADR-0001-architecture.md) 决策调整为复用 `yourwayai/fox` 的 Vite + React 18 + TypeScript + Tailwind + Zustand（`apps/web/`）。本文中出现的 Next.js / shadcn/ui 为初始规划快照，实际实现以 ADR-0001 为准。
 
 ------------------------------------------------------------------------
 

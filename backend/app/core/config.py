@@ -3,7 +3,19 @@
 from functools import lru_cache
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_PLACEHOLDER_SECRETS = frozenset(
+    {
+        "",
+        "dev-only-change-me",
+        "replace-with-long-random-secret",
+        "replace-with-fernet-key",
+        "change-this-password",
+        "change-this-minio-password",
+    }
+)
 
 
 class Settings(BaseSettings):
@@ -35,6 +47,11 @@ class Settings(BaseSettings):
     qdrant_api_key: str = ""
     qdrant_collection_prefix: str = "fox_medknowledge"
 
+    # Object storage: "s3" (MinIO/S3-compatible, default self-hosted stack) or
+    # "local" (disk fallback for dev/tests without MinIO).
+    storage_backend: Literal["local", "s3"] = "s3"
+    storage_local_path: str = "./data/storage"
+
     s3_endpoint: str = "http://minio:9000"
     s3_bucket: str = "medknowledge"
     s3_access_key: str = ""
@@ -53,6 +70,43 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    def validate_startup_security(self) -> None:
+        """Fail fast in production when placeholder or missing secrets are detected."""
+        if self.app_env != "production":
+            return
+
+        problems: list[str] = []
+
+        secret = self.app_secret_key.strip()
+        if secret in _PLACEHOLDER_SECRETS or len(secret) < 32:
+            problems.append(
+                "APP_SECRET_KEY must be a random value of at least 32 characters "
+                "(not a placeholder)"
+            )
+
+        fernet_key = self.app_encryption_key.strip()
+        if fernet_key in _PLACEHOLDER_SECRETS:
+            problems.append("APP_ENCRYPTION_KEY must be set to a valid Fernet key")
+        else:
+            try:
+                Fernet(fernet_key.encode("utf-8"))
+            except Exception:
+                problems.append("APP_ENCRYPTION_KEY must be a valid Fernet key")
+
+        if self.storage_backend == "s3" and (
+            not self.s3_access_key.strip() or self.s3_secret_key.strip() in _PLACEHOLDER_SECRETS
+        ):
+            problems.append(
+                "S3_ACCESS_KEY / S3_SECRET_KEY must not be empty or placeholder values "
+                "when STORAGE_BACKEND=s3"
+            )
+
+        if problems:
+            raise RuntimeError(
+                "Refusing to start in production with insecure configuration: "
+                + "; ".join(problems)
+            )
 
 
 @lru_cache

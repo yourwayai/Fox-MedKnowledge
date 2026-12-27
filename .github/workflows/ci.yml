@@ -25,16 +25,38 @@ jobs:
       - run: npm run build
 
   backend:
-    name: Backend (lint, pytest)
+    name: Backend (lint, migration, pytest)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: medknowledge_test
+          POSTGRES_USER: medknowledge
+          POSTGRES_PASSWORD: medknowledge_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medknowledge -d medknowledge_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ALEMBIC_DATABASE_URL: postgresql+psycopg://medknowledge:medknowledge_test_password@localhost:5432/medknowledge_test
+      TEST_DATABASE_URL: postgresql+psycopg://medknowledge:medknowledge_test_password@localhost:5432/medknowledge_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install --upgrade pip && pip install ".[dev]"
-      - run: ruff check app tests
+      - run: ruff check app tests alembic
+      - name: Migration upgrade -> downgrade -> upgrade (PostgreSQL)
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
       - run: pytest -q

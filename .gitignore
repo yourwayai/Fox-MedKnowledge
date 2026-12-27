@@ -42,9 +42,11 @@ apps/web/src-tauri/.cargo/
 /data/
 /storage/
 /tmp/
+backend/data/
 
 # OS & Editors
 .DS_Store
+.workbuddy-ai/
 .vscode/*
 !.vscode/extensions.json
 .idea/

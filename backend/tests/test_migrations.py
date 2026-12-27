@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import contextlib
+import io
+import uuid
+from pathlib import Path
+
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect, text
+
+from alembic import command
+from tests.test_models import EXPECTED_TABLES
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _alembic_config() -> Config:
+    return Config(str(BACKEND_DIR / "alembic.ini"))
+
+
+def test_upgrade_head_creates_twelve_tables_and_seeds_local_user(tmp_path, monkeypatch):
+    db_path = tmp_path / "migration.sqlite"
+    monkeypatch.setenv("ALEMBIC_DATABASE_URL", f"sqlite:///{db_path}")
+
+    command.upgrade(_alembic_config(), "head")
+
+    engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        assert set(inspect(engine).get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
+        with engine.connect() as connection:
+            rows = connection.execute(
+                text("SELECT id, display_name FROM users")
+            ).fetchall()
+        assert len(rows) == 1
+        assert rows[0][1] == "Local User"
+        assert uuid.UUID(str(rows[0][0])) == uuid.UUID("00000000-0000-0000-0000-000000000001")
+    finally:
+        engine.dispose()
+
+
+def test_downgrade_base_drops_all_tables(tmp_path, monkeypatch):
+    db_path = tmp_path / "downgrade.sqlite"
+    monkeypatch.setenv("ALEMBIC_DATABASE_URL", f"sqlite:///{db_path}")
+
+    config = _alembic_config()
+    command.upgrade(config, "head")
+    command.downgrade(config, "base")
+
+    engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        assert inspect(engine).get_table_names() == ["alembic_version"]
+    finally:
+        engine.dispose()
+
+
+def test_offline_sql_uses_postgres_types(monkeypatch):
+    monkeypatch.setenv(
+        "ALEMBIC_DATABASE_URL",
+        "postgresql+psycopg://medknowledge:secret@localhost:5432/medknowledge",
+    )
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        command.upgrade(_alembic_config(), "head", sql=True)
+    sql = buffer.getvalue()
+
+    for table in EXPECTED_TABLES:
+        assert f"CREATE TABLE {table}" in sql
+    assert "JSONB" in sql
+    assert "TEXT[]" in sql
+    assert "CREATE INDEX ix_documents_user_id_created_at" in sql
+    assert "INSERT INTO users" in sql

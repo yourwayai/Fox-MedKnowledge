@@ -5,6 +5,7 @@ from celery import Celery
 from app.core.config import get_settings
 
 settings = get_settings()
+settings.validate_startup_security()
 
 celery_app = Celery(
     "fox_medknowledge",
