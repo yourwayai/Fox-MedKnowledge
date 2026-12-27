@@ -8,6 +8,8 @@
 > 产品语言：中文 / English
 >
 > **更新说明（2026-12-27）**：前端技术栈已由 [ADR-0001](../decisions/ADR-0001-architecture.md) 决策调整为复用 `yourwayai/fox` 的 Vite + React 18 + TypeScript + Tailwind + Zustand（`apps/web/`）。本文中出现的 Next.js / shadcn/ui 为初始规划快照，实际实现以 ADR-0001 为准。
+>
+> **解析引擎更新（2026-12-27）**：PDF 解析/渲染默认栈已由 [ADR-0003](../decisions/ADR-0003-pdf-parsing-license.md) 调整为 `pdfplumber` + `pypdfium2`（MIT / BSD-3-Clause / Apache-2.0），不随镜像分发 AGPL 许可的 PyMuPDF；文中 PyMuPDF 相关描述仅作初始规划参考。
 
 ------------------------------------------------------------------------
 

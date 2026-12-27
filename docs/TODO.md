@@ -37,20 +37,21 @@
   - `jobs`（状态、进度 0–100、stage、attempts、error_code）
   - `notes`（最小数据模型）
 - [x] **S1-2** 实现 `StorageProvider` 适配器：MinIO/S3 兼容实现（boto3，path-style）+ 本地磁盘回退实现（便于无 MinIO 单测/开发），含对象 key 校验与路径穿越防护
-- [ ] **S1-3** 实现 PDF 上传校验与 Documents API：
-  - `POST /api/v1/documents`（MIME + 文件头签名 `%PDF-` + 大小/页数限制 + SHA-256）
+- [x] **S1-3** 实现 PDF 上传校验与 Documents API：
+  - `POST /api/v1/documents`（流式读取并按 `MAX_UPLOAD_SIZE_MB` 截断 + MIME + 文件头签名 `%PDF-` + 大小限制 + SHA-256；单事务写入 `documents/jobs` 并 commit 后再 `send_task`，投递失败标记 `failed`）
   - `GET /api/v1/documents`、`GET /api/v1/documents/{id}`
-  - `GET /api/v1/documents/{id}/pages/{page}`、`GET /api/v1/documents/{id}/blocks`（分页）
-  - `GET /api/v1/documents/{id}/assets`
+  - `GET /api/v1/documents/{id}/pages/{page}`、`GET /api/v1/documents/{id}/pages/{page}/image`、`GET /api/v1/documents/{id}/blocks`（分页）
+  - `GET /api/v1/documents/{id}/assets`、`GET /api/v1/documents/{id}/assets/{asset_id}/image`
+  - `GET /api/v1/documents/{id}/file`（校验 `user_id`，支持 HTTP Range 206/416，供 PDF.js 按需加载）
   - `POST /api/v1/documents/{id}/reprocess`
   - `DELETE /api/v1/documents/{id}`（幂等级联清理 DB、对象存储；后续 Sprint 2 接入 Qdrant 清理）
-- [ ] **S1-4** 实现 Jobs API：`GET /api/v1/jobs/{id}`、`POST /api/v1/jobs/{id}/cancel`
-- [ ] **S1-5** 实现异步 PDF 解析 Pipeline（Celery Worker）：
-  - PyMuPDF 提取元数据、页面尺寸、纯文本、文本块与 `bbox`、内嵌图片
-  - 页面渲染预览图并上传对象存储
+- [x] **S1-4** 实现 Jobs API：`GET /api/v1/jobs/{id}`、`POST /api/v1/jobs/{id}/cancel`（归属校验、终态 409、文档状态联动）
+- [x] **S1-5** 实现异步 PDF 解析 Pipeline（Celery Worker，解析栈见 [ADR-0003](decisions/ADR-0003-pdf-parsing-license.md)）：
+  - `pdfplumber` + `pypdfium2` 提取元数据、页面尺寸、纯文本、文本行分组块与 `bbox`、内嵌图片裁剪（不依赖 AGPL 的 PyMuPDF）
+  - 页面渲染预览图并上传对象存储；`bbox` 遵循 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md)，含 `/Rotate 90/270` 测试
   - 预留 Docling 版面/表格解析与 `OCRProvider`（扫描页 fallback，未安装时给出明确降级/状态提示）
-  - 任务状态回写（`queued` → `running` → `succeeded`/`failed`）、超时限制与安全错误摘要
-- [ ] **S1-6** 编写 Sprint 1 单元测试与集成测试（文件校验、越权拦截、解析结果入库、删除清理、任务幂等与失败回退）
+  - 任务状态回写（`queued` → `running` → `succeeded`/`failed`）、页数/超时限制、安全错误摘要、重解析幂等清理旧行与旧对象
+- [x] **S1-6** 编写 Sprint 1 单元测试与集成测试（文件校验、越权拦截、解析结果入库、旋转页坐标、删除清理、任务幂等与失败回退；CI 增加 PostgreSQL 16 service 跑真实迁移升降级与 JSONB/TEXT[]/级联测试）
 
 ### 前端阅读器与品牌改造（`apps/web/`）
 - [ ] **S1-7** 引入后端 API Client 与 TanStack Query（统一请求 `/api/v1`，处理错误状态与任务轮询）

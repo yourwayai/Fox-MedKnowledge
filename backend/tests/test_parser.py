@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+import io
+
+import pytest
+from PIL import Image, ImageDraw
+
+from app.services.parsing.errors import PdfParseError
+from app.services.parsing.pdf_parser import (
+    PARSER_VERSION,
+    detect_language,
+    parse_pdf_bytes,
+)
+from tests.pdf_factory import build_pdf
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def _image_pdf_bytes() -> bytes:
+    image = Image.new("RGB", (120, 80), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([10, 10, 110, 70], outline="black", width=3)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PDF")
+    return buffer.getvalue()
+
+
+def test_parse_unrotated_pdf_extracts_text_blocks_and_preview():
+    data = build_pdf(
+        title="Sample Title",
+        pages=[
+            {"page_size": (300, 400), "text": "Hello Fox", "x": 50, "y": 300},
+            {"page_size": (300, 400), "text": "Second page", "x": 40, "y": 320},
+        ],
+    )
+
+    parsed = parse_pdf_bytes(data, max_pages=10)
+
+    assert parsed.page_count == 2
+    assert parsed.title == "Sample Title"
+    assert parsed.language == "en"
+    assert parsed.parser_version == PARSER_VERSION
+    assert len(parsed.pages) == 2
+
+    page = parsed.pages[0]
+    assert page.page_number == 1
+    assert (page.width, page.height) == (300.0, 400.0)
+    assert "Hello Fox" in page.text
+    assert page.metadata == {"parser": PARSER_VERSION, "rotation": 0}
+
+    assert len(page.blocks) == 1
+    block = page.blocks[0]
+    assert block.block_index == 0
+    assert block.block_type == "paragraph"
+    assert block.text_content == "Hello Fox"
+    assert block.bbox == pytest.approx([50.0, 90.48, 100.68, 102.48], abs=0.05)
+    assert block.section_path == []
+
+    assert page.preview_png.startswith(PNG_MAGIC)
+    with Image.open(io.BytesIO(page.preview_png)) as preview:
+        assert preview.size == (450, 600)
+
+    assert parsed.pages[1].text.strip() == "Second page"
+    assert parsed.pages[1].blocks[0].bbox[0] == pytest.approx(40.0, abs=0.05)
+
+
+@pytest.mark.parametrize("rotate", [90, 270])
+def test_parse_rotated_pages_use_displayed_dimensions_and_top_left_bbox(rotate):
+    data = build_pdf(
+        pages=[{"page_size": (300, 400), "rotate": rotate, "text": "Hello Fox", "x": 50, "y": 300}]
+    )
+
+    parsed = parse_pdf_bytes(data, max_pages=10)
+
+    page = parsed.pages[0]
+    # /Rotate 90/270 swaps the displayed page dimensions (ADR-0002).
+    assert (page.width, page.height) == (400.0, 300.0)
+    assert page.metadata["rotation"] == rotate
+    assert page.blocks
+
+    for block in page.blocks:
+        assert block.bbox is not None
+        x0, y0, x1, y1 = block.bbox
+        assert 0 <= x0 < x1 <= 400
+        assert 0 <= y0 < y1 <= 300
+
+    with Image.open(io.BytesIO(page.preview_png)) as preview:
+        assert preview.size == (600, 450)
+
+    if rotate == 90:
+        # Rotated text sits near the right edge of the displayed 400x300 page,
+        # matching the top-left coordinate system rather than the unrotated box.
+        first = page.blocks[0]
+        assert first.bbox == pytest.approx([297.52, 50.0, 309.52, 77.34], abs=0.05)
+        assert first.text_content == "Hello"
+        assert page.blocks[1].text_content == "Fox"
+
+
+def test_parse_groups_close_lines_into_paragraph_blocks():
+    data = build_pdf(
+        pages=[
+            {
+                "page_size": (300, 400),
+                "lines": [
+                    {"text": "Line one", "x": 50, "y": 300},
+                    {"text": "Line two", "x": 50, "y": 284},
+                    {"text": "Far away", "x": 50, "y": 200},
+                ],
+            }
+        ]
+    )
+
+    parsed = parse_pdf_bytes(data, max_pages=10)
+
+    blocks = parsed.pages[0].blocks
+    assert [block.block_index for block in blocks] == [0, 1]
+    assert blocks[0].text_content == "Line one\nLine two"
+    assert blocks[0].bbox[1] < blocks[0].bbox[3]
+    assert blocks[0].bbox[3] <= blocks[1].bbox[1] + 0.1
+    assert blocks[1].text_content == "Far away"
+
+
+def test_parse_enforces_page_limit():
+    data = build_pdf(pages=[{"text": "Page 1"}, {"text": "Page 2"}])
+
+    with pytest.raises(PdfParseError) as excinfo:
+        parse_pdf_bytes(data, max_pages=1)
+
+    assert excinfo.value.code == "page_limit_exceeded"
+    assert "maximum allowed page count (1)" in excinfo.value.message
+
+
+@pytest.mark.parametrize("bad", [b"", b"not a pdf", b"%PDF-1.4\nthis is broken"])
+def test_parse_rejects_invalid_bytes(bad):
+    with pytest.raises(PdfParseError) as excinfo:
+        parse_pdf_bytes(bad, max_pages=10)
+    assert excinfo.value.code == "invalid_pdf"
+
+
+def test_parse_extracts_image_assets_as_png_crops():
+    parsed = parse_pdf_bytes(_image_pdf_bytes(), max_pages=10)
+
+    page = parsed.pages[0]
+    assert (page.width, page.height) == (120.0, 80.0)
+    assert len(page.assets) == 1
+    asset = page.assets[0]
+    assert asset.asset_type == "image"
+    assert asset.bbox == pytest.approx([0.0, 0.0, 120.0, 80.0], abs=0.05)
+    assert asset.image_png.startswith(PNG_MAGIC)
+    with Image.open(io.BytesIO(asset.image_png)) as crop:
+        assert crop.size == (180, 120)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Hello world", "en"),
+        ("药学与临床医学", "zh"),
+        ("Pharmacology 药理学", "mixed"),
+        ("12345 ...", "unknown"),
+    ],
+)
+def test_detect_language(text, expected):
+    assert detect_language(text) == expected

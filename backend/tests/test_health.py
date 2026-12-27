@@ -19,6 +19,8 @@ def test_system_info_marks_non_clinical():
     body = res.json()
     assert body["educational_only"] is True
     assert body["clinical_decision_support"] is False
+    assert body["capabilities"]["pdf_parsing"] is True
+    assert body["capabilities"]["rag_chat"] is False
     assert body["capabilities"]["ocsr"] == "disabled"
 
 

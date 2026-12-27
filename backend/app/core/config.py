@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     auth_mode: Literal["local_single_user", "accounts"] = "local_single_user"
     max_upload_size_mb: int = 50
     max_pdf_pages: int = 300
+    parse_timeout_seconds: int = 120
+    parse_render_dpi: int = 108
 
     database_url: str = (
         "postgresql+psycopg://medknowledge:change-this-password@postgres:5432/medknowledge"

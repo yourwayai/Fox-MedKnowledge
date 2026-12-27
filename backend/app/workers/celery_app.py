@@ -11,6 +11,7 @@ celery_app = Celery(
     "fox_medknowledge",
     broker=settings.redis_url,
     backend=settings.redis_url,
+    include=["app.workers.tasks"],
 )
 
 celery_app.conf.update(
@@ -21,6 +22,8 @@ celery_app.conf.update(
     enable_utc=True,
     task_track_started=True,
     worker_prefetch_multiplier=1,
+    task_soft_time_limit=settings.parse_timeout_seconds,
+    task_time_limit=settings.parse_timeout_seconds + 30,
 )
 
 

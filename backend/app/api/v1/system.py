@@ -40,7 +40,7 @@ def get_system_info() -> dict:
         "educational_only": True,
         "clinical_decision_support": False,
         "capabilities": {
-            "pdf_parsing": False,
+            "pdf_parsing": True,
             "rag_chat": False,
             "ocr": settings.ocr_engine,
             "ocsr": settings.ocsr_engine,

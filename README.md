@@ -10,7 +10,7 @@
 
 ## English
 
-Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourwayai/fox) (MIT License), combining Fox's distraction-free split-pane AI reading experience with a self-hosted Python backend for PDF parsing, retrieval-augmented Q&A with page citations, and chemical structure recognition (OCSR + RDKit).
+Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourwayai/fox) (MIT License), combining Fox's distraction-free split-pane AI reading experience with a self-hosted Python backend for PDF parsing (pdfplumber + pypdfium2), retrieval-augmented Q&A with page citations, and chemical structure recognition (OCSR + RDKit).
 
 > **Educational Use Only:** Fox-MedKnowledge is **not** a clinical decision support system and does **not** provide diagnosis, prescribing, or treatment recommendations. Always verify critical information against primary literature and authoritative guidelines.
 
@@ -23,7 +23,8 @@ Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourway
 - [x] Pluggable adapter protocols (Storage, VectorStore, OCR, OCSR, LLM)
 - [x] Docker Compose self-hosted stack with same-origin Nginx proxy
 - [x] Apache License 2.0 + MIT upstream attribution (`NOTICE`)
-- [ ] PDF upload, PDF.js reader, and PyMuPDF/Docling parsing pipeline
+- [x] PDF upload, document/job APIs, and pdfplumber + pypdfium2 parsing pipeline (see ADR-0003)
+- [ ] PDF.js reader and document library UI
 - [ ] Provider configuration API with encrypted API key storage
 - [ ] Chunking, embedding, Qdrant indexing, and cited SSE Q&A
 - [ ] Chemical structure candidate detection, DECIMER/MolScribe adapters, RDKit validation
@@ -89,7 +90,7 @@ Licensed under the [Apache License 2.0](LICENSE).
 
 Portions of `apps/web/` are derived from [yourwayai/fox](https://github.com/yourwayai/fox) (`Copyright (c) 2026 YourWay AI`, MIT License). See [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt).
 
-Third-party parsing, OCR, and OCSR engines/models (e.g., PyMuPDF, Docling, PaddleOCR, DECIMER, MolScribe, RDKit) are optional integrations whose licenses must be checked independently.
+Third-party parsing, OCR, and OCSR engines/models (e.g., Docling, PaddleOCR, DECIMER, MolScribe, RDKit) are optional integrations whose licenses must be checked independently. The core PDF parsing stack (pdfplumber, pypdfium2, pdfminer.six, Pillow) uses Apache-2.0-compatible licenses; see ADR-0003.
 
 ---
 
@@ -107,7 +108,8 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 - [x] 初始化 `backend/`（FastAPI + Celery + 配置加密与日志脱敏 + 适配器协议接口）
 - [x] 配置 Docker Compose 自托管编排与 Nginx 同源 `/api/` 反代（支持 SSE 流式输出）
 - [x] 配置 CI 工作流、Apache License 2.0、上游 MIT 归属声明（`NOTICE`）与工程文档
-- [ ] Sprint 1：PDF 上传、对象存储、PDF.js 阅读器与 PyMuPDF/Docling 解析流水线
+- [x] Sprint 1（后端）：PDF 上传、文档/任务 API 与 pdfplumber + pypdfium2 解析流水线
+- [ ] Sprint 1（前端）：PDF.js 阅读器与文档库界面
 - [ ] Sprint 2：加密存储 Provider 配置、分块向量化、Qdrant 检索与带引用流式问答
 - [ ] Sprint 3：化学结构候选检测、DECIMER / MolScribe 适配器、RDKit 校验与人工修正界面
 - [ ] Sprint 4：端到端测试、安全审计、评估集与 `v0.1.0` 发布
@@ -139,4 +141,4 @@ docker compose up -d --build
 
 本项目采用 [Apache License 2.0](LICENSE)。
 
-`apps/web/` 中源自 [yourwayai/fox](https://github.com/yourwayai/fox) 的代码遵循原 MIT License，详见 [NOTICE](NOTICE) 与 [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt)。第三方模型权重与科学计算组件（如 PyMuPDF、Docling、PaddleOCR、DECIMER、MolScribe、RDKit）为可选集成，其许可证须独立核验。
+`apps/web/` 中源自 [yourwayai/fox](https://github.com/yourwayai/fox) 的代码遵循原 MIT License，详见 [NOTICE](NOTICE) 与 [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt)。第三方模型权重与科学计算组件（如 Docling、PaddleOCR、DECIMER、MolScribe、RDKit）为可选集成，其许可证须独立核验；核心 PDF 解析栈（pdfplumber、pypdfium2、pdfminer.six、Pillow）均为 Apache-2.0 兼容许可，详见 [ADR-0003](docs/decisions/ADR-0003-pdf-parsing-license.md)。
