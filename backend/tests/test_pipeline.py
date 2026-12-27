@@ -291,3 +291,96 @@ def test_parse_pipeline_skips_cancelled_and_succeeded_jobs(db_session, tmp_path)
     )
     db_session.refresh(job2)
     assert job2.attempts == 1
+
+
+def test_parse_pipeline_cancel_after_uploads_removes_new_objects(db_session, tmp_path, monkeypatch):
+    storage = LocalStorageProvider(tmp_path / "storage")
+    document, job = _seed_document(
+        db_session, storage, build_pdf(pages=[{"text": "P1"}, {"text": "P2"}])
+    )
+    original_put = storage.put_bytes
+
+    def cancel_after_first_preview(key, data, content_type):
+        original_put(key, data, content_type)
+        if "/pages/" in key:
+            job.status = "cancelled"
+            db_session.commit()
+
+    monkeypatch.setattr(storage, "put_bytes", cancel_after_first_preview)
+
+    assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job.id) == "cancelled"
+
+    assert (
+        db_session.scalar(
+            select(func.count())
+            .select_from(DocumentPage)
+            .where(DocumentPage.document_id == document.id)
+        )
+        == 0
+    )
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 1))
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 2))
+
+
+def test_parse_pipeline_failure_after_uploads_removes_new_objects(
+    db_session, tmp_path, monkeypatch
+):
+    storage = LocalStorageProvider(tmp_path / "storage")
+    document, job = _seed_document(
+        db_session, storage, build_pdf(pages=[{"text": "P1"}, {"text": "P2"}])
+    )
+    original_put = storage.put_bytes
+    calls = {"count": 0}
+
+    def flaky_put(key, data, content_type):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise StorageError("disk full")
+        original_put(key, data, content_type)
+
+    monkeypatch.setattr(storage, "put_bytes", flaky_put)
+
+    assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job.id) == "failed"
+
+    db_session.refresh(job)
+    db_session.refresh(document)
+    assert job.status == "failed"
+    assert job.error_code == "storage_error"
+    assert document.status == "failed"
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 1))
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 2))
+
+
+def test_failed_reparse_keeps_existing_previews(db_session, tmp_path, monkeypatch):
+    storage = LocalStorageProvider(tmp_path / "storage")
+    document, job = _seed_document(
+        db_session, storage, build_pdf(pages=[{"text": "P1"}, {"text": "P2"}])
+    )
+    assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job.id) == "succeeded"
+    key1 = page_preview_key(document.user_id, document.id, 1)
+    key2 = page_preview_key(document.user_id, document.id, 2)
+
+    job2 = _new_job(db_session, document, document.user_id)
+    original_put = storage.put_bytes
+
+    def fail_on_second_preview(key, data, content_type):
+        if key == key2:
+            raise StorageError("disk full")
+        original_put(key, data, content_type)
+
+    monkeypatch.setattr(storage, "put_bytes", fail_on_second_preview)
+
+    assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job2.id) == "failed"
+
+    db_session.refresh(job2)
+    assert job2.status == "failed"
+    assert storage.exists(key1)
+    assert storage.exists(key2)
+    assert (
+        db_session.scalar(
+            select(func.count())
+            .select_from(DocumentPage)
+            .where(DocumentPage.document_id == document.id)
+        )
+        == 2
+    )

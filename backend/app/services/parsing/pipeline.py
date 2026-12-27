@@ -33,6 +33,20 @@ def _safe_delete(storage: StorageProvider, keys: list[str] | set[str]) -> None:
             logger.warning("Failed to delete storage object during cleanup.")
 
 
+def _cleanup_new_keys(
+    storage: StorageProvider, uploaded_keys: list[str], preexisting_keys: set[str]
+) -> None:
+    """Delete objects created by this parse run without touching older derived assets.
+
+    Page preview keys are deterministic per page number, so a reprocess overwrites
+    the previews of an already-ready document. Deleting those on cancel/failure would
+    break the existing document; only keys that did not exist before this run are removed.
+    """
+    new_keys = [key for key in uploaded_keys if key not in preexisting_keys]
+    if new_keys:
+        _safe_delete(storage, new_keys)
+
+
 def _existing_derived_keys(session: Session, document_id: uuid.UUID) -> set[str]:
     keys: set[str] = set()
     page_keys = session.scalars(
@@ -121,8 +135,10 @@ def run_parse_pdf(
     session.commit()
 
     uploaded_keys: list[str] = []
+    preexisting_keys: set[str] = set()
     try:
         original = storage.get_bytes(document.storage_key)
+        preexisting_keys = _existing_derived_keys(session, document.id)
 
         job.stage = "parsing"
         job.progress = 15
@@ -163,7 +179,7 @@ def run_parse_pdf(
         # Cancellation check right before committing derived rows.
         session.refresh(job)
         if job.status == "cancelled":
-            _safe_delete(storage, uploaded_keys)
+            _cleanup_new_keys(storage, uploaded_keys, preexisting_keys)
             return "cancelled"
 
         job.stage = "saving"
@@ -239,14 +255,14 @@ def run_parse_pdf(
 
     except PdfParseError as exc:
         session.rollback()
-        _safe_delete(storage, uploaded_keys)
+        _cleanup_new_keys(storage, uploaded_keys, preexisting_keys)
         _mark_failed(
             session, job_id=job_id, document_id=document_id, code=exc.code, message=exc.message
         )
         return "failed"
     except StorageError:
         session.rollback()
-        _safe_delete(storage, uploaded_keys)
+        _cleanup_new_keys(storage, uploaded_keys, preexisting_keys)
         _mark_failed(
             session,
             job_id=job_id,
@@ -257,7 +273,7 @@ def run_parse_pdf(
         return "failed"
     except Exception:  # noqa: BLE001
         session.rollback()
-        _safe_delete(storage, uploaded_keys)
+        _cleanup_new_keys(storage, uploaded_keys, preexisting_keys)
         logger.exception("Unexpected failure while parsing document %s", document_id)
         _mark_failed(
             session,

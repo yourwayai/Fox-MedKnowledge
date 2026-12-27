@@ -1,11 +1,17 @@
 """System info and provider capability endpoints."""
 
+import importlib.util
+
 from fastapi import APIRouter
 
 from app import __version__
 from app.core.config import get_settings
 
 router = APIRouter(prefix="/system", tags=["system"])
+
+PDF_PARSING_AVAILABLE = all(
+    importlib.util.find_spec(module) is not None for module in ("pdfplumber", "pypdfium2")
+)
 
 SUPPORTED_PROVIDERS = [
     {
@@ -40,7 +46,7 @@ def get_system_info() -> dict:
         "educational_only": True,
         "clinical_decision_support": False,
         "capabilities": {
-            "pdf_parsing": True,
+            "pdf_parsing": PDF_PARSING_AVAILABLE,
             "rag_chat": False,
             "ocr": settings.ocr_engine,
             "ocsr": settings.ocsr_engine,
