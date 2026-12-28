@@ -67,13 +67,25 @@ def api_ctx(
 
     storage = LocalStorageProvider(tmp_path / "storage")
     sent: list[dict] = []
+    vector_cleanups: list[dict] = []
 
     def fake_send_task(name, args=None, task_id=None, **kwargs):
         sent.append({"name": name, "args": args, "task_id": task_id})
         return None
 
+    def fake_vector_cleanup(*, user_id, document_id, collection_prefix):
+        vector_cleanups.append(
+            {
+                "user_id": user_id,
+                "document_id": document_id,
+                "collection_prefix": collection_prefix,
+            }
+        )
+        return []
+
     monkeypatch.setattr(celery_app, "send_task", fake_send_task)
     monkeypatch.setattr(documents_module, "get_storage_provider", lambda: storage)
+    monkeypatch.setattr(documents_module, "cleanup_document_vectors", fake_vector_cleanup)
 
     def override_get_db():
         session = db_session_factory()
@@ -89,6 +101,7 @@ def api_ctx(
             client=client,
             storage=storage,
             sent=sent,
+            vector_cleanups=vector_cleanups,
             session_factory=db_session_factory,
             app=app,
             documents_module=documents_module,

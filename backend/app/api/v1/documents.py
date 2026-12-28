@@ -39,7 +39,8 @@ from app.schemas.document import (
     PageResponse,
 )
 from app.schemas.job import JobResponse
-from app.services.documents.keys import document_original_key
+from app.services.documents.keys import document_original_key, preview_cache_version
+from app.services.retrieval.cleanup import cleanup_document_vectors
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -268,6 +269,16 @@ def delete_document(
             logger.warning(
                 "Failed to delete storage object while deleting document %s", document_id
             )
+    try:
+        cleanup_document_vectors(
+            user_id=user_id,
+            document_id=document_id,
+            collection_prefix=get_settings().qdrant_collection_prefix,
+        )
+    except Exception:  # noqa: BLE001 - best-effort vector cleanup after DB delete
+        logger.warning(
+            "Failed to delete vector points while deleting document %s", document_id
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -297,6 +308,7 @@ def get_document_page(
         parse_metadata=page.parse_metadata,
         image_url=(
             f"/api/v1/documents/{document.id}/pages/{page.page_number}/image"
+            f"?v={preview_cache_version(page.rendered_image_key)}"
             if page.rendered_image_key
             else None
         ),
@@ -328,7 +340,7 @@ def get_document_page_image(
     return Response(
         content=data,
         media_type="image/png",
-        headers={"Cache-Control": "private, max-age=3600"},
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
 

@@ -11,7 +11,7 @@
 - [x] **S0-1** 初始化 Monorepo 仓库并推送至 `yourwayai/Fox-MedKnowledge`（`487dfdf`）
 - [x] **S0-2** 迁移 `yourwayai/fox` v0.2.5 前端至 `apps/web/`（保留 `src-tauri/` 冻结作为可选桌面端）
 - [x] **S0-3** 初始化 `backend/`（FastAPI、Celery、配置加载、Fernet 加解密与日志脱敏、5 类适配器 `Protocol`）
-- [x] **S0-4** 配置 `docker-compose.yml`、`infra/nginx/default.conf`（同源 `/api/` 反代 + SSE 关闭缓冲）、`.env.example`、`Makefile`
+- [x] **S0-4** 配置 `docker-compose.yml`、`infra/nginx/default.conf`（同源 `/api/` 反代 + SSE 关闭缓冲；`.mjs` 显式返回 `text/javascript` 以支持本地打包的 PDF.js Worker）、`.env.example`、`Makefile`
 - [x] **S0-5** 配置社区与合规文件：`LICENSE`（Apache 2.0）、`NOTICE`、`THIRD_PARTY_LICENSES/fox-MIT.txt`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`README.md`（中英双语）
 - [x] **S0-6** 编写架构决策记录 [ADR-0001](decisions/ADR-0001-architecture.md)（保留 Vite+React 前端 + 模块化单体后端 + 冻结 Tauri）
 - [x] **S0-7** 搭建 GitHub Actions CI（前端 `npm ci`/`test`/`build`，后端 `ruff`/`pytest`）并修复 `.gitignore` 导致 CI 通过（`7c202b3`）
@@ -51,7 +51,7 @@
   - 页面渲染预览图并上传对象存储；`bbox` 遵循 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md)，含 `/Rotate 90/270` 测试
   - 预留 Docling 版面/表格解析与 `OCRProvider`（扫描页 fallback，未安装时给出明确降级/状态提示）
   - 任务状态回写（`queued` → `running` → `succeeded`/`failed`）、页数/超时限制、安全错误摘要、重解析幂等清理旧行与旧对象
-  - 取消/异常清理：仅删除本轮新建的预览图/资产对象（重解析失败不会破坏既有预览图），已补充中途取消、上传后失败与失败重解析三类测试
+  - 取消/异常清理：预览图 key 改为按解析任务隔离的不可变路径 `runs/{job_id}/pages/{n}/preview.png`（同时解决误删、覆盖写与缓存失效，页面接口 `image_url` 带 `?v={job_id}`），取消/异常仅删除本轮新建对象；已补充中途取消、上传后失败与失败重解析三类测试
 - [x] **S1-6** 编写 Sprint 1 单元测试与集成测试（文件校验、越权拦截、解析结果入库、旋转页坐标、删除清理、任务幂等与失败回退；CI 增加 PostgreSQL 16 service 跑真实迁移升降级与 JSONB/TEXT[]/级联测试，并新增后端 Docker 镜像 build + Linux 依赖导入检查 job）
 
 ### 前端阅读器与品牌改造（`apps/web/`）
@@ -70,26 +70,28 @@
 ## Sprint 2：AI 阅读与 RAG 问答（第 4–5 周）
 
 ### 后端 Provider、检索与问答（`backend/`）
-- [ ] **S2-1** 实现 `LLMProvider` 适配器（优先支持 `openai-compatible`，预留 Anthropic / Gemini 网关说明）与能力声明（`chat` / `vision` / `embedding`）
-- [ ] **S2-2** 实现 Provider 配置 API（密钥 Fernet 加密入库，响应永不回传明文，日志自动脱敏）：
-  - `GET/POST /api/v1/settings/providers`
-  - `PATCH/DELETE /api/v1/settings/providers/{id}`
-  - `POST /api/v1/settings/providers/{id}/test`
-- [ ] **S2-3** 实现文档分块器（基于标题/段落保留 `document_id`、`page_number`、`block_id`、`bbox`、`section_path`、`parser_version`）
-- [ ] **S2-4** 实现 `VectorStoreProvider`（Qdrant）与 Embedding 索引任务：
-  - payload 必含 `user_id`、`document_id`、`page_number`、`block_id`、`language`、`embedding_model`
-  - 严格校验 Embedding 模型与向量维度；更换模型时支持重建 collection，禁止混用
-  - 文档删除与重解析时同步清理/重建对应 Qdrant points
-- [ ] **S2-5** 实现 Chat / RAG API 与安全提示模板：
-  - `POST/GET/DELETE /api/v1/chat/sessions`、`GET /api/v1/chat/sessions/{id}`
+- [x] **S2-1** 实现 `LLMProvider` 适配器：仅落地真正可用的 `openai-compatible`（`/chat/completions` 非流式 + SSE 流式、`/embeddings`），支持 `chat` / `embedding` 能力声明；Anthropic / Gemini 明确标注 `implemented: false`，文档说明通过兼容网关接入；统一 HTTPS/loopback 校验（`adapters/llm/validation.py`）与分类错误（`authentication_failed` / `model_not_found` / `rate_limited` / `timeout` / `network_error` 等，错误信息永不含 API Key）
+- [x] **S2-2** 实现 Provider 配置 API（`/api/v1/settings/providers` CRUD + `/test`）：
+  - 密钥 Fernet 加密入库（`APP_ENCRYPTION_KEY` 缺失/无效时 503 且不落库），响应仅返回 `has_api_key` 与掩码提示（如 `sk-••••••••7890`），明文与密钥永不回传/写日志
+  - `is_default`（Chat）与 `is_default_embedding`（Embedding）分别维护默认项；删除默认项自动提升同能力配置；`POST /settings/embeddings/rebuild` 可删除当前模型 collection 并重建全部 ready 文档索引
+  - 迁移 `0002_rag_provider_fields`：`provider_configs.is_default_embedding`、`message_citations.position`
+- [x] **S2-3** 实现文档分块器（`services/retrieval/chunker.py`）：按块保留 `document_id`、`page_number`、`block_id`、`bbox`、`section_path`、`language`、`parser_version`、`block_type`；长块按句子切分并保留句级 overlap，`chunk_id` 为确定性 UUID（重索引幂等）
+- [x] **S2-4** 实现 `VectorStoreProvider`（Qdrant 适配器 `adapters/vectorstore/qdrant.py`，支持远程 / 本地文件 / 内存模式）与 Embedding 索引任务（`services/retrieval/indexing.py`）：
+  - payload 必含 `user_id`、`document_id`、`page_number`、`block_id`、`language`、`embedding_model`，并附 `text`、`bbox`、`section_path`、`parser_version`、`document_title`、`chunk_id`
+  - collection 按 `{prefix}_{model}_{dimension}` 命名，禁止跨模型/维度混用；首次发现维度写入配置并校验，维度不一致任务失败并给出安全提示；模型变更后通过重建接口清理旧 collection
+  - 解析成功后 Worker 在已配置 Embedding 时自动投递 `index_document` 任务（重复投递的已成功 parse 任务不会重复投递）；删除文档时清理所有前缀下该文档点位；索引任务支持取消检查与幂等覆盖
+- [x] **S2-5** 实现 Chat / RAG API 与安全提示模板（`api/v1/chat.py`、`services/chat/`）：
+  - `POST/GET /api/v1/chat/sessions`、`GET/DELETE /api/v1/chat/sessions/{id}`
   - `POST /api/v1/chat/sessions/{id}/messages`（非流式）
-  - `POST /api/v1/chat/sessions/{id}/stream`（SSE 事件：`message_start`、`token`、`citation`、`message_end`、`error`）
-  - 支持 `page_scope`、`language`（中/英）、`answer_level`
-  - 显式防 PDF Prompt Injection 边界：文档片段作为不可信证据隔离，不覆盖系统指令
-  - 输出结构含 `citations`（页码、`block_id`、原文短摘录、`bbox`）与 `limitations`
-- [ ] **S2-6** 编写 Provider 加解密、分块、检索过滤隔离（`user_id`）、SSE 断线/取消与防注入测试
+  - `POST /api/v1/chat/sessions/{id}/stream`（SSE 事件：`message_start`、`citation`、`token`、`message_end`、`error`；断线/取消时关闭上游流并持久化未完成片段 `token_usage.incomplete=true`）
+  - 支持 `document_id` 会话范围、`page_scope`、`language`（auto/zh/en）、`answer_level`（beginner/undergraduate/graduate/expert）
+  - 显式防 PDF Prompt Injection 边界：文档片段包裹在 `<document_excerpt>` 不可信数据标签中，系统提示要求忽略片段内指令；无检索依据时明确说明不确定并直接返回本地化兜底回答（不调用模型）
+  - 输出结构含 `citations`（`index`、`document_id`、页码、`block_id`、原文短摘录、`bbox`、相关度）与 `limitations`；`/system/info` 的 `rag_chat` 按 `qdrant_client` 可用性动态返回 `true`
+- [x] **S2-6** 编写 Provider 加解密、分块、Qdrant 过滤隔离（`user_id` / `document_id` / `page_numbers`）、索引幂等/取消/维度校验、SSE 断线/取消与防注入、会话越权（404）测试；新增 `test_llm_adapter.py`、`test_providers_api.py`、`test_chunker.py`、`test_qdrant_adapter.py`、`test_indexing.py`、`test_chat_prompts.py`、`test_chat_api.py`、`test_worker_tasks.py`，并用本地嵌入式 PostgreSQL 验证 0002 迁移升降级与新增列（CI 仍跑 PostgreSQL 16 service；Qdrant 适配器使用 `qdrant-client` 内存模式做真实集成测试）
 
 ### 前端伴读与领域化改造（`apps/web/`）
+> 进入前端前先拍板：经典 Markdown 模式继续保留“浏览器直连 BYO-key”，还是统一收口到后端 `/api/v1/settings/providers` 与 `/api/v1/chat/...`（避免 SettingsModal 出现两套配置）。
+
 - [ ] **S2-7** 改造 `SettingsModal.tsx`：对接后端 `/api/v1/settings/providers`，区分 Chat / Embedding 模型，明确提示“调用外部服务时相关文档片段会离开本机”
 - [ ] **S2-8** 改造 `AIService` 与 `ChatPanel.tsx`：切换至后端 `/api/v1/chat/sessions/*/stream`（SSE），保留 Fox 的流式停止、未完成标记、换模型重答与 `PromptPreviewModal`（升级为展示检索证据片段与 Token 预算）
 - [ ] **S2-9** 将 Fox 划词预设改造为药学/医学/化学学习维度（支持用户继续自定义）：

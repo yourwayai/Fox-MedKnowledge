@@ -113,7 +113,7 @@ def test_parse_pipeline_success_populates_rows_and_storage(db_session, tmp_path)
     for page in pages:
         assert page.width == 300.0 and page.height == 400.0
         assert page.rendered_image_key == page_preview_key(
-            document.user_id, document.id, page.page_number
+            document.user_id, document.id, page.page_number, job.id
         )
         assert storage.exists(page.rendered_image_key)
         assert storage.get_bytes(page.rendered_image_key).startswith(PNG_MAGIC)
@@ -136,7 +136,7 @@ def test_reparse_is_idempotent_and_cleans_stale_objects(db_session, tmp_path):
     document, job = _seed_document(db_session, storage, two_pages)
     assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job.id) == "succeeded"
 
-    stale_preview = page_preview_key(document.user_id, document.id, 2)
+    stale_preview = page_preview_key(document.user_id, document.id, 2, job.id)
     assert storage.exists(stale_preview)
     old_page_count = db_session.scalar(
         select(func.count())
@@ -165,7 +165,8 @@ def test_reparse_is_idempotent_and_cleans_stale_objects(db_session, tmp_path):
     assert len(blocks) == 1
     assert blocks[0].text_content == "Only page"
     assert not storage.exists(stale_preview)
-    assert storage.exists(page_preview_key(document.user_id, document.id, 1))
+    assert storage.exists(page_preview_key(document.user_id, document.id, 1, job2.id))
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 1, job.id))
 
 
 def test_parse_pipeline_handles_image_assets(db_session, tmp_path):
@@ -318,8 +319,8 @@ def test_parse_pipeline_cancel_after_uploads_removes_new_objects(db_session, tmp
         )
         == 0
     )
-    assert not storage.exists(page_preview_key(document.user_id, document.id, 1))
-    assert not storage.exists(page_preview_key(document.user_id, document.id, 2))
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 1, job.id))
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 2, job.id))
 
 
 def test_parse_pipeline_failure_after_uploads_removes_new_objects(
@@ -347,8 +348,8 @@ def test_parse_pipeline_failure_after_uploads_removes_new_objects(
     assert job.status == "failed"
     assert job.error_code == "storage_error"
     assert document.status == "failed"
-    assert not storage.exists(page_preview_key(document.user_id, document.id, 1))
-    assert not storage.exists(page_preview_key(document.user_id, document.id, 2))
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 1, job.id))
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 2, job.id))
 
 
 def test_failed_reparse_keeps_existing_previews(db_session, tmp_path, monkeypatch):
@@ -357,14 +358,16 @@ def test_failed_reparse_keeps_existing_previews(db_session, tmp_path, monkeypatc
         db_session, storage, build_pdf(pages=[{"text": "P1"}, {"text": "P2"}])
     )
     assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job.id) == "succeeded"
-    key1 = page_preview_key(document.user_id, document.id, 1)
-    key2 = page_preview_key(document.user_id, document.id, 2)
+    key1 = page_preview_key(document.user_id, document.id, 1, job.id)
+    key2 = page_preview_key(document.user_id, document.id, 2, job.id)
+    old_preview_bytes = storage.get_bytes(key1)
 
     job2 = _new_job(db_session, document, document.user_id)
     original_put = storage.put_bytes
+    job2_page2_key = page_preview_key(document.user_id, document.id, 2, job2.id)
 
     def fail_on_second_preview(key, data, content_type):
-        if key == key2:
+        if key == job2_page2_key:
             raise StorageError("disk full")
         original_put(key, data, content_type)
 
@@ -376,6 +379,8 @@ def test_failed_reparse_keeps_existing_previews(db_session, tmp_path, monkeypatc
     assert job2.status == "failed"
     assert storage.exists(key1)
     assert storage.exists(key2)
+    assert storage.get_bytes(key1) == old_preview_bytes
+    assert not storage.exists(page_preview_key(document.user_id, document.id, 1, job2.id))
     assert (
         db_session.scalar(
             select(func.count())

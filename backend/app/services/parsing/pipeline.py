@@ -38,9 +38,10 @@ def _cleanup_new_keys(
 ) -> None:
     """Delete objects created by this parse run without touching older derived assets.
 
-    Page preview keys are deterministic per page number, so a reprocess overwrites
-    the previews of an already-ready document. Deleting those on cancel/failure would
-    break the existing document; only keys that did not exist before this run are removed.
+    Preview keys are immutable per parse run (``runs/{job_id}/...``), so a failed
+    or cancelled run can never overwrite previews referenced by an existing ready
+    document. The pre-existing check remains as a safety net for any future
+    deterministic derived key.
     """
     new_keys = [key for key in uploaded_keys if key not in preexisting_keys]
     if new_keys:
@@ -151,13 +152,14 @@ def run_parse_pdf(
         )
 
         # Store new derived objects first; DB rows are replaced only after all uploads succeed.
+        run_id = job.id
         total_pages = max(len(parsed.pages), 1)
         page_keys: dict[int, str] = {}
         for index, page in enumerate(parsed.pages, start=1):
             job.stage = "rendering"
             job.progress = 15 + int(50 * (index - 1) / total_pages)
             session.commit()
-            key = page_preview_key(document.user_id, document.id, page.page_number)
+            key = page_preview_key(document.user_id, document.id, page.page_number, run_id)
             storage.put_bytes(key, page.preview_png, "image/png")
             uploaded_keys.append(key)
             page_keys[page.page_number] = key

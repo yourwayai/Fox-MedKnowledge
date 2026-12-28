@@ -12,6 +12,7 @@ router = APIRouter(prefix="/system", tags=["system"])
 PDF_PARSING_AVAILABLE = all(
     importlib.util.find_spec(module) is not None for module in ("pdfplumber", "pypdfium2")
 )
+RAG_AVAILABLE = importlib.util.find_spec("qdrant_client") is not None
 
 SUPPORTED_PROVIDERS = [
     {
@@ -19,18 +20,21 @@ SUPPORTED_PROVIDERS = [
         "display_name": "OpenAI-Compatible API",
         "capabilities": ["chat", "vision", "embedding"],
         "requires_base_url": True,
+        "implemented": True,
     },
     {
         "id": "anthropic",
         "display_name": "Anthropic (via adapter/gateway)",
         "capabilities": ["chat", "vision"],
         "requires_base_url": False,
+        "implemented": False,
     },
     {
         "id": "gemini",
         "display_name": "Google Gemini (via adapter/gateway)",
         "capabilities": ["chat", "vision", "embedding"],
         "requires_base_url": False,
+        "implemented": False,
     },
 ]
 
@@ -47,7 +51,7 @@ def get_system_info() -> dict:
         "clinical_decision_support": False,
         "capabilities": {
             "pdf_parsing": PDF_PARSING_AVAILABLE,
-            "rag_chat": False,
+            "rag_chat": RAG_AVAILABLE,
             "ocr": settings.ocr_engine,
             "ocsr": settings.ocsr_engine,
         },

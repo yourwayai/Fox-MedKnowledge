@@ -25,8 +25,8 @@ Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourway
 - [x] Apache License 2.0 + MIT upstream attribution (`NOTICE`)
 - [x] PDF upload, document/job APIs, and pdfplumber + pypdfium2 parsing pipeline (see ADR-0003)
 - [x] PDF.js reader and document library UI (lazy-loaded PDF workspace, parsed-block sidebar, toggleable bbox overlay per ADR-0002)
-- [ ] Provider configuration API with encrypted API key storage
-- [ ] Chunking, embedding, Qdrant indexing, and cited SSE Q&A
+- [x] Provider configuration API with Fernet-encrypted API keys and connection tests (openai-compatible adapter)
+- [x] Chunking, embedding, Qdrant indexing, and cited SSE Q&A with prompt-injection boundaries
 - [ ] Chemical structure candidate detection, DECIMER/MolScribe adapters, RDKit validation
 - [ ] Structure review & manual correction UI
 
@@ -110,7 +110,8 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 - [x] 配置 CI 工作流、Apache License 2.0、上游 MIT 归属声明（`NOTICE`）与工程文档
 - [x] Sprint 1（后端）：PDF 上传、文档/任务 API 与 pdfplumber + pypdfium2 解析流水线
 - [x] Sprint 1（前端）：PDF 文献库（上传/进度/重解析/删除确认）与懒加载 PDF.js 阅读器（解析块侧栏、缩放翻页、bbox 叠加层），顶栏品牌与非临床决策提示条
-- [ ] Sprint 2：加密存储 Provider 配置、分块向量化、Qdrant 检索与带引用流式问答
+- [x] Sprint 2（后端）：加密存储 Provider 配置与连接测试、分块向量化、Qdrant 索引（按模型+维度隔离）、带引用流式问答（SSE）与防 Prompt Injection 边界
+- [ ] Sprint 2（前端）：Settings/Chat 接入后端、引用反向定位、领域化预设与学习笔记
 - [ ] Sprint 3：化学结构候选检测、DECIMER / MolScribe 适配器、RDKit 校验与人工修正界面
 - [ ] Sprint 4：端到端测试、安全审计、评估集与 `v0.1.0` 发布
 

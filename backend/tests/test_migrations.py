@@ -69,3 +69,33 @@ def test_offline_sql_uses_postgres_types(monkeypatch):
     assert "TEXT[]" in sql
     assert "CREATE INDEX ix_documents_user_id_created_at" in sql
     assert "INSERT INTO users" in sql
+
+
+def test_rag_migration_adds_and_removes_provider_and_citation_columns(tmp_path, monkeypatch):
+    db_path = tmp_path / "rag_columns.sqlite"
+    monkeypatch.setenv("ALEMBIC_DATABASE_URL", f"sqlite:///{db_path}")
+    config = _alembic_config()
+    command.upgrade(config, "head")
+
+    engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        inspector = inspect(engine)
+        provider_columns = {col["name"] for col in inspector.get_columns("provider_configs")}
+        citation_columns = {col["name"] for col in inspector.get_columns("message_citations")}
+        assert "is_default_embedding" in provider_columns
+        assert "position" in citation_columns
+    finally:
+        engine.dispose()
+
+    # Downgrading one revision removes the added columns but keeps the 12 tables.
+    command.downgrade(config, "0001_initial_schema")
+    engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        inspector = inspect(engine)
+        provider_columns = {col["name"] for col in inspector.get_columns("provider_configs")}
+        citation_columns = {col["name"] for col in inspector.get_columns("message_citations")}
+        assert "is_default_embedding" not in provider_columns
+        assert "position" not in citation_columns
+        assert set(inspector.get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
+    finally:
+        engine.dispose()

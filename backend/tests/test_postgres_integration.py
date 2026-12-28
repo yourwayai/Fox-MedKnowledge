@@ -215,3 +215,49 @@ def test_job_progress_check_constraint_on_postgres(pg_session: Session):
     with pytest.raises(IntegrityError):
         pg_session.commit()
     pg_session.rollback()
+
+
+def test_provider_embedding_default_and_citation_position_round_trip(pg_session: Session):
+    user = ensure_local_user(pg_session)
+    config = ProviderConfig(
+        user_id=user.id,
+        provider="openai-compatible",
+        display_name="Embeddings",
+        base_url="https://api.example.com/v1",
+        model_name="bge-m3",
+        capabilities={
+            "chat": False,
+            "vision": False,
+            "embedding": True,
+            "embedding_dimension": 1024,
+        },
+        is_default_embedding=True,
+    )
+    pg_session.add(config)
+    document = _create_document(pg_session, user.id, sha="e" * 64)
+    chat_session = ChatSession(user_id=user.id, document_id=document.id, title="pg chat")
+    pg_session.add(chat_session)
+    pg_session.flush()
+    message = ChatMessage(
+        session_id=chat_session.id, role="assistant", content="answer [1]"
+    )
+    pg_session.add(message)
+    pg_session.flush()
+    citation = MessageCitation(
+        message_id=message.id,
+        document_id=document.id,
+        page_number=1,
+        quote_text="quote",
+        bbox=[1.0, 2.0, 3.0, 4.0],
+        relevance_score=0.5,
+        position=2,
+    )
+    pg_session.add(citation)
+    pg_session.flush()
+
+    pg_session.expire_all()
+    stored_config = pg_session.get(ProviderConfig, config.id)
+    stored_citation = pg_session.get(MessageCitation, citation.id)
+    assert stored_config is not None and stored_config.is_default_embedding is True
+    assert stored_config.capabilities["embedding_dimension"] == 1024
+    assert stored_citation is not None and stored_citation.position == 2

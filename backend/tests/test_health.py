@@ -20,7 +20,7 @@ def test_system_info_marks_non_clinical():
     assert body["educational_only"] is True
     assert body["clinical_decision_support"] is False
     assert body["capabilities"]["pdf_parsing"] is True
-    assert body["capabilities"]["rag_chat"] is False
+    assert body["capabilities"]["rag_chat"] is True
     assert body["capabilities"]["ocsr"] == "disabled"
 
 
@@ -28,5 +28,7 @@ def test_system_providers():
     client = TestClient(app)
     res = client.get("/api/v1/system/providers")
     assert res.status_code == 200
-    provider_ids = [p["id"] for p in res.json()["providers"]]
-    assert "openai-compatible" in provider_ids
+    providers = {p["id"]: p for p in res.json()["providers"]}
+    assert "openai-compatible" in providers
+    assert providers["openai-compatible"]["implemented"] is True
+    assert providers["anthropic"]["implemented"] is False

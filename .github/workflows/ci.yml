@@ -79,4 +79,4 @@ jobs:
       - name: Verify Linux native dependencies in image
         run: >
           docker run --rm --entrypoint python fox-medknowledge-backend:ci -c
-          "import pdfplumber, pypdfium2, PIL; print('pdf stack ok')"
+          "import pdfplumber, pypdfium2, PIL, qdrant_client; print('pdf+vector stack ok')"

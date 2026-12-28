@@ -241,7 +241,9 @@ def test_reader_endpoints_after_parse(api_ctx):
     assert page_body["width"] == 300.0
     assert page_body["height"] == 400.0
     assert "First page text" in page_body["text_content"]
-    assert page_body["image_url"] == f"/api/v1/documents/{document_id}/pages/1/image"
+    assert page_body["image_url"].startswith(
+        f"/api/v1/documents/{document_id}/pages/1/image?v="
+    )
 
     image = api_ctx.client.get(page_body["image_url"])
     assert image.status_code == 200
@@ -362,6 +364,13 @@ def test_delete_document_cleans_database_rows_and_storage_objects(api_ctx):
     assert response.status_code == 204
     assert api_ctx.client.get(f"/api/v1/documents/{document_id}").status_code == 404
     assert all(not api_ctx.storage.exists(key) for key in keys)
+    assert api_ctx.vector_cleanups == [
+        {
+            "user_id": LOCAL_USER_ID,
+            "document_id": uuid.UUID(document_id),
+            "collection_prefix": "fox_medknowledge",
+        }
+    ]
 
     session = api_ctx.session_factory()
     try:

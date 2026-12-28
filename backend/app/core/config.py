@@ -48,6 +48,16 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://qdrant:6333"
     qdrant_api_key: str = ""
     qdrant_collection_prefix: str = "fox_medknowledge"
+    # Used when QDRANT_URL is empty (local dev/tests without a Qdrant server).
+    qdrant_local_path: str = "./data/qdrant"
+
+    # Sprint 2: LLM / RAG limits
+    llm_request_timeout_seconds: float = 60.0
+    embedding_batch_size: int = 32
+    index_timeout_seconds: int = 180
+    rag_top_k: int = 8
+    rag_max_context_chars: int = 12000
+    rag_history_max_messages: int = 8
 
     # Object storage: "s3" (MinIO/S3-compatible, default self-hosted stack) or
     # "local" (disk fallback for dev/tests without MinIO).

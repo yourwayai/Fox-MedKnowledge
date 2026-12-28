@@ -82,5 +82,8 @@ class MessageCitation(Base):
     quote_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     bbox: Mapped[list[float] | None] = mapped_column(json_type(), nullable=True)
     relevance_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    position: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     message: Mapped[ChatMessage] = relationship(back_populates="citations")
