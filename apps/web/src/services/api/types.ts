@@ -122,3 +122,145 @@ export function isDocumentActive(status: string | null | undefined): boolean {
 export function isJobActive(status: string | null | undefined): boolean {
   return status === 'queued' || status === 'running';
 }
+
+
+// ── Provider configuration ────────────────────────────────────────────────
+
+export interface ProviderConfigInfo {
+  id: string;
+  provider: string;
+  display_name: string;
+  base_url: string | null;
+  model_name: string;
+  capabilities: string[];
+  has_api_key: boolean;
+  api_key_masked: string | null;
+  is_default: boolean;
+  is_default_embedding: boolean;
+  embedding_dimension: number | null;
+  created_at: string;
+}
+
+export interface ProviderConfigCreateInput {
+  provider?: string;
+  display_name: string;
+  base_url: string;
+  model_name: string;
+  api_key?: string | null;
+  capabilities: string[];
+  embedding_dimension?: number | null;
+  is_default?: boolean;
+  is_default_embedding?: boolean;
+}
+
+export interface ProviderConfigUpdateInput {
+  provider?: string;
+  display_name?: string;
+  base_url?: string;
+  model_name?: string;
+  api_key?: string | null;
+  clear_api_key?: boolean;
+  capabilities?: string[];
+  embedding_dimension?: number | null;
+  is_default?: boolean;
+  is_default_embedding?: boolean;
+}
+
+export interface ProviderTestResult {
+  ok: boolean;
+  message: string;
+  error_code: string | null;
+  latency_ms: number;
+  model: string | null;
+}
+
+export interface EmbeddingRebuildResult {
+  documents: number;
+  jobs: string[];
+  collections_dropped: string[];
+}
+
+// ── Chat / RAG ────────────────────────────────────────────────────────────
+
+export interface ChatSessionInfo {
+  id: string;
+  document_id: string | null;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CitationInfo {
+  index: number;
+  document_id: string;
+  page_number: number;
+  block_id: string | null;
+  quote: string;
+  bbox: number[] | null;
+  relevance_score: number | null;
+}
+
+export interface ChatMessageInfo {
+  id: string;
+  role: string;
+  content: string;
+  model_provider: string | null;
+  model_name: string | null;
+  token_usage: Record<string, unknown> | null;
+  created_at: string;
+  citations: CitationInfo[];
+}
+
+export interface ChatSessionDetail extends ChatSessionInfo {
+  messages: ChatMessageInfo[];
+}
+
+export interface ChatQuestionInput {
+  question: string;
+  document_id?: string | null;
+  page_scope?: number[] | null;
+  language?: 'auto' | 'zh' | 'en';
+  answer_level?: 'beginner' | 'undergraduate' | 'graduate' | 'expert';
+}
+
+export interface ChatAnswerInfo {
+  session_id: string;
+  message_id: string;
+  user_message_id: string;
+  answer: string;
+  citations: CitationInfo[];
+  limitations: string[];
+  model: { provider: string; name: string };
+  token_usage: Record<string, unknown> | null;
+}
+
+export interface MarkdownChatMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+// ── Notes ─────────────────────────────────────────────────────────────────
+
+export interface NoteInfo {
+  id: string;
+  document_id: string | null;
+  title: string;
+  content_md: string;
+  source_refs: Array<Record<string, unknown>>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NoteCreateInput {
+  title: string;
+  content_md: string;
+  document_id?: string | null;
+  source_refs?: Array<Record<string, unknown>>;
+}
+
+export interface NoteListResponse {
+  items: NoteInfo[];
+  total: number;
+  limit: number;
+  offset: number;
+}

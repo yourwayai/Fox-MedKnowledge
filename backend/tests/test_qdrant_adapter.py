@@ -132,19 +132,26 @@ def test_delete_by_document_only_removes_that_documents_points(store):
 
 
 def test_collection_naming_is_model_and_dimension_scoped():
-    assert sanitize_model_name("text-embedding-3-small") == "text_embedding_3_small"
-    assert sanitize_model_name("BGE-M3") == "bge_m3"
-    assert sanitize_model_name("///") == "model"
+    slug = sanitize_model_name("text-embedding-3-small")
+    assert slug.startswith("text_embedding_3_small_")
+    assert len(slug) == len("text_embedding_3_small_") + 8
+    # Names that sanitize to the same slug must not collide.
+    assert sanitize_model_name("text_embedding_3_small") != slug
+    assert sanitize_model_name("BGE-M3").startswith("bge_m3_")
+    assert sanitize_model_name("///").startswith("model_")
     assert (
         collection_name("fox_medknowledge", "text-embedding-3-small", 1536)
-        == "fox_medknowledge_text_embedding_3_small_1536"
+        == f"fox_medknowledge_{slug}_1536"
     )
     assert (
         collection_name("fox_medknowledge", "text-embedding-3-small", 3072)
         != collection_name("fox_medknowledge", "text-embedding-3-small", 1536)
     )
-    assert model_collection_prefix("fox_medknowledge", "BGE-M3") == "fox_medknowledge_bge_m3_"
+    assert model_collection_prefix("fox_medknowledge", "BGE-M3") == (
+        f"fox_medknowledge_{sanitize_model_name('BGE-M3')}_"
+    )
     long_name = "a-very-long-embedding-model-name-" * 4
-    slug = sanitize_model_name(long_name)
-    assert len(slug) <= 49
-    assert slug.startswith("a_very_long_embedding_model_name")
+    long_slug = sanitize_model_name(long_name)
+    assert len(long_slug) <= 49
+    assert long_slug.startswith("a_very_long_embedding_model_name")
+    assert sanitize_model_name(long_name) != sanitize_model_name(long_name + "-v2")

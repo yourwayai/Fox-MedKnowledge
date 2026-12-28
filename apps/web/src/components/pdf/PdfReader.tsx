@@ -22,6 +22,7 @@ import {
   useDocumentBlocks,
   useDocumentPage,
 } from '../../services/api/queries';
+import { usePdfWorkspaceStore } from '../../store/pdfWorkspaceStore';
 import { scaleBboxToViewport } from '../../utils/bbox';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -82,6 +83,37 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
 
   const title =
     documentInfo?.title?.trim() || documentInfo?.filename || t('未命名文档');
+
+  const citation = usePdfWorkspaceStore((s) => s.citation);
+  const citationNonce = citation?.nonce ?? 0;
+
+  // Jump to the cited page and highlight its block/bbox when a citation is clicked.
+  useEffect(() => {
+    if (!citation || citation.documentId !== documentId) return;
+    const targetPage =
+      pageCount > 0
+        ? Math.min(Math.max(1, citation.pageNumber), pageCount)
+        : Math.max(1, citation.pageNumber);
+    setPageNumber(targetPage);
+    setShowOverlay(true);
+    if (citation.blockId) {
+      setSelectedBlockId(citation.blockId);
+      return;
+    }
+    if (citation.bbox) {
+      const match = blocks.find(
+        (block) =>
+          block.page_number === citation.pageNumber &&
+          Array.isArray(block.bbox) &&
+          block.bbox.length === 4 &&
+          Math.abs(block.bbox[0] - citation.bbox![0]) < 1 &&
+          Math.abs(block.bbox[1] - citation.bbox![1]) < 1
+      );
+      setSelectedBlockId(match ? match.id : null);
+      return;
+    }
+    setSelectedBlockId(null);
+  }, [citation, citationNonce, documentId, pageCount, blocks]);
 
   // Load the PDF document (lazy chunk already imported PDF.js).
   useEffect(() => {
@@ -435,6 +467,29 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
                       />
                     );
                   })}
+                {showOverlay &&
+                  (() => {
+                    if (!citation || citation.documentId !== documentId) return null;
+                    if (citation.pageNumber !== pageNumber || !citation.bbox) return null;
+                    const selectedBlock = currentPageBlocks.find(
+                      (block) => block.id === selectedBlockId
+                    );
+                    if (selectedBlock) return null;
+                    const rect = scaleBboxToViewport(citation.bbox, pageSize, viewportSize);
+                    if (!rect) return null;
+                    return (
+                      <div
+                        data-citation-bbox="true"
+                        className="fox-pdf-bbox pointer-events-none absolute z-20 border-2 border-fox-orange bg-orange-400/20"
+                        style={{
+                          left: `${rect.left}px`,
+                          top: `${rect.top}px`,
+                          width: `${rect.width}px`,
+                          height: `${rect.height}px`,
+                        }}
+                      />
+                    );
+                  })()}
               </div>
             </div>
           )}

@@ -7,6 +7,7 @@ import json
 import logging
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -151,3 +152,37 @@ async def stream_answer_events(
                     logger.exception(
                         "Failed to persist partial answer for session %s", session_id
                     )
+
+
+async def stream_plain_answer(
+    *,
+    provider: Any,
+    messages: list[dict[str, str]],
+    model: str,
+    provider_name: str,
+    is_disconnected: Callable[[], Awaitable[bool]] | None = None,
+) -> AsyncIterator[str]:
+    """Thin non-RAG SSE stream used by classic Markdown mode (no persistence)."""
+    model_info = {"provider": provider_name, "name": model}
+    yield sse_event("start", {"model": model_info})
+    stream = provider.stream_chat(messages, model=model)
+    try:
+        async for delta in stream:
+            if is_disconnected is not None and await is_disconnected():
+                return
+            if not delta:
+                continue
+            yield sse_event("token", {"delta": delta})
+        yield sse_event("done", {"model": model_info})
+    except LLMError as exc:
+        yield sse_event("error", {"code": exc.code, "message": exc.message})
+    except Exception:  # noqa: BLE001 - emit a safe error event, never leak internals
+        logger.exception("Unexpected failure while streaming a Markdown answer")
+        yield sse_event("error", {"code": "upstream_error", "message": "The model request failed."})
+    finally:
+        aclose = getattr(stream, "aclose", None)
+        if callable(aclose):
+            try:
+                await aclose()
+            except Exception:  # noqa: BLE001 - best-effort stream cleanup
+                logger.debug("Ignoring error while closing provider stream.")

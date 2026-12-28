@@ -8,14 +8,28 @@
 
 import type {
   AssetInfo,
+  ChatAnswerInfo,
+  ChatQuestionInput,
+  ChatSessionDetail,
+  ChatSessionInfo,
+  CitationInfo,
   BlockInfo,
   BlockListResponse,
   DocumentInfo,
   DocumentListResponse,
   DocumentUploadResponse,
   JobInfo,
+  MarkdownChatMessage,
+  NoteCreateInput,
+  NoteInfo,
+  NoteListResponse,
   PageInfo,
+  ProviderConfigCreateInput,
+  ProviderConfigInfo,
+  ProviderConfigUpdateInput,
+  ProviderTestResult,
   SystemInfo,
+  EmbeddingRebuildResult,
 } from './types';
 
 export const API_BASE = '/api/v1';
@@ -32,7 +46,7 @@ export class ApiError extends Error {
   }
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
+export async function apiErrorFromResponse(response: Response): Promise<ApiError> {
   let detail = `Request failed with status ${response.status}.`;
   try {
     const body: unknown = await response.json();
@@ -53,7 +67,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, 'Unable to reach the backend service.');
   }
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await apiErrorFromResponse(response);
   }
   if (response.status === 204) {
     return undefined as T;
@@ -187,3 +201,108 @@ export function pageImageUrl(documentId: string, pageNumber: number): string {
 export function assetImageUrl(documentId: string, assetId: string): string {
   return `${API_BASE}/documents/${encodeURIComponent(documentId)}/assets/${encodeURIComponent(assetId)}/image`;
 }
+
+
+function jsonRequest<T>(path: string, method: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+// ── Provider configuration ────────────────────────────────────────────────
+
+export function listProviders(signal?: AbortSignal): Promise<ProviderConfigInfo[]> {
+  return request<ProviderConfigInfo[]>('/settings/providers', { signal });
+}
+
+export function createProvider(input: ProviderConfigCreateInput): Promise<ProviderConfigInfo> {
+  return jsonRequest<ProviderConfigInfo>('/settings/providers', 'POST', input);
+}
+
+export function updateProvider(
+  configId: string,
+  input: ProviderConfigUpdateInput
+): Promise<ProviderConfigInfo> {
+  return jsonRequest<ProviderConfigInfo>(
+    `/settings/providers/${encodeURIComponent(configId)}`,
+    'PATCH',
+    input
+  );
+}
+
+export function deleteProvider(configId: string): Promise<void> {
+  return request<void>(`/settings/providers/${encodeURIComponent(configId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function testProvider(configId: string): Promise<ProviderTestResult> {
+  return request<ProviderTestResult>(
+    `/settings/providers/${encodeURIComponent(configId)}/test`,
+    { method: 'POST' }
+  );
+}
+
+export function rebuildEmbeddings(): Promise<EmbeddingRebuildResult> {
+  return request<EmbeddingRebuildResult>('/settings/embeddings/rebuild', { method: 'POST' });
+}
+
+// ── Chat / RAG ────────────────────────────────────────────────────────────
+
+export function createChatSession(input: {
+  document_id?: string | null;
+  title?: string;
+}): Promise<ChatSessionInfo> {
+  return jsonRequest<ChatSessionInfo>('/chat/sessions', 'POST', input);
+}
+
+export function listChatSessions(signal?: AbortSignal): Promise<ChatSessionInfo[]> {
+  return request<ChatSessionInfo[]>('/chat/sessions', { signal });
+}
+
+export function getChatSession(sessionId: string, signal?: AbortSignal): Promise<ChatSessionDetail> {
+  return request<ChatSessionDetail>(`/chat/sessions/${encodeURIComponent(sessionId)}`, { signal });
+}
+
+export function deleteChatSession(sessionId: string): Promise<void> {
+  return request<void>(`/chat/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+}
+
+export function askQuestion(sessionId: string, input: ChatQuestionInput): Promise<ChatAnswerInfo> {
+  return jsonRequest<ChatAnswerInfo>(
+    `/chat/sessions/${encodeURIComponent(sessionId)}/messages`,
+    'POST',
+    input
+  );
+}
+
+export function markdownChatUrl(): string {
+  return `${API_BASE}/chat/markdown/stream`;
+}
+
+export function ragStreamUrl(sessionId: string): string {
+  return `${API_BASE}/chat/sessions/${encodeURIComponent(sessionId)}/stream`;
+}
+
+// ── Notes ─────────────────────────────────────────────────────────────────
+
+export function createNote(input: NoteCreateInput): Promise<NoteInfo> {
+  return jsonRequest<NoteInfo>('/notes', 'POST', input);
+}
+
+export function listNotes(params: { limit?: number; offset?: number; signal?: AbortSignal } = {}): Promise<NoteListResponse> {
+  const query = new URLSearchParams();
+  if (params.limit !== undefined) query.set('limit', String(params.limit));
+  if (params.offset !== undefined) query.set('offset', String(params.offset));
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return request<NoteListResponse>(`/notes${suffix}`, { signal: params.signal });
+}
+
+export function deleteNote(noteId: string): Promise<void> {
+  return request<void>(`/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+}
+
+export type { CitationInfo, MarkdownChatMessage };

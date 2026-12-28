@@ -85,10 +85,16 @@ export const BUNDLE_BUDGET = {
     'chunk-',
     'event-',
     'dist-js-',
-    // Fox-MedKnowledge: lazily loaded PDF workspace (library + reader + PDF.js).
+    // Fox-MedKnowledge: lazily loaded PDF workspace (library + reader + PDF.js),
+    // PDF chat panel, lazy modals and the shared PDF workspace store chunk.
     'PdfWorkspace-',
     'PdfReader-',
     'pdf-',
+    'PdfChatPanel-',
+    'pdfWorkspaceStore-',
+    'SettingsModal-',
+    'DiffPatchModal-',
+    'PromptPreviewModal-',
   ],
 };
 

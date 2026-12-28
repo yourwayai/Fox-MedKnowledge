@@ -1,8 +1,9 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 
 import { useI18n } from '../../i18n/useI18n';
+import { usePdfWorkspaceStore } from '../../store/pdfWorkspaceStore';
 import { DocumentLibrary } from './DocumentLibrary';
 
 // PDF.js and the reader UI are split into their own lazy chunk: switching to
@@ -21,7 +22,8 @@ const queryClient = new QueryClient({
 
 const PdfWorkspace: React.FC = () => {
   const { t } = useI18n();
-  const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
+  const openDocumentId = usePdfWorkspaceStore((s) => s.openDocumentId);
+  const openDocument = usePdfWorkspaceStore((s) => s.openDocument);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -34,10 +36,10 @@ const PdfWorkspace: React.FC = () => {
             </div>
           }
         >
-          <PdfReader documentId={openDocumentId} onBack={() => setOpenDocumentId(null)} />
+          <PdfReader documentId={openDocumentId} onBack={() => openDocument(null)} />
         </Suspense>
       ) : (
-        <DocumentLibrary onOpen={setOpenDocumentId} />
+        <DocumentLibrary onOpen={openDocument} />
       )}
     </QueryClientProvider>
   );

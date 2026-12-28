@@ -306,14 +306,20 @@ ${'后续内容 '.repeat(100)}
 
     // Test 5: Prompt Presets
     await test('Prompt Presets: generates correct prompts for action types', () => {
+      const explain = getPresetPrompt('explain');
+      assert.ok(explain.includes('核心机制'), 'Mechanism explain prompt verified');
+
       const analogy = getPresetPrompt('analogy');
-      assert.ok(analogy.includes('通俗易懂'), 'Analogy prompt verified');
+      assert.ok(analogy.includes('通俗易懂'), 'Analogies prompt verified');
 
       const deepDive = getPresetPrompt('deep_dive');
-      assert.ok(deepDive.includes('底层运作机制'), 'Deep dive prompt verified');
+      assert.ok(deepDive.includes('底层运作机制'), 'Derivation prompt verified');
 
-      const codeReview = getPresetPrompt('code_review');
-      assert.ok(codeReview.includes('代码/技术逻辑进行专业审查'), 'Code review prompt verified');
+      const evidenceCheck = getPresetPrompt('evidence_check');
+      assert.ok(evidenceCheck.includes('证据'), 'Evidence check prompt verified');
+
+      const addToPrompt = getPresetPrompt('add_to_prompt');
+      assert.ok(addToPrompt.includes('选区'), 'Add-to-prompt preset verified');
     });
 
     // Test 6: StorageService Cache & Persistence
@@ -379,11 +385,16 @@ ${'后续内容 '.repeat(100)}
 
     // Test 10: Custom Prompt Actions & Dynamic Toolbar Integration (Task 6)
     await test('Prompt Actions: supports custom user-defined action presets and storage persistence', () => {
-      assert.equal(DEFAULT_PROMPT_ACTIONS.length, 4, 'Has 4 default built-in actions');
+      assert.equal(DEFAULT_PROMPT_ACTIONS.length, 5, 'Has 5 default built-in actions');
       assert.equal(DEFAULT_PROMPT_ACTIONS[0].id, 'explain');
       assert.equal(DEFAULT_PROMPT_ACTIONS[1].id, 'analogy');
       assert.equal(DEFAULT_PROMPT_ACTIONS[2].id, 'deep_dive');
-      assert.equal(DEFAULT_PROMPT_ACTIONS[3].id, 'code_review');
+      assert.equal(DEFAULT_PROMPT_ACTIONS[3].id, 'evidence_check');
+      assert.equal(DEFAULT_PROMPT_ACTIONS[4].id, 'add_to_prompt');
+      assert.deepEqual(
+        DEFAULT_PROMPT_ACTIONS.map((action) => action.label),
+        ['机制解释', '药理类比', '推导过程', '证据审视', '加入提问']
+      );
 
       // Custom action resolution
       const customActions = [
@@ -408,12 +419,12 @@ ${'后续内容 '.repeat(100)}
       // Storage persistence
       StorageService.savePromptActions(customActions);
       const stored = StorageService.getPromptActions();
-      assert.equal(stored.length, 5);
+      assert.equal(stored.length, 6);
       assert.equal(stored.find((a) => a.id === 'custom_translate_zh')?.label, '英译中');
 
       // Reset to defaults
       const resetList = StorageService.resetPromptActions();
-      assert.equal(resetList.length, 4);
+      assert.equal(resetList.length, 5);
     });
 
     // Test 11: OS Keychain / Credential Vault Integration & Web Fallback (Task 7)
@@ -1897,7 +1908,7 @@ ${'后续内容 '.repeat(100)}
       const liveE2e = read(path.join('scripts', 'e2e-live-model.mjs'));
       const browserE2e = read(path.join('scripts', 'e2e-browser.mjs'));
 
-      assert.ok(settings.includes('AIService.validateBaseUrl(currentConfig.baseUrl)'));
+      assert.ok(settings.includes('AIService.validateBaseUrl(form.base_url)'));
       assert.ok(settings.includes('测试连接会发送一条短消息，可能产生少量费用'));
       assert.ok(
         !settings.includes("alert('请填写完整的 Base URL 和模型名称')"),
@@ -1908,7 +1919,8 @@ ${'后续内容 '.repeat(100)}
       assert.ok(chat.includes('历史已按预算裁剪'));
       assert.ok(store.includes('historyTrimmedCount: preview.historyTrimmedCount'));
       assert.ok(store.includes("reason === 'stopped'") && store.includes('incomplete: true'));
-      assert.ok(store.includes('AIService.isLocalHostname(hostname)'));
+      assert.ok(store.includes('streamMarkdownAnswer'), 'Markdown mode must stream via the backend');
+      assert.ok(!store.includes('AIService.streamChat('), 'Web UI must not call providers directly from the browser');
       assert.ok(liveE2e.includes('incomplete') && liveE2e.includes('可能产生少量费用'));
       assert.ok(
         browserE2e.includes('Spec alignment: HTTPS rule, fee hint, trimmed history notice and stop marker'),
@@ -2080,6 +2092,288 @@ ${'后续内容 '.repeat(100)}
       }
     });
 
+    await test('API client: provider configs, RAG chat and notes endpoints', async () => {
+      const api = await server.ssrLoadModule('./src/services/api/client.ts');
+      const calls = [];
+      const prevFetch = globalThis.fetch;
+      const json = (body, status = 200) =>
+        new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), init });
+        return json({ ok: true, id: 'x', items: [], total: 0, limit: 50, offset: 0 });
+      };
+      try {
+        await api.listProviders();
+        await api.createProvider({
+          display_name: 'Chat',
+          base_url: 'https://api.example.com/v1',
+          model_name: 'm',
+          api_key: 'sk-test',
+          capabilities: ['chat'],
+        });
+        await api.updateProvider('p/1', { is_default: true });
+        await api.testProvider('p 1');
+        await api.rebuildEmbeddings();
+        await api.createChatSession({ document_id: 'doc-1' });
+        await api.askQuestion('s 1', { question: 'hi', page_scope: [1] });
+        await api.createNote({ title: 't', content_md: '# t' });
+        await api.listNotes({ limit: 10 });
+        await api.deleteNote('n/1');
+
+        const find = (method, suffix) =>
+          calls.find((c) => (c.init?.method || 'GET') === method && c.url.endsWith(suffix));
+        assert.ok(find('GET', '/api/v1/settings/providers'));
+        const createProviderCall = find('POST', '/api/v1/settings/providers');
+        assert.equal(JSON.parse(createProviderCall.init.body).api_key, 'sk-test');
+        assert.ok(find('PATCH', '/api/v1/settings/providers/p%2F1'));
+        assert.ok(find('POST', '/api/v1/settings/providers/p%201/test'));
+        assert.ok(find('POST', '/api/v1/settings/embeddings/rebuild'));
+        assert.ok(find('POST', '/api/v1/chat/sessions'));
+        const askCall = find('POST', '/api/v1/chat/sessions/s%201/messages');
+        assert.equal(JSON.parse(askCall.init.body).question, 'hi');
+        assert.ok(find('POST', '/api/v1/notes'));
+        assert.ok(find('GET', '/api/v1/notes?limit=10'));
+        assert.ok(find('DELETE', '/api/v1/notes/n%2F1'));
+        assert.equal(api.markdownChatUrl(), '/api/v1/chat/markdown/stream');
+        assert.equal(api.ragStreamUrl('s 1'), '/api/v1/chat/sessions/s%201/stream');
+      } finally {
+        globalThis.fetch = prevFetch;
+      }
+    });
+
+    await test('SSE client: parses split frames and streams markdown/RAG events', async () => {
+      const { consumeSse, streamMarkdownAnswer, streamRagAnswer } = await server.ssrLoadModule(
+        './src/services/api/sse.ts'
+      );
+      const { ApiError } = await server.ssrLoadModule('./src/services/api/client.ts');
+      const encoder = new TextEncoder();
+      const sseResponse = (chunks, status = 200) =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+              controller.close();
+            },
+          }),
+          { status, headers: { 'Content-Type': 'text/event-stream' } }
+        );
+
+      const parsed = [];
+      await consumeSse(
+        sseResponse([
+          'event: token\ndata: {"delta":"Hel"}\n\n: keep-alive\n',
+          'event: token\r\ndata: {"delta":"lo"}\r\n\r\n',
+          'event: done\ndata: {"ok":true}',
+        ]),
+        (event, data) => parsed.push([event, data])
+      );
+      assert.deepEqual(parsed, [
+        ['token', { delta: 'Hel' }],
+        ['token', { delta: 'lo' }],
+        ['done', { ok: true }],
+      ]);
+
+      const prevFetch = globalThis.fetch;
+      try {
+        const fetchCalls = [];
+        globalThis.fetch = async (url, init) => {
+          fetchCalls.push({ url: String(url), init });
+          return sseResponse([
+            'event: start\ndata: {"model":{"provider":"openai-compatible","name":"chat-model"}}\n\n',
+            'event: token\ndata: {"delta":"Markdown "}\n\n',
+            'event: token\ndata: {"delta":"answer."}\n\n',
+            'event: done\ndata: {"model":{"provider":"openai-compatible","name":"chat-model"}}\n\n',
+          ]);
+        };
+        const md = { tokens: [], finished: null, errors: [] };
+        await streamMarkdownAnswer(
+          [
+            { role: 'system', content: 'sys' },
+            { role: 'user', content: 'question' },
+          ],
+          {
+            onToken: (delta) => md.tokens.push(delta),
+            onFinish: (reason) => (md.finished = reason),
+            onError: (error) => md.errors.push(error),
+          }
+        );
+        assert.equal(fetchCalls[0].url, '/api/v1/chat/markdown/stream');
+        assert.equal(fetchCalls[0].init.method, 'POST');
+        assert.deepEqual(JSON.parse(fetchCalls[0].init.body), {
+          messages: [
+            { role: 'system', content: 'sys' },
+            { role: 'user', content: 'question' },
+          ],
+        });
+        assert.equal(md.tokens.join(''), 'Markdown answer.');
+        assert.equal(md.finished, 'complete');
+        assert.deepEqual(md.errors, []);
+
+        // Error event is mapped to ApiError with the safe backend message.
+        globalThis.fetch = async () =>
+          sseResponse(['event: error\ndata: {"code":"rate_limited","message":"Rate limited"}\n\n']);
+        const failed = { errors: [], finished: null };
+        await streamMarkdownAnswer([{ role: 'user', content: 'q' }], {
+          onToken: () => {},
+          onFinish: (reason) => (failed.finished = reason),
+          onError: (error) => failed.errors.push(error),
+        });
+        assert.equal(failed.finished, null);
+        assert.equal(failed.errors.length, 1);
+        assert.ok(failed.errors[0] instanceof ApiError);
+        assert.equal(failed.errors[0].detail, 'Rate limited');
+
+        // Abort is reported as a stopped stream, not an error.
+        globalThis.fetch = async () => {
+          throw new DOMException('Aborted', 'AbortError');
+        };
+        const stopped = { finished: null, errors: [] };
+        await streamMarkdownAnswer([{ role: 'user', content: 'q' }], {
+          onToken: () => {},
+          onFinish: (reason) => (stopped.finished = reason),
+          onError: (error) => stopped.errors.push(error),
+        });
+        assert.equal(stopped.finished, 'stopped');
+        assert.deepEqual(stopped.errors, []);
+
+        // RAG stream: citation + token + message_end callbacks.
+        globalThis.fetch = async () =>
+          sseResponse([
+            'event: message_start\ndata: {"session_id":"s1","message_id":"m1","user_message_id":"u1","model":{"provider":"openai-compatible","name":"chat-model"}}\n\n',
+            'event: citation\ndata: {"index":1,"document_id":"d1","page_number":2,"block_id":"b1","quote":"Aspirin","bbox":[1,2,3,4],"relevance_score":0.9}\n\n',
+            'event: token\ndata: {"delta":"Answer [1]"}\n\n',
+            'event: message_end\ndata: {"message_id":"m1","answer":"Answer [1]","citations":[{"index":1,"document_id":"d1","page_number":2,"block_id":"b1","quote":"Aspirin","bbox":[1,2,3,4],"relevance_score":0.9}],"limitations":[],"model":{"provider":"openai-compatible","name":"chat-model"},"incomplete":false}\n\n',
+          ]);
+        const rag = { start: null, citations: [], tokens: [], end: null, errors: [] };
+        await streamRagAnswer('s1', { question: 'Explain', document_id: 'd1' }, {
+          onStart: (info) => (rag.start = info),
+          onCitation: (citation) => rag.citations.push(citation),
+          onToken: (delta) => rag.tokens.push(delta),
+          onEnd: (info) => (rag.end = info),
+          onError: (error) => rag.errors.push(error),
+        });
+        assert.equal(rag.start.message_id, 'm1');
+        assert.equal(rag.citations[0].page_number, 2);
+        assert.equal(rag.citations[0].bbox[0], 1);
+        assert.equal(rag.tokens.join(''), 'Answer [1]');
+        assert.equal(rag.end.answer, 'Answer [1]');
+        assert.equal(rag.end.incomplete, false);
+        assert.deepEqual(rag.errors, []);
+
+        // Non-2xx RAG response surfaces backend detail (e.g. provider not configured).
+        globalThis.fetch = async () =>
+          new Response(JSON.stringify({ detail: 'No chat provider is configured.' }), {
+            status: 409,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        const conflict = { errors: [] };
+        await streamRagAnswer('s1', { question: 'q' }, {
+          onToken: () => {},
+          onEnd: () => {},
+          onError: (error) => conflict.errors.push(error),
+        });
+        assert.equal(conflict.errors[0].status, 409);
+        assert.equal(conflict.errors[0].detail, 'No chat provider is configured.');
+      } finally {
+        globalThis.fetch = prevFetch;
+      }
+    });
+
+    await test('Notes: Markdown builder includes question, answer, citations and limitations', async () => {
+      const { buildQaNoteMarkdown, buildNoteSourceRefs } = await server.ssrLoadModule(
+        './src/utils/noteMarkdown.ts'
+      );
+      const citations = [
+        {
+          index: 1,
+          document_id: 'doc-1',
+          page_number: 5,
+          block_id: 'block-1',
+          quote: 'Aspirin inhibits COX enzymes.',
+          bbox: [50, 60, 220, 90],
+        },
+      ];
+      const markdown = buildQaNoteMarkdown({
+        documentTitle: 'Antiplatelet Review',
+        question: 'How does aspirin work?',
+        answer: 'It inhibits COX enzymes [1].',
+        citations,
+        limitations: ['Some passages were omitted.'],
+      });
+      assert.ok(markdown.startsWith('# How does aspirin work?'));
+      assert.ok(markdown.includes('> Source: Antiplatelet Review'));
+      assert.ok(markdown.includes('## Question'));
+      assert.ok(markdown.includes('## Answer'));
+      assert.ok(markdown.includes('It inhibits COX enzymes [1].'));
+      assert.ok(markdown.includes('[1] Page 5'));
+      assert.ok(markdown.includes('Aspirin inhibits COX enzymes.'));
+      assert.ok(markdown.includes('## Limitations'));
+      assert.ok(markdown.includes('Some passages were omitted.'));
+      assert.ok(markdown.endsWith('\n'));
+
+      const refs = buildNoteSourceRefs(citations);
+      assert.deepEqual(refs, [
+        {
+          document_id: 'doc-1',
+          page_number: 5,
+          block_id: 'block-1',
+          quote: 'Aspirin inhibits COX enzymes.',
+          bbox: [50, 60, 220, 90],
+        },
+      ]);
+    });
+
+    await test('S2 frontend: lazy modals, unified provider settings, PDF chat citations and notes are wired', () => {
+      const root = process.cwd();
+      const read = (p) => fs.readFileSync(path.join(root, p), 'utf-8');
+
+      const app = read('src/App.tsx');
+      assert.ok(app.includes("import('./components/SettingsModal')"), 'SettingsModal must be lazy-loaded');
+      assert.ok(app.includes("import('./components/DiffPatchModal')"), 'DiffPatchModal must be lazy-loaded');
+      assert.ok(app.includes("import('./components/pdf/PdfChatPanel')"), 'PdfChatPanel must be lazy-loaded');
+      assert.ok(app.includes("import('./components/pdf/PdfWorkspace')"), 'PdfWorkspace must stay lazy');
+      assert.ok(!/^import \{[^}]*\} from '\.\/components\/SettingsModal'/m.test(app));
+      assert.ok(!/^import \{[^}]*\} from '\.\/components\/DiffPatchModal'/m.test(app));
+
+      const chatPanel = read('src/components/ChatPanel.tsx');
+      assert.ok(
+        chatPanel.includes("import('./PromptPreviewModal')"),
+        'PromptPreviewModal must be lazy-loaded on first open'
+      );
+      assert.ok(!/^import \{[^}]*PromptPreviewModal[^}]*\} from '\.\/PromptPreviewModal'/m.test(chatPanel));
+      assert.ok(chatPanel.includes('buildQaNoteMarkdown') && chatPanel.includes('createNote'), 'Markdown chat must support saving notes');
+
+      const settings = read('src/components/SettingsModal.tsx');
+      assert.ok(settings.includes('listProviders') && settings.includes('createProvider') && settings.includes('testProvider'));
+      assert.ok(settings.includes('rebuildEmbeddings') && settings.includes('syncBackendProviders'));
+      assert.ok(!settings.includes('AIService.streamChat'), 'settings must not expose browser-direct BYO-key chat');
+      assert.ok(settings.includes('调用外部模型时，相关文档内容或选区会发送至你配置的模型服务'));
+
+      const store = read('src/store/useAppStore.ts');
+      assert.ok(store.includes('streamMarkdownAnswer'), 'Markdown mode streams through the backend');
+      assert.ok(store.includes('syncBackendProviders'), 'backend providers are mirrored into the chat store');
+      assert.ok(store.includes("action === 'add_to_prompt'"), 'Add-to-prompt preset attaches the quote without sending');
+      assert.ok(!store.includes('AIService.streamChat('), 'store must not call providers directly');
+
+      const pdfChat = read('src/components/pdf/PdfChatPanel.tsx');
+      assert.ok(pdfChat.includes('streamRagAnswer'), 'PDF chat must consume the RAG SSE stream');
+      assert.ok(pdfChat.includes('data-pdf-citation'), 'PDF chat must render clickable citation cards');
+      assert.ok(pdfChat.includes('focusCitation'), 'clicking a citation must publish a reader target');
+      assert.ok(pdfChat.includes('buildQaNoteMarkdown') && pdfChat.includes('createNote'));
+      assert.ok(pdfChat.includes('提问时相关文档片段会发送至你配置的模型服务'), 'PDF chat must show the data-egress notice');
+
+      const reader = read('src/components/pdf/PdfReader.tsx');
+      assert.ok(reader.includes('usePdfWorkspaceStore'), 'reader must react to clicked citations');
+      assert.ok(reader.includes('data-citation-bbox'), 'reader must render a fallback citation bbox highlight');
+      assert.ok(reader.includes('setSelectedBlockId(citation.blockId)'), 'reader must select the cited block');
+
+      const sse = read('src/services/api/sse.ts');
+      assert.ok(sse.includes('streamMarkdownAnswer') && sse.includes('streamRagAnswer'));
+      assert.ok(sse.includes('consumeSse'));
+      const client = read('src/services/api/client.ts');
+      assert.ok(client.includes('/chat/markdown/stream') && client.includes('/notes'));
+    });
+
     // --- I18n: full English coverage + runtime language switch ---
     await test('I18n: English dictionary covers every UI string and switches runtime output', async () => {
       const { setI18nLanguage, getI18nLanguage, t, hasEnglishTranslation } = await server.ssrLoadModule(
@@ -2212,7 +2506,10 @@ ${'后续内容 '.repeat(100)}
       assert.ok(storeSrc.includes('setI18nLanguage(initialLanguage)'), 'store init must sync the i18n runtime');
       assert.ok(storeSrc.includes('StorageService.saveLanguage(language)'), 'setLanguage must persist the choice');
       assert.ok(storeSrc.includes('setI18nLanguage(language)'), 'setLanguage must update the i18n runtime');
-      assert.ok(settingsSrc.includes("setLanguage('en')") && settingsSrc.includes("setLanguage('zh')"));
+      assert.ok(
+        settingsSrc.includes('setLanguage(lang)') ||
+          (settingsSrc.includes("setLanguage('en')") && settingsSrc.includes("setLanguage('zh')"))
+      );
       assert.ok(settingsSrc.includes('界面语言：'));
       const browserE2e = fs.readFileSync(path.join(process.cwd(), 'scripts', 'e2e-browser.mjs'), 'utf-8');
       assert.ok(
@@ -2547,10 +2844,22 @@ ${'后续内容 '.repeat(100)}
         'hydration must only read Keychain for explicit placeholders'
       );
       const settingsSrc = fs.readFileSync(path.join(root, 'src', 'components', 'SettingsModal.tsx'), 'utf-8');
-      assert.ok(settingsSrc.includes('保存密钥到系统钥匙串失败'), 'settings must surface keychain save failure');
-      assert.ok(settingsSrc.includes('删除钥匙串凭据失败'), 'settings must surface keychain delete failure');
-      assert.ok(settingsSrc.includes('if (!result.ok)'), 'settings must branch on the sync result');
-      assert.ok(settingsSrc.includes('setIsSettingsOpen(false)'), 'settings closes only after a successful save');
+      for (const apiCall of [
+        'listProviders',
+        'createProvider',
+        'updateProvider',
+        'deleteProvider',
+        'testProvider',
+        'rebuildEmbeddings',
+        'syncBackendProviders',
+      ]) {
+        assert.ok(settingsSrc.includes(apiCall), `settings must use backend provider API: ${apiCall}`);
+      }
+      assert.ok(
+        settingsSrc.includes('API Key 加密存储') || settingsSrc.includes('后端加密保存'),
+        'settings must explain backend-side encrypted key storage'
+      );
+      assert.ok(settingsSrc.includes('setIsSettingsOpen(false)'), 'settings can be closed');
     });
 
     // Test 34: Native smoke fixture + release gate (REPAIR_PLAYBOOK stage 4)

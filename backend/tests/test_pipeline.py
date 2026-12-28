@@ -389,3 +389,33 @@ def test_failed_reparse_keeps_existing_previews(db_session, tmp_path, monkeypatc
         )
         == 2
     )
+
+
+def test_reparse_cleans_stale_asset_crops(db_session, tmp_path):
+    storage = LocalStorageProvider(tmp_path / "storage")
+    document, job = _seed_document(db_session, storage, _image_pdf_bytes(), "figure.pdf")
+    assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job.id) == "succeeded"
+
+    old_assets = db_session.scalars(
+        select(DocumentAsset).where(DocumentAsset.document_id == document.id)
+    ).all()
+    assert len(old_assets) == 1
+    old_asset_key = old_assets[0].storage_key
+    old_preview_key = page_preview_key(document.user_id, document.id, 1, job.id)
+    assert storage.exists(old_asset_key)
+    assert storage.exists(old_preview_key)
+
+    job2 = _new_job(db_session, document, document.user_id)
+    assert (
+        run_parse_pdf(db_session, storage, document_id=document.id, job_id=job2.id) == "succeeded"
+    )
+
+    db_session.expire_all()
+    new_assets = db_session.scalars(
+        select(DocumentAsset).where(DocumentAsset.document_id == document.id)
+    ).all()
+    assert len(new_assets) == 1
+    assert new_assets[0].storage_key != old_asset_key
+    assert storage.exists(new_assets[0].storage_key)
+    assert not storage.exists(old_asset_key)
+    assert not storage.exists(old_preview_key)

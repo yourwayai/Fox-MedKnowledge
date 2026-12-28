@@ -25,6 +25,9 @@ import {
   shouldIgnoreWorkspaceDir,
 } from '../utils/workspaceTree';
 import { setI18nLanguage, t } from '../i18n';
+import { describeApiError } from '../services/api/errors';
+import { streamMarkdownAnswer } from '../services/api/sse';
+import type { ProviderConfigInfo } from '../services/api/types';
 import {
   isTauriApp,
   openMarkdownFileNative,
@@ -38,6 +41,8 @@ import {
   clearWebWorkspaceFiles,
   type WriteConflictDetails,
 } from '../utils/tauriBridge';
+
+let activeBackendAbort: AbortController | null = null;
 
 interface SendQuestionOptions {
   quoteOverride?: SelectionContext | null;
@@ -119,6 +124,7 @@ interface AppState {
   activeConfigId: string | null;
   setProviderConfigs: (configs: ProviderConfig[]) => Promise<CredentialSyncResult>;
   setActiveConfigId: (id: string) => void;
+  syncBackendProviders: (configs: ProviderConfigInfo[]) => void;
   getActiveConfig: () => ProviderConfig | undefined;
 
   // Fox Mascot states
@@ -567,6 +573,8 @@ export const useAppStore = create<AppState>((set, get) => {
 
     stopGeneration: () => {
       AIService.stopGenerating();
+      activeBackendAbort?.abort();
+      activeBackendAbort = null;
       const { messages, activeDocument } = get();
       if (messages.length > 0) {
         const lastIdx = messages.length - 1;
@@ -609,28 +617,6 @@ export const useAppStore = create<AppState>((set, get) => {
         }
         set({ isSettingsOpen: true, settingsTab: 'model' });
         return;
-      }
-
-      // Domain privacy check (Planning Doc Section 7.2)
-      try {
-        const urlObj = new URL(config.baseUrl);
-        const hostname = urlObj.hostname;
-        const isLocal = AIService.isLocalHostname(hostname);
-        const confirmed = StorageService.getConfirmedDomains();
-        if (!isLocal && !confirmed.includes(hostname)) {
-          set({
-            pendingDomainConfirm: {
-              domain: hostname,
-              onConfirm: () => {
-                set({ pendingDomainConfirm: null });
-                void get().sendQuestion(customPrompt, options);
-              },
-            },
-          });
-          return;
-        }
-      } catch {
-        // Proceed on malformed URL, let AIService report network error
       }
 
       const finalQuestion =
@@ -721,10 +707,12 @@ export const useAppStore = create<AppState>((set, get) => {
         }
       };
 
-      await AIService.streamChat({
-        config,
-        apiMessages: preview.apiMessages,
-        onChunk: (delta) => {
+      const controller = new AbortController();
+      activeBackendAbort = controller;
+      await streamMarkdownAnswer(
+        preview.apiMessages,
+        {
+        onToken: (delta) => {
           const lastIdx = sessionMessages.length - 1;
           const prevAsst = sessionMessages[lastIdx];
           if (!prevAsst || prevAsst.id !== assistantMsgId) return;
@@ -766,7 +754,8 @@ export const useAppStore = create<AppState>((set, get) => {
             set({ foxEarState: 'ready' });
           }
         },
-        onError: (errMsg) => {
+        onError: (error) => {
+          const errMsg = describeApiError(error, t);
           const lastIdx = sessionMessages.length - 1;
           const prevAsst = sessionMessages[lastIdx];
           if (prevAsst && prevAsst.id === assistantMsgId) {
@@ -785,7 +774,10 @@ export const useAppStore = create<AppState>((set, get) => {
             set({ foxEarState: 'error' });
           }
         },
-      });
+        },
+        controller.signal
+      );
+      if (activeBackendAbort === controller) activeBackendAbort = null;
     },
 
     explainSelection: async (quote: SelectionContext) => {
@@ -795,6 +787,11 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     executePromptAction: async (quote: SelectionContext, action: PromptActionType) => {
+      if (action === 'add_to_prompt') {
+        set({ activeQuote: quote });
+        get().triggerFocusInput();
+        return;
+      }
       const prompt = getPresetPrompt(action, get().promptActions);
       await get().sendQuestion(prompt, {
         quoteOverride: quote,
@@ -928,6 +925,27 @@ export const useAppStore = create<AppState>((set, get) => {
     setActiveConfigId: (id) => {
       StorageService.setActiveConfigId(id);
       set({ activeConfigId: id, foxEarState: 'ready' });
+    },
+    syncBackendProviders: (configs) => {
+      // Mirror the backend's chat-capable provider configs so existing chat UI
+      // (model badge, unconfigured prompt, preview budget) keeps working.
+      const chatConfigs = configs.filter((config) => config.capabilities.includes('chat'));
+      const mapped: ProviderConfig[] = chatConfigs.map((config) => ({
+        id: config.id,
+        name: config.display_name,
+        baseUrl: config.base_url || '',
+        apiKey: '',
+        model: config.model_name,
+        contextBudget: 8192,
+      }));
+      const defaultConfig = chatConfigs.find((config) => config.is_default) || chatConfigs[0];
+      const current = get();
+      const busy = current.foxEarState === 'generating' || current.foxEarState === 'waiting';
+      set({
+        providerConfigs: mapped,
+        activeConfigId: defaultConfig ? defaultConfig.id : null,
+        ...(busy ? {} : { foxEarState: mapped.length > 0 ? 'ready' : 'unconfigured' }),
+      });
     },
     getActiveConfig: () => {
       const { providerConfigs, activeConfigId } = get();

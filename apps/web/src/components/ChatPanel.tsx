@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, memo, useCallback } from 'react';
+import React, { Suspense, useState, useRef, useEffect, useLayoutEffect, useMemo, memo, useCallback } from 'react';
 import ReactMarkdown, { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -27,16 +27,23 @@ import {
   PlusCircle,
   Sparkles,
   FileDiff,
+  Bookmark,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { useI18n } from '../i18n/useI18n';
 import { FoxMascot } from './FoxMascot';
 import { MarkdownPre, InlineCode, isSafeLinkHref } from './CodeBlock';
-import { PromptPreviewModal } from './PromptPreviewModal';
 import { AIService } from '../services/aiService';
+import { createNote } from '../services/api/client';
+import { describeApiError } from '../services/api/errors';
+import { buildQaNoteMarkdown } from '../utils/noteMarkdown';
 import { ChatMessage, ProviderConfig } from '../types';
 import { isTauriApp, openExternal } from '../utils/tauriBridge';
 import { clampFloatingToolbarX } from '../utils/contextExtractor';
+
+const PromptPreviewModal = React.lazy(() =>
+  import('./PromptPreviewModal').then((m) => ({ default: m.PromptPreviewModal }))
+);
 
 const CHAT_MD_COMPONENTS: Components = {
   pre: MarkdownPre,
@@ -76,6 +83,10 @@ interface ChatMessageBubbleProps {
   onRegenerate: (messageId: string, targetConfigId?: string) => void;
   onOpenPatch: (messageId: string, assistantContent: string, quoteText?: string) => void;
   onScrollToQuote: (text: string) => void;
+  onSaveNote: (message: ChatMessage, question: string) => void;
+  isNoteSaved: boolean;
+  noteError?: string | null;
+  precedingQuestion?: string;
   providerConfigs: ProviderConfig[];
   activeConfigId: string | null;
 }
@@ -94,6 +105,10 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = memo(
     onRegenerate,
     onOpenPatch,
     onScrollToQuote,
+    onSaveNote,
+    isNoteSaved,
+    noteError,
+    precedingQuestion,
     providerConfigs,
     activeConfigId,
   }) => {
@@ -264,6 +279,23 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = memo(
                     </button>
                   )}
 
+                  {m.status === 'done' && m.content && (
+                    <button
+                      type="button"
+                      onClick={() => onSaveNote(m, precedingQuestion || '')}
+                      disabled={isNoteSaved}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 hover:text-fox-darkOrange dark:hover:text-fox-orange disabled:opacity-100"
+                      title={t('将本问答保存为 Markdown 笔记')}
+                    >
+                      {isNoteSaved ? (
+                        <Check className="w-3 h-3 text-emerald-500" />
+                      ) : (
+                        <Bookmark className="w-3 h-3" />
+                      )}
+                      <span>{isNoteSaved ? t('已保存为笔记') : t('保存为笔记')}</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => onCopy(m.id, m.content)}
@@ -283,6 +315,9 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = memo(
                   </button>
                 </div>
               </div>
+              {noteError && (
+                <p className="mt-1 text-[10px] text-red-600 dark:text-red-400">{noteError}</p>
+              )}
             </div>
           ) : (
             <div className="space-y-1">
@@ -360,6 +395,32 @@ export const ChatPanel: React.FC = () => {
   );
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [savedNoteIds, setSavedNoteIds] = useState<Set<string>>(() => new Set());
+  const [noteErrors, setNoteErrors] = useState<Record<string, string>>({});
+
+  const handleSaveNote = useCallback(
+    async (message: ChatMessage, question: string) => {
+      try {
+        const markdown = buildQaNoteMarkdown({
+          documentTitle: activeDocName,
+          question,
+          answer: message.content,
+        });
+        const title = (question.trim() || activeDocName || 'Study note').slice(0, 80);
+        await createNote({ title, content_md: markdown, document_id: null });
+        setSavedNoteIds((prev) => new Set(prev).add(message.id));
+        setNoteErrors((prev) => {
+          if (!(message.id in prev)) return prev;
+          const next = { ...prev };
+          delete next[message.id];
+          return next;
+        });
+      } catch (error) {
+        setNoteErrors((prev) => ({ ...prev, [message.id]: describeApiError(error, t) }));
+      }
+    },
+    [activeDocName, t]
+  );
 
   // Secondary selection state for clarifying concepts inside assistant's response
   const asstToolbarRef = useRef<HTMLDivElement>(null);
@@ -719,10 +780,12 @@ export const ChatPanel: React.FC = () => {
         ) : (
           messages.map((m, idx) => {
             let precedingQuoteText: string | undefined;
+            let precedingQuestion: string | undefined;
             if (m.role === 'assistant') {
               for (let i = idx - 1; i >= 0; i--) {
                 if (messages[i].role === 'user') {
                   precedingQuoteText = messages[i].quote?.text;
+                  precedingQuestion = messages[i].content;
                   break;
                 }
               }
@@ -738,6 +801,10 @@ export const ChatPanel: React.FC = () => {
                 onRegenerate={regenerateAnswer}
                 onOpenPatch={handleOpenPatchModal}
                 onScrollToQuote={scrollToQuote}
+                onSaveNote={handleSaveNote}
+                isNoteSaved={savedNoteIds.has(m.id)}
+                noteError={noteErrors[m.id]}
+                precedingQuestion={precedingQuestion}
                 providerConfigs={providerConfigs}
                 activeConfigId={activeConfigId}
               />
@@ -984,26 +1051,30 @@ export const ChatPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Prompt Preview Modal */}
-      <PromptPreviewModal
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-        previewInfo={currentBudgetInfo}
-        canSend={canSendNow && !isGenerating}
-        onConfirmSend={() => {
-          shouldAutoScrollRef.current = true;
-          void sendQuestion(undefined, { forceOverBudget: true });
-        }}
-        onSwitchToViewportSection={() => {
-          setDocScopeMode('viewport_section');
-        }}
-        onClearHistory={() => {
-          clearMessages();
-        }}
-        onRemoveQuote={() => {
-          setActiveQuote(null);
-        }}
-      />
+      {/* Prompt Preview Modal (lazy-loaded on first open) */}
+      {isPreviewOpen && (
+        <Suspense fallback={null}>
+          <PromptPreviewModal
+            isOpen={isPreviewOpen}
+            onClose={() => setIsPreviewOpen(false)}
+            previewInfo={currentBudgetInfo}
+            canSend={canSendNow && !isGenerating}
+            onConfirmSend={() => {
+              shouldAutoScrollRef.current = true;
+              void sendQuestion(undefined, { forceOverBudget: true });
+            }}
+            onSwitchToViewportSection={() => {
+              setDocScopeMode('viewport_section');
+            }}
+            onClearHistory={() => {
+              clearMessages();
+            }}
+            onRemoveQuote={() => {
+              setActiveQuote(null);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

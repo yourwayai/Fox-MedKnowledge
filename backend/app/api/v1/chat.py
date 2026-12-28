@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.adapters.llm.errors import ProviderConfigError
 from app.adapters.vectorstore.factory import get_vector_store
 from app.api.deps import get_current_user_id
 from app.core.config import get_settings
@@ -25,6 +26,7 @@ from app.schemas.chat import (
     ChatSessionDetailResponse,
     ChatSessionResponse,
     CitationResponse,
+    MarkdownChatRequest,
 )
 from app.services.chat.service import (
     ChatServiceError,
@@ -33,9 +35,12 @@ from app.services.chat.service import (
     persist_assistant_message,
     prepare_answer_context,
 )
-from app.services.chat.streaming import stream_answer_events
+from app.services.chat.streaming import stream_answer_events, stream_plain_answer
 from app.services.chat.types import CitationData
-from app.services.providers.service import build_provider_for_config
+from app.services.providers.service import (
+    build_provider_for_config,
+    resolve_chat_config,
+)
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -341,6 +346,53 @@ async def stream_question(
         session_id=chat_session.id,
         user_message_id=user_message.id,
         prepared=prepared,
+        is_disconnected=request.is_disconnected,
+    )
+    return StreamingResponse(
+        generator,
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post("/markdown/stream")
+async def stream_markdown_chat(
+    payload: MarkdownChatRequest,
+    request: Request,
+    db: DbSession,
+    user_id: CurrentUserId,
+) -> StreamingResponse:
+    """Thin non-RAG streaming endpoint for classic Markdown mode.
+
+    The frontend still assembles its own prompt preview; the backend only
+    resolves the user's default chat provider and streams tokens (no sessions,
+    no citations, no document ingestion).
+    """
+    settings = get_settings()
+    config = resolve_chat_config(db, user_id)
+    if config is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No chat provider is configured. Add one in settings first.",
+        )
+    try:
+        provider = build_provider_for_config(config, settings)
+    except ProviderConfigError as exc:
+        raise HTTPException(
+            status_code=409 if exc.code == "encryption_not_configured" else 400,
+            detail=exc.message,
+        ) from None
+
+    messages = [{"role": message.role, "content": message.content} for message in payload.messages]
+    generator = stream_plain_answer(
+        provider=provider,
+        messages=messages,
+        model=config.model_name,
+        provider_name=config.provider,
         is_disconnected=request.is_disconnected,
     )
     return StreamingResponse(

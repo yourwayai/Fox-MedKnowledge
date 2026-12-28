@@ -163,6 +163,11 @@ async function newScenarioContext(browser, baseUrl, label, viewport = VIEWPORT) 
       window.__foxE2EDialogs += 1;
     };
   });
+  // Scenarios run without a backend; bootstrap provider/API calls hit the Vite
+  // proxy and log generic resource errors, which are expected noise here.
+  page.__allowConsoleErrors = [
+    /Failed to load resource: the server responded with a status of (404|409|500|503) /,
+  ];
   // All scenarios in this suite are pure client-side; never let a stray
   // request escape to a real external host.
   await page.route('**/*', (route) => {
@@ -405,54 +410,86 @@ async function scenarioLocalImageGuard(browser, baseUrl) {
 
 async function scenarioApiKeyMasking(browser, baseUrl) {
   const { context, page } = await newScenarioContext(browser, baseUrl, 'api-key');
+  const state = { providers: [], createBodies: [] };
+  await page.route('**/api/v1/settings/providers*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    const path = url.pathname;
+    const fulfill = (body, status = 200) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (method === 'GET' && path === '/api/v1/settings/providers') {
+      return fulfill(state.providers);
+    }
+    if (method === 'POST' && path === '/api/v1/settings/providers') {
+      const body = JSON.parse(request.postData() || '{}');
+      state.createBodies.push(body);
+      const created = {
+        id: 'prov-e2e-1',
+        provider: body.provider || 'openai-compatible',
+        display_name: body.display_name,
+        base_url: body.base_url,
+        model_name: body.model_name,
+        capabilities: body.capabilities,
+        has_api_key: Boolean(body.api_key),
+        api_key_masked: body.api_key ? MASKED_KEY : null,
+        is_default: true,
+        is_default_embedding: false,
+        embedding_dimension: null,
+        created_at: new Date().toISOString(),
+      };
+      state.providers.push(created);
+      return fulfill(created, 201);
+    }
+    return fulfill({ detail: 'unmocked' }, 404);
+  });
   try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await page.getByText('打开文件', { exact: false }).first().waitFor({ timeout: 20_000 });
+    await page.locator('.fox-chat-header').waitFor({ timeout: 20_000 });
 
     // Open settings via the gear icon (stable title selector).
     await page.locator('button[title="配置 AI 服务"]').click();
-    await page.getByPlaceholder('sk-...').waitFor({ timeout: 10_000 });
-
-    // Type the secret and save.
+    await page.getByText('Fox 偏好设置').waitFor({ timeout: 10_000 });
+    const nameInput = page.getByPlaceholder('例如：DeepSeek 默认');
+    await nameInput.waitFor({ timeout: 10_000 });
+    await nameInput.fill('My LLM');
     await page.getByPlaceholder('sk-...').fill(SECRET_KEY);
     await page.getByRole('button', { name: '保存并使用' }).click();
 
-    // Settings closed; reopen to verify the masked placeholder state.
-    await page.locator('button[title="配置 AI 服务"]').click();
-    await page.getByText('脱敏占位').waitFor({ timeout: 10_000 });
-    await page.getByText(MASKED_KEY).first().waitFor({ timeout: 5_000 });
-    await page.getByRole('button', { name: '更换密钥' }).waitFor({ timeout: 5_000 });
+    // Backend receives the key once; the UI only ever shows the masked hint.
+    await page.getByText(MASKED_KEY).first().waitFor({ timeout: 10_000 });
+    assert.equal(state.createBodies.length, 1, 'provider must be created through the backend API');
+    assert.equal(state.createBodies[0].api_key, SECRET_KEY, 'API key is submitted to the backend');
+    assert.equal(state.createBodies[0].model_name, 'deepseek-chat');
 
-    // Nothing in the visible DOM (or input values) may contain the full key.
     const domLeak = await page.evaluate((secret) => {
       const html = document.documentElement.outerHTML;
       const inputs = Array.from(document.querySelectorAll('input')).map((i) => i.value || '');
       return html.includes(secret) || inputs.some((v) => v.includes(secret));
     }, SECRET_KEY);
-    assert.equal(domLeak, false, 'plaintext API key leaked into the DOM while masked');
-
-    // The masked field must show only the safe shape, not the middle of the key.
+    assert.equal(domLeak, false, 'plaintext API key leaked into the DOM after save');
     const settingsText = await page.locator('body').innerText();
-    assert.ok(settingsText.includes('脱敏占位'), 'masked placeholder badge missing');
+    assert.ok(settingsText.includes(MASKED_KEY), 'masked API key hint missing');
     assert.ok(!settingsText.includes('ABCD1234'), 'middle segment of the API key leaked into text');
+    assert.ok(!settingsText.includes(SECRET_KEY), 'plaintext API key must never render');
 
-    // Closing and reopening the page (fresh load, same storage) keeps the mask.
+    // Fresh load re-reads the masked provider from the backend.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByText('打开文件', { exact: false }).first().waitFor({ timeout: 20_000 });
+    await page.locator('.fox-chat-header').waitFor({ timeout: 20_000 });
     await page.locator('button[title="配置 AI 服务"]').click();
-    await page.getByText('脱敏占位').waitFor({ timeout: 10_000 });
+    await page.getByText('Fox 偏好设置').waitFor({ timeout: 10_000 });
+    await page.getByText(MASKED_KEY).first().waitFor({ timeout: 10_000 });
     const leakAfterReload = await page.evaluate(
       (secret) => document.documentElement.outerHTML.includes(secret),
       SECRET_KEY
     );
     assert.equal(leakAfterReload, false, 'plaintext API key leaked into the DOM after reload');
 
-    // "更换密钥" unlocks the input, but it starts empty — again no plaintext prefill.
-    await page.getByRole('button', { name: '更换密钥' }).click();
-    const newKeyInput = page.getByPlaceholder('sk-...');
-    await newKeyInput.waitFor({ timeout: 5_000 });
-    const prefilled = await newKeyInput.inputValue();
-    assert.equal(prefilled, '', 'replacing the key must not prefill the plaintext secret');
+    // Editing never prefills the plaintext key.
+    await page.locator('button[title="编辑"]').first().click();
+    const keyInput = page.getByPlaceholder('留空则保持现有密钥不变');
+    await keyInput.waitFor({ timeout: 5000 });
+    assert.equal(await keyInput.inputValue(), '', 'editing must not prefill the plaintext secret');
   } finally {
     await context.close();
   }
@@ -751,6 +788,48 @@ async function scenarioSpecAlignment(browser, baseUrl) {
   const { context, page } = await newScenarioContext(
     browser, baseUrl, 'spec-alignment', { width: 1280, height: 800 }
   );
+  const providerState = { providers: [], createBodies: [] };
+  await page.route('**/api/v1/settings/providers**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    const path = url.pathname;
+    const fulfill = (body, status = 200) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (method === 'GET' && path === '/api/v1/settings/providers') {
+      return fulfill(providerState.providers);
+    }
+    if (method === 'POST' && path === '/api/v1/settings/providers') {
+      const body = JSON.parse(request.postData() || '{}');
+      providerState.createBodies.push(body);
+      if (/^http:\/\//.test(body.base_url) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])/.test(body.base_url)) {
+        return fulfill(
+          { detail: 'Remote provider URLs must use HTTPS (http:// is only allowed for localhost).' },
+          422
+        );
+      }
+      const created = {
+        id: 'prov-spec-1',
+        provider: body.provider || 'openai-compatible',
+        display_name: body.display_name,
+        base_url: body.base_url,
+        model_name: body.model_name,
+        capabilities: body.capabilities,
+        has_api_key: Boolean(body.api_key),
+        api_key_masked: null,
+        is_default: true,
+        is_default_embedding: false,
+        embedding_dimension: null,
+        created_at: new Date().toISOString(),
+      };
+      providerState.providers.push(created);
+      return fulfill(created, 201);
+    }
+    if (method === 'POST' && path.endsWith('/test')) {
+      return fulfill({ ok: true, message: 'Connection successful.', error_code: null, latency_ms: 12, model: 'spec-model' });
+    }
+    return fulfill({ detail: 'unmocked' }, 404);
+  });
   try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.locator('.fox-chat-header').waitFor({ timeout: 20_000 });
@@ -818,10 +897,9 @@ async function scenarioSpecAlignment(browser, baseUrl) {
     await seedStore(page, { isSettingsOpen: true });
     await page.getByText('Fox 偏好设置').waitFor({ timeout: 5000 });
     await page.getByText('测试连接会发送一条短消息，可能产生少量费用').waitFor({ timeout: 5000 });
-    await page.waitForFunction(() => {
-      const el = document.querySelector('input[placeholder="例如：DeepSeek 默认"]');
-      return Boolean(el && el.value && el.value.length > 0);
-    }, { timeout: 5000 });
+    const nameInput = page.getByPlaceholder('例如：DeepSeek 默认');
+    await nameInput.waitFor({ timeout: 5000 });
+    await nameInput.fill('Spec Provider');
 
     const urlInput = page.getByPlaceholder('https://api.deepseek.com/v1');
     const modelInput = page.getByPlaceholder('deepseek-chat');
@@ -834,21 +912,27 @@ async function scenarioSpecAlignment(browser, baseUrl) {
       true,
       'settings must stay open when a remote http:// URL is rejected'
     );
-
-    await page.getByRole('button', { name: '测试连接' }).click();
-    await page.getByText(/远程服务必须使用 HTTPS/).waitFor({ timeout: 5000 });
+    assert.equal(providerState.createBodies.length, 0, 'invalid URL must not be posted');
 
     await urlInput.fill('http://localhost:11434/v1');
     await page.getByRole('button', { name: '保存并使用' }).click();
-    await page.getByText('Fox 偏好设置').waitFor({ state: 'hidden', timeout: 5000 });
+    await page.getByText('配置已保存').waitFor({ timeout: 5000 });
+    assert.equal(providerState.createBodies.length, 1);
+    assert.equal(providerState.createBodies[0].base_url, 'http://localhost:11434/v1');
+    assert.equal(providerState.createBodies[0].model_name, 'spec-model');
     const savedConfigs = await page.evaluate(async () => {
       const { useAppStore } = await import('/src/store/useAppStore.ts');
       return useAppStore.getState().providerConfigs.map((c) => c.baseUrl);
     });
     assert.ok(
       savedConfigs.includes('http://localhost:11434/v1'),
-      `loopback HTTP config should be saved, got ${JSON.stringify(savedConfigs)}`
+      `backend provider should sync into chat store, got ${JSON.stringify(savedConfigs)}`
     );
+
+    await page.getByRole('button', { name: '测试连接' }).click();
+    await page.getByText(/连接成功/).waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: '完成' }).click();
+    await page.getByText('Fox 偏好设置').waitFor({ state: 'hidden', timeout: 5000 });
 
     // 4) Stopped answer keeps partial content and is visibly marked incomplete
     await seedStore(page, {
@@ -1055,10 +1139,11 @@ async function scenarioLanguageSwitch(browser, baseUrl) {
     const actionsText = await page.locator('.fox-pop-in').innerText();
     for (const expected of [
       'Selection toolbar actions',
-      'Explain',
+      'Mechanism',
       'Analogy',
-      'Deep Dive',
-      'Review',
+      'Derivation',
+      'Evidence Check',
+      'Add to Prompt',
       'Popular action ideas',
       'Translate',
       'Key Points',
@@ -1175,7 +1260,7 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     created_at: nowIso,
     updated_at: nowIso,
   };
-  const state = { docs: [], uploadCalls: 0, jobPolls: 0, listCalls: 0, jobDone: false };
+  const state = { docs: [], uploadCalls: 0, jobPolls: 0, listCalls: 0, jobDone: false, noteBodies: [] };
   const jobPayload = (patch) => ({
     id: 'job-e2e-1',
     document_id: baseDoc.id,
@@ -1252,11 +1337,88 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
             metadata: {},
             created_at: nowIso,
           },
+          {
+            id: 'block-e2e-2',
+            document_id: baseDoc.id,
+            page_id: 'page-e2e-1',
+            page_number: 1,
+            block_index: 1,
+            block_type: 'paragraph',
+            text_content: 'Second block about COX inhibition.',
+            bbox: [50, 180, 220, 200],
+            section_path: null,
+            language: 'en',
+            metadata: {},
+            created_at: nowIso,
+          },
         ],
-        total: 1,
+        total: 2,
         limit: 200,
         offset: 0,
       });
+    }
+    if (method === 'POST' && path === '/api/v1/chat/sessions') {
+      const now = new Date().toISOString();
+      return fulfillJson({
+        id: 'chat-e2e-1',
+        document_id: baseDoc.id,
+        title: '',
+        created_at: now,
+        updated_at: now,
+      }, 201);
+    }
+    if (method === 'POST' && path === '/api/v1/chat/sessions/chat-e2e-1/stream') {
+      const body = JSON.parse(request.postData() || '{}');
+      state.chatQuestion = body.question;
+      const citation = {
+        index: 1,
+        document_id: baseDoc.id,
+        page_number: 1,
+        block_id: 'block-e2e-2',
+        quote: 'Second block about COX inhibition.',
+        bbox: [50, 180, 220, 200],
+        relevance_score: 0.91,
+      };
+      const frames = [
+        `event: message_start\ndata: ${JSON.stringify({
+          session_id: 'chat-e2e-1',
+          message_id: 'msg-e2e-1',
+          user_message_id: 'usr-e2e-1',
+          model: { provider: 'openai-compatible', name: 'chat-model' },
+        })}\n\n`,
+        `event: citation\ndata: ${JSON.stringify(citation)}\n\n`,
+        `event: token\ndata: ${JSON.stringify({ delta: 'COX enzymes are inhibited [1].' })}\n\n`,
+        `event: message_end\ndata: ${JSON.stringify({
+          message_id: 'msg-e2e-1',
+          answer: 'COX enzymes are inhibited [1].',
+          citations: [citation],
+          limitations: [],
+          model: { provider: 'openai-compatible', name: 'chat-model' },
+          incomplete: false,
+        })}\n\n`,
+      ];
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: frames.join(''),
+      });
+    }
+    if (method === 'POST' && path === '/api/v1/notes') {
+      const body = JSON.parse(request.postData() || '{}');
+      state.noteBodies.push(body);
+      const now = new Date().toISOString();
+      return fulfillJson(
+        {
+          id: 'note-e2e-1',
+          document_id: body.document_id || null,
+          title: body.title,
+          content_md: body.content_md,
+          source_refs: body.source_refs || [],
+          created_at: now,
+          updated_at: now,
+        },
+        201
+      );
     }
     if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}/file`) {
       return route.fulfill({
@@ -1331,11 +1493,49 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     assert.ok(Math.abs(geometry.width - expectedWidth) <= 2, `bbox width mismatch: ${geometry.width} vs ${expectedWidth}`);
     assert.ok(Math.abs(geometry.height - expectedHeight) <= 2, `bbox height mismatch: ${geometry.height} vs ${expectedHeight}`);
 
+    // 4b) RAG chat in the left PDF pane: SSE answer, citation click jumps to the
+    // cited block, and the Q&A can be saved as a Markdown note.
+    const questionInput = page.getByPlaceholder('就这篇文档提问…');
+    await questionInput.waitFor({ timeout: 10_000 });
+    await questionInput.fill('How does aspirin work?');
+    await questionInput.press('Enter');
+    await page.getByText('COX enzymes are inhibited [1].').waitFor({ timeout: 10_000 });
+    assert.equal(state.chatQuestion, 'How does aspirin work?');
+    await page.locator('[data-pdf-citation="1"]').click();
+    await page
+      .locator('[data-bbox-block="block-e2e-2"][data-bbox-selected="true"]')
+      .waitFor({ timeout: 5000 });
+    const citationGeometry = await page.evaluate(() => {
+      const canvas = document.querySelector('.fox-pdf-page canvas');
+      const overlay = document.querySelector(
+        '[data-bbox-block="block-e2e-2"][data-bbox-selected="true"]'
+      );
+      if (!canvas || !overlay) return null;
+      const c = canvas.getBoundingClientRect();
+      const b = overlay.getBoundingClientRect();
+      return { canvasW: c.width, canvasH: c.height, left: b.left - c.left, top: b.top - c.top };
+    });
+    assert.ok(citationGeometry, 'citation click must highlight the cited block');
+    assert.ok(
+      Math.abs(citationGeometry.left - (50 / 300) * citationGeometry.canvasW) <= 2 &&
+        Math.abs(citationGeometry.top - (180 / 400) * citationGeometry.canvasH) <= 2,
+      `citation bbox geometry mismatch: ${JSON.stringify(citationGeometry)}`
+    );
+
+    await page.locator('[data-save-note]').click();
+    await page.getByText('已保存为笔记').waitFor({ timeout: 5000 });
+    assert.equal(state.noteBodies.length, 1, 'save-note must POST /api/v1/notes');
+    assert.equal(state.noteBodies[0].document_id, baseDoc.id);
+    assert.ok(state.noteBodies[0].content_md.includes('How does aspirin work?'));
+    assert.ok(state.noteBodies[0].content_md.includes('COX enzymes are inhibited [1].'));
+    assert.ok(state.noteBodies[0].content_md.includes('[1] Page 1'));
+    assert.equal(state.noteBodies[0].source_refs[0].block_id, 'block-e2e-2');
+
     // 5) Overlay toggle hides/restores boxes; back returns to the library list.
     await page.locator('button[title="高亮框"]').click();
     assert.equal(await page.locator('[data-bbox-block]').count(), 0, 'overlay toggle must hide boxes');
     await page.locator('button[title="高亮框"]').click();
-    assert.equal(await page.locator('[data-bbox-block]').count(), 1, 'overlay toggle must restore boxes');
+    assert.equal(await page.locator('[data-bbox-block]').count(), 2, 'overlay toggle must restore boxes');
     await page.locator('button[title="返回文献库"]').click();
     await page.getByRole('button', { name: '打开阅读' }).waitFor({ timeout: 5000 });
   } finally {

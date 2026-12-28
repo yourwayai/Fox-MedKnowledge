@@ -90,19 +90,22 @@
 - [x] **S2-6** 编写 Provider 加解密、分块、Qdrant 过滤隔离（`user_id` / `document_id` / `page_numbers`）、索引幂等/取消/维度校验、SSE 断线/取消与防注入、会话越权（404）测试；新增 `test_llm_adapter.py`、`test_providers_api.py`、`test_chunker.py`、`test_qdrant_adapter.py`、`test_indexing.py`、`test_chat_prompts.py`、`test_chat_api.py`、`test_worker_tasks.py`，并用本地嵌入式 PostgreSQL 验证 0002 迁移升降级与新增列（CI 仍跑 PostgreSQL 16 service；Qdrant 适配器使用 `qdrant-client` 内存模式做真实集成测试）
 
 ### 前端伴读与领域化改造（`apps/web/`）
-> 进入前端前先拍板：经典 Markdown 模式继续保留“浏览器直连 BYO-key”，还是统一收口到后端 `/api/v1/settings/providers` 与 `/api/v1/chat/...`（避免 SettingsModal 出现两套配置）。
+> 产品拍板：Web 自托管模式统一收口到后端单套 Provider 配置（Chat / Embedding 两个默认槽位）；经典 Markdown 模式不把文档入库，走极薄的后端非 RAG 流式问答。`aiService.ts` 保留以维持契约单测，但默认 Web UI 不再直接调用浏览器直连模型。
 
-- [ ] **S2-7** 改造 `SettingsModal.tsx`：对接后端 `/api/v1/settings/providers`，区分 Chat / Embedding 模型，明确提示“调用外部服务时相关文档片段会离开本机”
-- [ ] **S2-8** 改造 `AIService` 与 `ChatPanel.tsx`：切换至后端 `/api/v1/chat/sessions/*/stream`（SSE），保留 Fox 的流式停止、未完成标记、换模型重答与 `PromptPreviewModal`（升级为展示检索证据片段与 Token 预算）
-- [ ] **S2-9** 将 Fox 划词预设改造为药学/医学/化学学习维度（支持用户继续自定义）：
+- [x] **S2-7** 改造 `SettingsModal.tsx`（已改为 `React.lazy` 懒加载）：对接后端 `/api/v1/settings/providers` 的列表 / 新增 / 编辑 / 删除 / 测试连接 / 设为默认 / 重建向量索引；Chat 与 Embedding 两个默认槽位独立展示；API Key 只显示后端返回的掩码提示，明文不回显；显著提示“调用外部模型时相关文档内容或选区会发送至你配置的模型服务”；后端 Provider 列表同步到 Chat 状态镜像（`syncBackendProviders`）
+- [x] **S2-8** 改造 `AIService` 与 `ChatPanel.tsx`：
+  - 新增极薄后端接口 `POST /api/v1/chat/markdown/stream`（不落库、不检索，仅解析默认 Chat Provider 并转发 SSE：`start` / `token` / `done` / `error`），经典 Markdown 模式改为调用该接口流式输出（`streamMarkdownAnswer`）
+  - 保留 Fox 的流式停止、未完成标记、换模型重答、Prompt 预算预览（`PromptPreviewModal` 改为 `React.lazy` 首次打开时加载）与历史裁剪提示；默认 Web 路径不再触发浏览器直连域名的确认弹窗
+  - PDF 模式左侧新增 `PdfChatPanel`（懒加载）：会话绑定当前 PDF，消费 `/api/v1/chat/sessions/{id}/stream` 的 `message_start` / `citation` / `token` / `message_end` / `error`，展示回答、引用卡片与 `limitations`
+- [x] **S2-9** 划词预设改造为药学/医学/化学学习维度（保留用户自定义与开关）：
   - `机制解释` / `Mechanism`
   - `药理类比` / `Analogy`
   - `推导过程` / `Derivation`
   - `证据审视` / `Evidence Check`
-  - `加入提问` / `Add to Prompt`
-- [ ] **S2-10** 打通引用反向定位：点击回答中的页码/引用卡片 → `PdfReader` 平滑跳转到对应页并高亮 `bbox` 原文区域
-- [ ] **S2-11** 完善中英文 i18n 字典覆盖（沿用 `src/i18n/en.ts` 机制，保持覆盖率单测通过）与专业术语保留规则（药名/基因/蛋白符号）
-- [ ] **S2-12** 实现最小学习笔记保存入口（将问答与引用保存为 Markdown 笔记，复用 Fox 的 Markdown 渲染）
+  - `加入提问` / `Add to Prompt`（不直接发送：把选区挂为引用并聚焦提问框）
+- [x] **S2-10** 打通引用反向定位：`PdfChatPanel` 点击引用卡片 → `pdfWorkspaceStore.focusCitation` → `PdfReader` 跳转对应页并高亮 `block_id` 对应的 `bbox`（无 `block_id` 时按 `bbox` 兜底高亮 `data-citation-bbox`）；浏览器 E2E 在真实 PDF.js 渲染上校验点击引用后的高亮几何位置
+- [x] **S2-11** 完善中英文 i18n 字典覆盖（`src/i18n/en.ts` 共 536 条，新增词条全部有英文且无 CJK，覆盖率单测通过）；领域预设/系统提示保留药理学、医学、化学专业术语
+- [x] **S2-12** 实现最小学习笔记保存入口：后端新增 `/api/v1/notes` CRUD（归属校验、文档归属校验、分页列表，`tests/test_notes_api.py`）；前端 `utils/noteMarkdown.ts` 将问答与引用（页码、短摘录、`bbox`、`source_refs`）组装为 Markdown 笔记；PDF 问答与 Markdown 问答的助手消息均提供“保存为笔记”按钮（含“已保存为笔记”状态与失败提示）；笔记列表/编辑界面暂不在最小范围
 
 ---
 

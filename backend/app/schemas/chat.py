@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 AnswerLevel = Literal["beginner", "undergraduate", "graduate", "expert"]
 AnswerLanguage = Literal["auto", "zh", "en"]
@@ -92,3 +92,28 @@ class ChatAnswerResponse(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     model: ChatModelInfo
     token_usage: dict | None = None
+
+
+class MarkdownChatMessage(BaseModel):
+    role: Literal["system", "user", "assistant"]
+    content: str = Field(min_length=1, max_length=200000)
+
+    @field_validator("content")
+    @classmethod
+    def _non_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("content must not be blank")
+        return value
+
+
+class MarkdownChatRequest(BaseModel):
+    """Thin non-RAG payload for classic Markdown mode (no session persistence)."""
+
+    messages: list[MarkdownChatMessage] = Field(min_length=1, max_length=40)
+
+    @model_validator(mode="after")
+    def _check_total_size(self) -> MarkdownChatRequest:
+        total = sum(len(message.content) for message in self.messages)
+        if total > 60000:
+            raise ValueError("messages exceed the maximum total length of 60000 characters")
+        return self

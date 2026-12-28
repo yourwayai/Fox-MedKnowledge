@@ -33,13 +33,14 @@ from app.services.chat.service import (
 from app.services.chat.streaming import stream_answer_events
 from app.services.chat.types import CitationData
 from app.services.providers.service import capability_flags
+from app.services.retrieval.collections import sanitize_model_name
 from app.services.retrieval.indexing import run_index_document
 from app.services.users import LOCAL_USER_ID, ensure_local_user
 from tests.fakes import FakeLLMProvider
 
 CHAT_MODEL = "chat-model"
 EMBED_MODEL = "embed-model"
-COLLECTION = "fox_medknowledge_embed_model_4"
+COLLECTION = f"fox_medknowledge_{sanitize_model_name(EMBED_MODEL)}_4"
 BLOCK1_TEXT = "Aspirin irreversibly inhibits COX-1 and COX-2 enzymes."
 BLOCK2_TEXT = "Clopidogrel is a prodrug requiring CYP2C19 activation."
 

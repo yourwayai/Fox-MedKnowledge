@@ -22,6 +22,7 @@ from app.services.retrieval.cleanup import (
     cleanup_document_vectors,
     drop_model_collections,
 )
+from app.services.retrieval.collections import model_collection_prefix, sanitize_model_name
 from app.services.retrieval.indexing import (
     EMBEDDING_FAILURE_MESSAGE,
     INDEX_TASK_NAME,
@@ -33,7 +34,7 @@ from tests.fakes import FakeLLMProvider
 
 PREFIX = "fox_medknowledge"
 MODEL = "text-embedding-3-small"
-COLLECTION = "fox_medknowledge_text_embedding_3_small_4"
+COLLECTION = f"{PREFIX}_{sanitize_model_name(MODEL)}_4"
 
 
 @pytest.fixture
@@ -418,14 +419,13 @@ def test_enqueue_index_only_when_embedding_provider_configured(
 def test_cleanup_helpers_are_scoped_by_prefix_and_model(store):
     user_id = uuid.uuid4()
     document_id = uuid.uuid4()
-    store.ensure_collection("fox_medknowledge_bge_m3_4", 2)
-    store.ensure_collection("fox_medknowledge_bge_m3_8", 2)
+    bge_prefix = model_collection_prefix(PREFIX, "BGE-M3")
+    bge_4 = f"{bge_prefix}4"
+    bge_8 = f"{bge_prefix}8"
+    store.ensure_collection(bge_4, 2)
+    store.ensure_collection(bge_8, 2)
     store.ensure_collection("other_collection", 2)
-    collections = (
-        "fox_medknowledge_bge_m3_4",
-        "fox_medknowledge_bge_m3_8",
-        "other_collection",
-    )
+    collections = (bge_4, bge_8, "other_collection")
     for collection in collections:
         store.upsert(
             collection,
@@ -444,19 +444,13 @@ def test_cleanup_helpers_are_scoped_by_prefix_and_model(store):
         collection_prefix=PREFIX,
         vector_store=store,
     )
-    assert sorted(touched) == [
-        "fox_medknowledge_bge_m3_4",
-        "fox_medknowledge_bge_m3_8",
-    ]
-    assert store.count("fox_medknowledge_bge_m3_4") == 0
-    assert store.count("fox_medknowledge_bge_m3_8") == 0
+    assert sorted(touched) == sorted([bge_4, bge_8])
+    assert store.count(bge_4) == 0
+    assert store.count(bge_8) == 0
     assert store.count("other_collection") == 1
 
     dropped = drop_model_collections(
         collection_prefix=PREFIX, model="BGE-M3", vector_store=store
     )
-    assert sorted(dropped) == [
-        "fox_medknowledge_bge_m3_4",
-        "fox_medknowledge_bge_m3_8",
-    ]
+    assert sorted(dropped) == sorted([bge_4, bge_8])
     assert store.list_collections() == ["other_collection"]

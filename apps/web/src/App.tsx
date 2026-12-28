@@ -3,19 +3,26 @@ import { BookOpen, MessageSquare } from 'lucide-react';
 import { ChatPanel } from './components/ChatPanel';
 import { MarkdownReader } from './components/MarkdownReader';
 import { WorkspaceSidebar } from './components/WorkspaceSidebar';
-import { SettingsModal } from './components/SettingsModal';
 import { DomainConfirmModal } from './components/DomainConfirmModal';
-import { DiffPatchModal } from './components/DiffPatchModal';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { TopBar, type WorkspaceMode } from './components/TopBar';
 import { useI18n } from './i18n/useI18n';
 import { useAppStore } from './store/useAppStore';
 import { isTauriApp, readMarkdownFileFromPath } from './utils/tauriBridge';
 import { computeContentHash, buildDocumentId } from './utils/contextExtractor';
+import { bootstrapBackendProviders } from './services/backendProviders';
 
 // The PDF workspace (library + PDF.js reader) is lazy-loaded so the Markdown
 // reading experience keeps its lean first-load bundle.
 const PdfWorkspace = React.lazy(() => import('./components/pdf/PdfWorkspace'));
+const PdfChatPanel = React.lazy(() => import('./components/pdf/PdfChatPanel'));
+// Modals are lazy-loaded so their forms/state stay out of the entry chunk.
+const SettingsModal = React.lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const DiffPatchModal = React.lazy(() =>
+  import('./components/DiffPatchModal').then((m) => ({ default: m.DiffPatchModal }))
+);
 
 const WORKSPACE_MODE_STORAGE_KEY = 'fox_medknowledge_workspace_mode';
 
@@ -53,6 +60,11 @@ export const App: React.FC = () => {
   // pane + tab bar so neither column is squeezed to ~150px on phones.
   const [mobilePane, setMobilePane] = useState<'chat' | 'reader'>('reader');
   const mainPaneRef = useRef<HTMLDivElement>(null);
+
+  // Mirror the backend's unified provider configuration on startup.
+  useEffect(() => {
+    void bootstrapBackendProviders();
+  }, []);
 
   // Global Keyboard Shortcuts (Cmd+O, Cmd+Shift+O, Cmd+Shift+E, Cmd+B/T, Cmd+,, Cmd+L, Esc)
   useEffect(() => {
@@ -250,7 +262,19 @@ export const App: React.FC = () => {
               mobilePane === 'chat' ? 'flex' : 'hidden'
             } md:flex w-full md:w-[var(--fox-chat-width)] h-full flex-shrink-0`}
           >
-            <ChatPanel />
+            {workspaceMode === 'markdown' ? (
+              <ChatPanel />
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('正在加载文献问答…')}
+                  </div>
+                }
+              >
+                <PdfChatPanel />
+              </Suspense>
+            )}
           </div>
 
           {/* Draggable Divider (desktop only) */}
@@ -319,9 +343,11 @@ export const App: React.FC = () => {
       </nav>
 
       {/* Settings, privacy domain confirm, AI diff patch and auto-update prompts */}
-      <SettingsModal />
+      <Suspense fallback={null}>
+        <SettingsModal />
+        <DiffPatchModal />
+      </Suspense>
       <DomainConfirmModal />
-      <DiffPatchModal />
       <UpdatePrompt />
     </div>
   );

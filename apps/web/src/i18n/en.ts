@@ -434,7 +434,7 @@ export const en: Record<string, string> = {
   '在此轻量编辑 Markdown 原文… (Tab 缩进 · Cmd/Ctrl+S 保存)':
     'Edit Markdown source here… (Tab to indent · Cmd/Ctrl+S to save)',
   作为引用填入提问框自拟问题: 'Add as a quote to ask your own question',
-  加入提问: 'Add to question',
+  加入提问: 'Add to Prompt',
   '让 AI 生成可差异对比并一键 Patch 回源文件的修改建议':
     'Ask AI for an edit suggestion you can diff and patch back to the source file in one click',
   修改建议: 'Suggest edits',
@@ -621,4 +621,84 @@ export const en: Record<string, string> = {
   '第 {page} 页': 'Page {page}',
   该文档尚未解析完成: 'This document has not finished parsing',
   '正在加载 PDF…': 'Loading PDF…',
+
+  // ── Fox-MedKnowledge: unified backend providers, PDF Q&A, notes, domain presets ──
+  机制解释: 'Mechanism',
+  '请解释这段内容的核心机制与作用原理，说明关键概念、参与对象及其因果关系。':
+    'Explain the core mechanism and principle of action in this passage, including key concepts, participants, and causal relationships.',
+  药理类比: 'Analogy',
+  '请用生动形象、通俗易懂的类比，向初学者解释选中的药理学或医学概念，帮助直观理解其本质。':
+    'Use vivid, accessible analogies to explain the selected pharmacology or medical concept to a beginner so its essence becomes intuitive.',
+  推导过程: 'Derivation',
+  '请对选中的内容进行逐步推导与深度解构，分析其底层运作机制、关键步骤、设计权衡（Trade-offs）与边界考量。':
+    'Derive and deconstruct the selected content step by step, analyzing its underlying mechanism, key steps, trade-offs, and boundary conditions.',
+  证据审视: 'Evidence Check',
+  '请审视选中文段的研究证据：区分事实、推断与假设，指出样本、方法、统计与结论边界上的局限，并说明需要哪些原始文献或数据进一步验证。':
+    'Examine the research evidence in the selected passage: distinguish facts, inferences, and assumptions; point out limitations in sampling, methods, statistics, and conclusions; and state what primary literature or data would be needed for further verification.',
+  '请结合以下选区内容回答我的问题：': 'Please answer my question using the selected passage:',
+  '正在加载文献问答…': 'Loading document chat…',
+  文献问答: 'Document Q&A',
+  '在右侧打开一篇 PDF 后即可基于原文提问':
+    'Open a PDF on the right to ask questions grounded in its text',
+  '基于当前文档提问，回答会附带页码与原文定位引用。':
+    'Ask about this document; answers include page citations that locate the source text.',
+  '提问时相关文档片段会发送至你配置的模型服务':
+    'Relevant document passages are sent to your configured model service when you ask a question',
+  新对话: 'New chat',
+  '正在创建会话…': 'Starting chat session…',
+  '就这篇文档提问…': 'Ask about this document…',
+  '点击定位到原文页面': 'Click to jump to the cited page',
+  '请先在设置中配置对话模型与向量模型':
+    'Configure a chat model and an embedding model in Settings first',
+  打开设置: 'Open settings',
+  停止生成: 'Stop generating',
+  发送: 'Send',
+  保存为笔记: 'Save as note',
+  已保存为笔记: 'Saved as note',
+  '将本问答保存为 Markdown 笔记': 'Save this Q&A as a Markdown note',
+  'Base URL 格式无效': 'Invalid Base URL format',
+  请填写完整的配置名称与模型名称: 'Enter both a display name and a model name',
+  '请至少选择一种能力（对话或向量）': 'Select at least one capability (chat or embedding)',
+  向量维度必须为正整数: 'Embedding dimension must be a positive integer',
+  配置已更新: 'Configuration updated',
+  配置已保存: 'Configuration saved',
+  配置已删除: 'Configuration deleted',
+  '已为 {count} 篇文档提交重建索引任务': 'Queued index rebuild for {count} documents',
+  '模型配置统一保存在后端（API Key 加密存储，前端不回显明文）。调用外部模型时，相关文档内容或选区会发送至你配置的模型服务。':
+    'Model configuration is stored in the backend (API keys are encrypted and never shown in plaintext). When calling external models, relevant document passages or selections are sent to your configured model service.',
+  '对话模型 (Chat)': 'Chat model',
+  未配置: 'Not configured',
+  '向量模型 (Embedding)': 'Embedding model',
+  '正在加载模型配置…': 'Loading model configuration…',
+  向量: 'Embedding',
+  默认对话: 'Default chat',
+  默认向量: 'Default embedding',
+  'API Key': 'API Key',
+  '未设置 API Key': 'No API key set',
+  编辑: 'Edit',
+  设为默认对话: 'Set as default chat',
+  设为默认向量: 'Set as default embedding',
+  '重建中…': 'Rebuilding…',
+  重建向量索引: 'Rebuild vector index',
+  连接成功: 'Connection successful',
+  编辑配置: 'Edit configuration',
+  添加配置: 'Add configuration',
+  取消编辑: 'Cancel editing',
+  'API Key（可选，后端加密保存）': 'API Key (optional, encrypted by the backend)',
+  留空则保持现有密钥不变: 'Leave blank to keep the existing key',
+  '隐藏 API Key': 'Hide API key',
+  '显示 API Key': 'Show API key',
+  '清除已保存的 API Key': 'Clear the saved API key',
+  能力: 'Capabilities',
+  '对话 (Chat)': 'Chat',
+  '向量 (Embedding)': 'Embedding',
+  '向量维度（可选，首次索引时自动检测）':
+    'Embedding dimension (optional; detected on first index)',
+  设为默认对话模型: 'Set as default chat model',
+  设为默认向量模型: 'Set as default embedding model',
+  '正在保存…': 'Saving…',
+  保存配置: 'Save configuration',
+  '恢复内置默认 5 套伴读指令': 'Restore the 5 built-in reading actions',
+  '：API Key 由后端加密保存，浏览器只显示掩码提示；模型请求由后端服务端发起。':
+    ': API keys are encrypted and stored by the backend; the browser only shows a masked hint and model requests are sent server-side.',
 };
