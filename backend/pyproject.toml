@@ -43,6 +43,11 @@ ocsr-molscribe = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.metadata]
+# Optional OCSR extras reference engines by VCS URL (e.g. MolScribe); they are
+# never installed by the core `pip install .` used in the Docker image.
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
 
