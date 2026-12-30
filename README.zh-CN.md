@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/fox-medknowledge-banner.png" alt="Fox-MedKnowledge — AI Learning Workspace for Life Sciences" width="100%" />
+  <img src="docs/assets/fox-medknowledge-banner-zh.png" alt="Fox-MedKnowledge — 医学科研的 AI 知识伴读助手" width="100%" />
 </p>
 
 <p align="center">
