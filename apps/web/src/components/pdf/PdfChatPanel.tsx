@@ -97,6 +97,7 @@ const PdfChatPanel: React.FC = () => {
   const clearPendingQuestion = usePdfWorkspaceStore((s) => s.clearPendingQuestion);
   const currentPage = usePdfWorkspaceStore((s) => s.currentPage);
   const setIsSettingsOpen = useAppStore((s) => s.setIsSettingsOpen);
+  const isSettingsOpen = useAppStore((s) => s.isSettingsOpen);
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [providers, setProviders] = useState<ProviderConfigInfo[] | null>(null);
 
@@ -114,7 +115,10 @@ const PdfChatPanel: React.FC = () => {
   const [pageInput, setPageInput] = useState('');
   const [scopeError, setScopeError] = useState<string | null>(null);
 
+  // Refresh capability state when the document changes or settings close so a
+  // provider configured in Settings is reflected without remounting the panel.
   useEffect(() => {
+    if (isSettingsOpen) return;
     const controller = new AbortController();
     void Promise.allSettled([
       getSystemInfo(controller.signal),
@@ -125,7 +129,7 @@ const PdfChatPanel: React.FC = () => {
       if (providersResult.status === 'fulfilled') setProviders(providersResult.value);
     });
     return () => controller.abort();
-  }, []);
+  }, [openDocumentId, isSettingsOpen]);
 
   const providerList = providers ?? [];
   const capabilityState = resolveChatCapability({
