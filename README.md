@@ -1,14 +1,26 @@
-# Fox-MedKnowledge
+<p align="center">
+  <img src="docs/assets/fox-medknowledge-banner.png" alt="Fox-MedKnowledge — AI Learning Workspace for Life Sciences" width="100%" />
+</p>
 
-**An open-source, self-hosted AI learning workspace for pharmacy, medicine, chemistry, and life sciences.**
+<p align="center">
+  <img src="docs/assets/fox-medknowledge-logo.png" alt="Fox-MedKnowledge logo" width="112" />
+</p>
 
-[English](#english) | [简体中文](#简体中文)
+<h1 align="center">Fox-MedKnowledge</h1>
 
-[![CI](https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml/badge.svg)](https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-v0.2.0-orange.svg)](https://github.com/yourwayai/Fox-MedKnowledge/releases/tag/v0.2.0)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+<p align="center"><strong>An open-source, self-hosted AI learning workspace for pharmacy, medicine, chemistry, and life sciences.</strong></p>
 
-> Learn from scientific documents. Understand molecular structures. Connect life-science knowledge.
+<p align="center">
+  <a href="#english">English</a> | <a href="#简体中文">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml"><img src="https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/yourwayai/Fox-MedKnowledge/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-orange.svg" alt="Version" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0" /></a>
+</p>
+
+<p align="center"><em>Learn from scientific documents. Understand molecular structures. Connect life-science knowledge.</em></p>
 
 ---
 
