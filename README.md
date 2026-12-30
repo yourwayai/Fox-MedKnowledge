@@ -4,34 +4,39 @@
 
 [English](#english) | [简体中文](#简体中文)
 
+[![CI](https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml/badge.svg)](https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-v0.1.0-orange.svg)](https://github.com/yourwayai/Fox-MedKnowledge/releases/tag/v0.1.0)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 > Learn from scientific documents. Understand molecular structures. Connect life-science knowledge.
 
 ---
 
 ## English
 
-Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourwayai/fox) (MIT License), combining Fox's distraction-free split-pane AI reading experience with a self-hosted Python backend for PDF parsing (pdfplumber + pypdfium2), retrieval-augmented Q&A with page citations, and chemical structure recognition (OCSR + RDKit).
+Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourwayai/fox) (MIT License), combining Fox's distraction-free split-pane AI reading experience with a self-hosted Python backend for PDF parsing (pdfplumber + pypdfium2), retrieval-augmented Q&A with page citations, and chemical structure recognition (optional OCSR + RDKit).
 
 > **Educational Use Only:** Fox-MedKnowledge is **not** a clinical decision support system and does **not** provide diagnosis, prescribing, or treatment recommendations. Always verify critical information against primary literature and authoritative guidelines.
 
-### Project Status
+### Screenshots (captured from the real Docker Compose stack)
 
-**Sprint 0–3 — Repository foundation, PDF workspace, RAG and core chemistry loop (`v0.1.0` in active planning/development)**
+| Document library | PDF reader + cited Q&A (bbox highlight) | Structure review drawer |
+| --- | --- | --- |
+| ![Document library](docs/assets/screenshots/01-document-library.png) | ![PDF reader with citation highlight](docs/assets/screenshots/02-pdf-reader-citation.png) | ![Structure review drawer](docs/assets/screenshots/03-structure-review.png) |
 
-- [x] Monorepo skeleton based on `yourwayai/fox` (`apps/web`)
-- [x] FastAPI backend & Celery worker skeleton (`backend`)
-- [x] Pluggable adapter protocols (Storage, VectorStore, OCR, OCSR, LLM)
-- [x] Docker Compose self-hosted stack with same-origin Nginx proxy
-- [x] Apache License 2.0 + MIT upstream attribution (`NOTICE`)
-- [x] PDF upload, document/job APIs, and pdfplumber + pypdfium2 parsing pipeline (see ADR-0003)
-- [x] PDF.js reader and document library UI (lazy-loaded PDF workspace, parsed-block sidebar, toggleable bbox overlay per ADR-0002)
-- [x] Provider configuration API with Fernet-encrypted API keys and connection tests (openai-compatible adapter)
-- [x] Chunking, embedding, Qdrant indexing, and cited SSE Q&A with prompt-injection boundaries
-- [x] Heuristic chemical structure candidate detection, RDKit validation + 2D SVG rendering, structures API with manual corrections, optional OCSR adapter skeleton (disabled by default; see ADR-0004)
-- [x] Synthetic chemistry evaluation set + layered RDKit InChIKey evaluation harness; DECIMER 3.0.0 / MolScribe code & weight license verification and DECIMER CPU benchmark (see ADR-0004)
-- [x] Structure pins + verification drawer UI (source labels, RDKit SVG preview, manual SMILES correction, quick SMILES check, Ask-AI hand-off)
-- [x] CI `compose-smoke` job: real Docker Compose full-stack smoke (Nginx + API + worker + PostgreSQL + Redis + Qdrant + MinIO)
-- [x] Sprint 4 UI closure: lazy Study Notes modal (list/search/delete/open in MarkdownReader), PDF Q&A answer level + page scope controls, capability hints for missing providers/OCSR; security regression + dependency audit; CI Actions upgraded to Node 24 releases
+The screenshots are produced by the manual `Screenshots (real Compose stack)` workflow, which starts the full 8-service stack with a deterministic mock OpenAI-compatible provider, uploads a synthetic PDF through the real UI, asks a RAG question and opens the chemistry drawer.
+
+### Core Features (v0.1.0)
+
+- **Self-hosted full stack**: one `docker compose up -d --build` starts Nginx + Web, FastAPI API, Celery worker, PostgreSQL 16, Redis 7, Qdrant, and S3-compatible object storage (MinIO-compatible `pgsty/silo`), verified end-to-end by the CI `compose-smoke` job.
+- **PDF workspace**: streaming upload with size/MIME/magic validation, asynchronous parsing with progress and cancellation, lazy-loaded PDF.js reader with locally bundled worker, selectable text layer, page/zoom controls, parsed-block sidebar and toggleable `bbox` overlay (ADR-0002).
+- **Unified provider settings**: backend-stored Chat and Embedding providers (`openai-compatible`), Fernet-encrypted API keys (masked hints only, never returned or logged), connection tests and embedding rebuild.
+- **Document-grounded RAG Q&A**: deterministic chunking, Qdrant indexing scoped by user/document/model+dimension, SSE streaming (`message_start`, `citation`, `token`, `message_end`, `error`), answer level (`beginner`/`undergraduate`/`graduate`/`expert`), page scope (full document / current page / custom pages), clickable citations that jump the PDF reader to the cited page and highlight its `bbox`, prompt-injection boundaries and no-evidence fallback.
+- **Chemistry loop**: heuristic chemical candidate detection (no heavy ML in the core image), RDKit validation (canonical/isomeric SMILES, InChI/InChIKey, formula, molecular weight, validation layers) and pure-SVG 2D rendering; structure pins + verification drawer with provenance labels (`Machine recognition (OCSR)` / `RDKit computed` / `User corrected`), manual SMILES correction with immutable `raw_smiles` + revision history, quick SMILES check, and “Ask AI” hand-off.
+- **Optional OCSR**: DECIMER 3.0.0 (ONNX CPU, MIT code/weights) and MolScribe (PyTorch, MIT code/weights) live in optional extras and are disabled by default; failures/low confidence degrade to `needs_review` and never break PDF parsing (ADR-0004).
+- **Study notes**: save Q&A answers (with citations/limitations) as Markdown notes; a lazy Study Notes modal lists, searches, deletes and opens them in the Markdown reader.
+- **Bilingual UI**: complete Chinese/English interface with a persistent non-clinical disclaimer; local single-user mode with `user_id` ownership on every resource.
+- **Quality gates**: Web tests/build, backend lint + PostgreSQL migration/upgrade/downgrade + pytest, Docker image Linux dependency check, and real Compose smoke — all in CI.
 
 ### Architecture
 
@@ -40,37 +45,12 @@ Web App (apps/web: Vite + React 18 + TS + Tailwind + Zustand, derived from yourw
        │  REST / SSE (via Nginx same-origin /api/ proxy)
        ▼
 API (backend: FastAPI)
-       ├── PostgreSQL  (metadata, documents, citations, structures, jobs)
-       ├── Redis       (Celery broker & task queue)
-       ├── MinIO       (PDF originals, page images, structure crops)
-       ├── Qdrant      (document embeddings)
-       └── Worker      (Celery: PDF parse, OCR, OCSR adapters, RDKit, indexing)
+       ├── PostgreSQL       (metadata, documents, citations, structures, jobs, notes)
+       ├── Redis            (Celery broker & task queue)
+       ├── S3-compatible    (Silo/MinIO or any S3 provider: PDFs, previews, crops)
+       ├── Qdrant           (document embeddings)
+       └── Worker           (Celery: PDF parse, candidate detection, RDKit, indexing)
 ```
-
-### Repository Structure
-
-```text
-Fox-MedKnowledge/
-├── apps/web/                 # Frontend workspace (derived from yourwayai/fox v0.2.5)
-├── backend/                  # FastAPI API, Celery worker, adapters, tests
-├── infra/nginx/              # Same-origin reverse proxy with SSE support
-├── docs/
-│   ├── architecture/         # Full engineering plan
-│   └── decisions/            # Architecture Decision Records (ADRs)
-├── examples/                 # Openly licensed sample fixtures only
-├── THIRD_PARTY_LICENSES/     # Preserved upstream MIT license for Fox
-├── docker-compose.yml
-├── .env.example
-├── Makefile
-├── LICENSE                   # Apache License 2.0
-└── NOTICE                    # Upstream attribution
-```
-
-### Documentation
-
-- Engineering plan: [docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md)
-- TODO list & milestones: [docs/TODO.md](docs/TODO.md)
-- Architecture decisions: [docs/decisions/ADR-0001-architecture.md](docs/decisions/ADR-0001-architecture.md)
 
 ### Quick Start
 
@@ -78,22 +58,41 @@ Fox-MedKnowledge/
 git clone https://github.com/yourwayai/Fox-MedKnowledge.git
 cd Fox-MedKnowledge
 cp .env.example .env
-# Edit .env and replace all placeholder passwords & Fernet encryption key
+# Edit .env: replace placeholder passwords and set a valid Fernet APP_ENCRYPTION_KEY
+# For production set APP_ENV=production (startup fails fast on placeholder secrets)
 
 docker compose up -d --build
 ```
 
-- Web: http://localhost:3000
-- API docs: http://localhost:8000/docs
-- Health: http://localhost:8000/health
+- Web: <http://localhost:3000>
+- API docs (live): <http://localhost:8000/docs> · static schema: [`docs/api/openapi.json`](docs/api/openapi.json)
+- Health: <http://localhost:8000/health>
+
+The default Compose stack is verified by CI (`compose-smoke`): health/system info, `.mjs` MIME, upload → worker parse → blocks/assets/structures, RDKit SVG headers, manual correction, reparse carry-over, HTTP Range 206 and delete cleanup.
+
+### Documentation
+
+- Production deployment guide (TLS, ports, resource limits, backups, storage options): [docs/development/production-deployment.md](docs/development/production-deployment.md)
+- API index & static OpenAPI schema: [docs/api/README.md](docs/api/README.md)
+- Third-party licenses & attribution: [docs/development/licenses.md](docs/development/licenses.md)
+- Architecture decisions: [ADR-0001](docs/decisions/ADR-0001-architecture.md) · [ADR-0002](docs/decisions/ADR-0002-bbox-coordinate-system.md) · [ADR-0003](docs/decisions/ADR-0003-pdf-parsing-license.md) · [ADR-0004](docs/decisions/ADR-0004-optional-ocsr-engines.md)
+- Engineering plan & TODO: [docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md) · [docs/TODO.md](docs/TODO.md)
+- Security & audits: [SECURITY.md](SECURITY.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+### Known Limitations (v0.1.0)
+
+- Single-user local mode only (`AUTH_MODE=local_single_user`); multi-user `accounts` mode requires the SSRF and account controls listed in `SECURITY.md`.
+- OCR is a disabled placeholder: scanned PDFs without a text layer are not OCR'd; the reader shows an explicit notice and still provides page previews/structure candidates.
+- Real OCSR engines are optional and disabled by default; the core image supports manual SMILES entry/correction + RDKit. DECIMER 3.0.0 CPU benchmark is recorded in ADR-0004; MolScribe weight benchmarking is pending.
+- Notes support list/search/view/delete and opening in the Markdown reader; a dedicated note editor is not included.
+- Complex reaction schemes, Markush/R-group, polymers, salts/mixtures and stereo-uncertain structures are outside the v0.1 accuracy promise; RDKit parsing success does not guarantee agreement with the source figure.
+- Real Compose screenshots use a deterministic mock provider sidecar; no external model service is called.
 
 ### License & Attribution
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [Apache License 2.0](LICENSE). Portions of `apps/web/` are derived from [yourwayai/fox](https://github.com/yourwayai/fox) (MIT License; see [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt)).
 
-Portions of `apps/web/` are derived from [yourwayai/fox](https://github.com/yourwayai/fox) (`Copyright (c) 2026 YourWay AI`, MIT License). See [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt).
-
-Third-party parsing, OCR, and OCSR engines/models (e.g., Docling, PaddleOCR, DECIMER, MolScribe, RDKit) are optional integrations whose licenses must be checked independently. The core PDF parsing stack (pdfplumber, pypdfium2, pdfminer.six, Pillow) and RDKit (BSD-3-Clause) use Apache-2.0-compatible licenses; see ADR-0003. Optional OCSR engines (DECIMER/MolScribe) are not bundled and remain disabled until their code and weight licenses are verified (see ADR-0004). The web PDF reader bundles `pdfjs-dist` (Apache-2.0) locally, including its worker script — no CDN is used.
+Core PDF/chemistry dependencies (pdfplumber, pypdfium2, pdfminer.six, Pillow, RDKit) are Apache-2.0 compatible (ADR-0003); `pdfjs-dist` is bundled locally with its worker (Apache-2.0, no CDN). Optional OCSR engines (DECIMER/MolScribe) are not bundled and remain disabled until enabled explicitly (ADR-0004). The default Compose object-storage container `pgsty/silo` is a separate AGPL-3.0 service and is replaceable by any S3-compatible storage or `STORAGE_BACKEND=local`; see [docs/development/licenses.md](docs/development/licenses.md).
 
 ---
 
@@ -101,32 +100,29 @@ Third-party parsing, OCR, and OCSR engines/models (e.g., Docling, PaddleOCR, DEC
 
 **面向药学、医学、化学及生命科学专业学生的开源、自托管 AI 学习工作台。**
 
-Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourwayai/fox)（MIT License）构建：保留 Fox 的安静分栏伴读体验、划词多维提问与隐私安全底座，并在此基础上逐步扩展面向医学与药学文献的 **PDF 解析、带页码引用的 RAG 问答、化学结构图识别（OCSR + RDKit 校验）** 与 Docker Compose 自托管后端。
+Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourwayai/fox)（MIT License）构建：保留 Fox 的安静分栏伴读体验、划词多维提问与隐私安全底座，并扩展面向医学与药学文献的 **PDF 解析、带页码引用的 RAG 问答、化学结构候选检测与 RDKit 校验** 以及 Docker Compose 自托管后端。
 
 > **非临床决策声明**：本项目仅用于学习与研究辅助，**不是**临床决策支持系统，不提供诊断、处方或治疗建议。涉及临床或专业结论时，请务必核对原始文献与权威指南。
 
-### 当前进度（Sprint 0–3）
+### 界面截图（来自真实 Docker Compose 全栈）
 
-- [x] 完成 Monorepo 骨架，将 `yourwayai/fox` v0.2.5 迁入 `apps/web/`
-- [x] 初始化 `backend/`（FastAPI + Celery + 配置加密与日志脱敏 + 适配器协议接口）
-- [x] 配置 Docker Compose 自托管编排与 Nginx 同源 `/api/` 反代（支持 SSE 流式输出）
-- [x] 配置 CI 工作流、Apache License 2.0、上游 MIT 归属声明（`NOTICE`）与工程文档
-- [x] Sprint 1（后端）：PDF 上传、文档/任务 API 与 pdfplumber + pypdfium2 解析流水线
-- [x] Sprint 1（前端）：PDF 文献库（上传/进度/重解析/删除确认）与懒加载 PDF.js 阅读器（解析块侧栏、缩放翻页、bbox 叠加层），顶栏品牌与非临床决策提示条
-- [x] Sprint 2（后端）：加密存储 Provider 配置与连接测试、分块向量化、Qdrant 索引（按模型+维度隔离）、带引用流式问答（SSE）与防 Prompt Injection 边界
-- [x] Sprint 2（前端）：统一后端 Provider 设置（懒加载 SettingsModal）、Markdown 模式经后端薄流式问答、PDF 文献问答（SSE）、引用点击反向定位 `bbox`、药学/医学领域划词预设与最小 Markdown 笔记保存
-- [x] Sprint 3（核心化学闭环）：启发式结构候选检测、RDKit 校验与 2D SVG 渲染、Structures API（人工修正保留原始 SMILES 与修订记录）、PdfReader 结构 Pins 与核验抽屉、可选 OCSR 适配器骨架（默认禁用，见 ADR-0004）
-- [x] Sprint 3（第二段）：合成化学评估集与分层 RDKit 评估脚本（InChIKey 连通性/立体化学分层匹配 + 候选检测 precision/recall）、DECIMER / MolScribe 代码与权重许可证核验、DECIMER 3.0.0 CPU 实测（ADR-0004）
-- [x] CI `compose-smoke`：真实 Docker Compose 全栈冒烟（Nginx + API + Worker + PostgreSQL + Redis + Qdrant + MinIO）
-- [x] Sprint 4 前半：最小 UI 收口（学习笔记列表/查看/搜索/删除并复用 `MarkdownReader`、PDF 问答 `answer_level` 与 `page_scope` 选择、Chat/OCSR 能力提示）；安全与回归专项（加密/畸形/超大 PDF、越权、Prompt Injection、密钥零泄漏、级联删除、固定基线）；依赖审计（npm 0 漏洞，Python 修复 cryptography/pytest，pillow 已知无修复 CVE 记录）；Actions 升至 Node 24 版本
-- [ ] Sprint 4：端到端测试、安全审计、评估集与 `v0.1.0` 发布
+| 文献库 | PDF 阅读 + 带引用 bbox 高亮的 AI 问答 | 化学结构核验抽屉 |
+| --- | --- | --- |
+| ![文献库](docs/assets/screenshots/01-document-library.png) | ![PDF 阅读与引用高亮](docs/assets/screenshots/02-pdf-reader-citation.png) | ![结构核验抽屉](docs/assets/screenshots/03-structure-review.png) |
 
-### 详细文档
+截图由手动触发的 `Screenshots (real Compose stack)` 工作流采集：启动完整 8 服务栈与确定性 mock OpenAI 兼容服务，通过真实界面上传合成 PDF、提问并打开结构核验抽屉。
 
-- 工程实施方案：[docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md)
-- 任务清单与里程碑：[docs/TODO.md](docs/TODO.md)
-- 架构决策记录：[docs/decisions/ADR-0001-architecture.md](docs/decisions/ADR-0001-architecture.md)
-- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md) · 安全说明：[SECURITY.md](SECURITY.md)
+### 核心功能（v0.1.0）
+
+- **完整自托管栈**：`docker compose up -d --build` 启动 Nginx + Web、FastAPI API、Celery Worker、PostgreSQL 16、Redis 7、Qdrant 与 S3 兼容对象存储（`pgsty/silo`，兼容 MinIO），并由 CI `compose-smoke` 真实全链路验证。
+- **PDF 文献工作台**：流式上传与大小/MIME/文件头校验、异步解析进度与取消、懒加载 PDF.js 阅读器（本地打包 Worker、文本层选择、翻页/缩放）、解析块侧栏与可开关 `bbox` 叠加层（ADR-0002）。
+- **统一 Provider 配置**：后端统一管理 Chat / Embedding 配置（`openai-compatible`），API Key 使用 Fernet 加密入库，仅返回掩码提示且不写日志；支持连接测试与向量索引重建。
+- **带引用文献问答（RAG）**：确定性分块、按用户/文档/模型+维度隔离的 Qdrant 索引、SSE 流式输出（`message_start`、`citation`、`token`、`message_end`、`error`）、回答深度（入门/本科/研究生/专家）、检索范围（全文/当前页/指定页码）、点击引用卡片跳转 PDF 页面并高亮 `bbox`、Prompt Injection 边界与无依据兜底。
+- **核心化学闭环**：启发式化学结构候选检测（核心镜像不引入重 ML 模型）、RDKit 校验（规范化/立体化学 SMILES、InChI/InChIKey、分子式、分子量、校验分层）与纯矢量 SVG 渲染；结构 Pins + 核验抽屉明确区分 `机器识别 (OCSR)` / `RDKit 计算` / `用户已修正`，人工修正保留不可变 `raw_smiles` 与修订历史，支持快速 SMILES 校验与「询问 AI 解释该结构」。
+- **可选 OCSR 引擎**：DECIMER 3.0.0（ONNX CPU，代码/默认权重 MIT）与 MolScribe（PyTorch，代码/权重 MIT）位于可选 extra 且默认禁用；引擎缺失、失败或低置信度只标记 `needs_review`，不影响 PDF 解析（ADR-0004）。
+- **学习笔记**：将问答（含引用与局限说明）保存为 Markdown 笔记；懒加载「学习笔记」弹窗支持列表、搜索、删除，并在 Markdown 伴读中复用 `MarkdownReader` 查看。
+- **双语与安全**：完整中英文界面与常驻非临床提示条；默认单用户模式，所有资源均按 `user_id` 校验归属。
+- **质量门禁**：Web 测试/构建、后端 lint + PostgreSQL 迁移升降级 + pytest、Docker 镜像 Linux 依赖检查、真实 Compose 冒烟全部纳入 CI。
 
 ### 快速启动
 
@@ -134,18 +130,38 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 git clone https://github.com/yourwayai/Fox-MedKnowledge.git
 cd Fox-MedKnowledge
 cp .env.example .env
-# 编辑 .env，替换所有示例密码、APP_SECRET_KEY 与有效的 Fernet APP_ENCRYPTION_KEY
+# 编辑 .env：替换示例密码，并设置有效的 Fernet APP_ENCRYPTION_KEY
+# 生产环境请设置 APP_ENV=production（占位密钥将直接拒绝启动）
 
 docker compose up -d --build
 ```
 
-访问：
-- Web 工作台：http://localhost:3000
-- API 文档：http://localhost:8000/docs
-- 健康检查：http://localhost:8000/health
+- Web 工作台：<http://localhost:3000>
+- API 文档（运行中）：<http://localhost:8000/docs> · 静态 schema：[`docs/api/openapi.json`](docs/api/openapi.json)
+- 健康检查：<http://localhost:8000/health>
+
+默认 Compose 栈已由 CI `compose-smoke` 验证：健康检查/系统能力、`.mjs` MIME、上传 → Worker 解析 → blocks/assets/structures、RDKit SVG 响应头、人工修正、重解析保留修订、HTTP Range 206 与删除清理。
+
+### 详细文档
+
+- 生产化部署指南（TLS、端口隔离、资源限制、备份恢复、对象存储替代）：[docs/development/production-deployment.md](docs/development/production-deployment.md)
+- API 索引与静态 OpenAPI：[docs/api/README.md](docs/api/README.md)
+- 第三方许可证与归属汇总：[docs/development/licenses.md](docs/development/licenses.md)
+- 架构决策记录：[ADR-0001](docs/decisions/ADR-0001-architecture.md) · [ADR-0002](docs/decisions/ADR-0002-bbox-coordinate-system.md) · [ADR-0003](docs/decisions/ADR-0003-pdf-parsing-license.md) · [ADR-0004](docs/decisions/ADR-0004-optional-ocsr-engines.md)
+- 工程实施方案与任务清单：[docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md) · [docs/TODO.md](docs/TODO.md)
+- 安全说明与审计记录：[SECURITY.md](SECURITY.md) · 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
+
+### 已知边界（v0.1.0）
+
+- 仅支持单用户本地模式（`AUTH_MODE=local_single_user`）；多用户 `accounts` 模式需先补齐 `SECURITY.md` 中列出的 SSRF 与账号控制。
+- OCR 为禁用占位能力：无文本层的扫描版 PDF 不会被 OCR，阅读器会给出明确提示，仍可查看页面预览与结构候选。
+- 真实 OCSR 引擎为可选且默认禁用；核心镜像支持手动输入/修正 SMILES + RDKit。DECIMER 3.0.0 CPU 实测已记录在 ADR-0004，MolScribe 权重实测待后续补充。
+- 笔记支持列表、搜索、查看、删除与在伴读中打开；暂未提供独立笔记编辑器。
+- 复杂反应路线、Markush/R-group、聚合物、盐/混合物与立体化学不确定结构不在 v0.1 准确性承诺内；RDKit 解析成功不代表与原图完全一致。
+- 真实 Compose 截图使用确定性 mock 模型 sidecar，不调用外部模型服务。
 
 ### 开源协议与致谢
 
-本项目采用 [Apache License 2.0](LICENSE)。
+本项目采用 [Apache License 2.0](LICENSE)。`apps/web/` 中源自 [yourwayai/fox](https://github.com/yourwayai/fox) 的代码遵循原 MIT License，详见 [NOTICE](NOTICE) 与 [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt)。
 
-`apps/web/` 中源自 [yourwayai/fox](https://github.com/yourwayai/fox) 的代码遵循原 MIT License，详见 [NOTICE](NOTICE) 与 [THIRD_PARTY_LICENSES/fox-MIT.txt](THIRD_PARTY_LICENSES/fox-MIT.txt)。第三方模型权重与科学计算组件（如 Docling、PaddleOCR、DECIMER、MolScribe、RDKit）为可选集成，其许可证须独立核验；核心 PDF 解析栈（pdfplumber、pypdfium2、pdfminer.six、Pillow）与 RDKit（BSD-3-Clause）均为 Apache-2.0 兼容许可，详见 [ADR-0003](docs/decisions/ADR-0003-pdf-parsing-license.md)；可选 OCSR 引擎（DECIMER / MolScribe）不随核心镜像分发，须完成代码与权重许可证核验后方可启用，详见 [ADR-0004](docs/decisions/ADR-0004-optional-ocsr-engines.md)。前端 PDF 阅读器本地打包 `pdfjs-dist`（Apache-2.0，含 Worker 脚本），不依赖任何外部 CDN。
+核心 PDF/化学依赖（pdfplumber、pypdfium2、pdfminer.six、Pillow、RDKit）均为 Apache-2.0 兼容许可（ADR-0003）；`pdfjs-dist` 本地打包（Apache-2.0，不依赖 CDN）。可选 OCSR 引擎（DECIMER / MolScribe）不随核心镜像分发且默认禁用（ADR-0004）。默认 Compose 中的对象存储容器 `pgsty/silo` 为独立 AGPL-3.0 服务，可替换为任意 S3 兼容存储或 `STORAGE_BACKEND=local`；详见 [docs/development/licenses.md](docs/development/licenses.md)。

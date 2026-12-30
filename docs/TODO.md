@@ -15,7 +15,7 @@
 - [x] **S0-5** 配置社区与合规文件：`LICENSE`（Apache 2.0）、`NOTICE`、`THIRD_PARTY_LICENSES/fox-MIT.txt`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`README.md`（中英双语）
 - [x] **S0-6** 编写架构决策记录 [ADR-0001](decisions/ADR-0001-architecture.md)（保留 Vite+React 前端 + 模块化单体后端 + 冻结 Tauri）
 - [x] **S0-7** 搭建 GitHub Actions CI（前端 `npm ci`/`test`/`build`，后端 `ruff`/`pytest`）并修复 `.gitignore` 导致 CI 通过（`7c202b3`）
-- [ ] **S0-8** 补充 `docs/decisions/` 其余 ADR：存储与对象键设计、模型接入与加密策略、OCSR 可插拔适配器策略（已补 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md) 坐标约定；其余待相应适配器实现时同步落盘）
+- [x] **S0-8** 补充 `docs/decisions/` ADR：已落盘 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md)（bbox 坐标约定）、[ADR-0003](decisions/ADR-0003-pdf-parsing-license.md)（解析栈许可证）、[ADR-0004](decisions/ADR-0004-optional-ocsr-engines.md)（可选 OCSR 隔离与许可证核验）；存储键规范见 `backend/app/services/documents/keys.py`，模型接入/密钥加密与 SSRF 策略见 `SECURITY.md` 与 `backend/app/services/providers/`
 - [x] **S0-9** 在 `infra/` 补充 MinIO bucket 自动初始化脚本（init job），确保 API 接受上传前 bucket 已存在（`backend/app/adapters/storage/init_bucket.py` + Compose `minio-init` 服务，API 等待其成功完成）
 - [x] **S0-10** 升级根 CI 的 GitHub Actions 版本消除 Node 20 弃用提示：`actions/checkout@v7`、`actions/setup-node@v7`、`actions/setup-python@v7`、`docker/setup-buildx-action@v4`、`docker/build-push-action@v7`；`apps/web/.github/workflows/` 下的遗留 Tauri 工作流保持 SHA 固定并与 `src-tauri/` 一并冻结
 - [x] **S0-11** 生产环境启动自检：`APP_ENV=production` 时拒绝占位/过短 `APP_SECRET_KEY`、空或无效 Fernet `APP_ENCRYPTION_KEY`、以及 S3 占位凭据，API 与 Worker 均 fail fast
@@ -142,13 +142,29 @@
 - [x] **S4-1** 完善 E2E 测试：Playwright 覆盖上传 → 解析 → 阅读 → 提问 → 点击引用定位 → 化学结构 Pins/核验抽屉/人工修正/快速 SMILES 校验/询问 AI；新增 CI `compose-smoke` job 在 GitHub Actions 真实启动 `web/nginx + api + worker + postgres + redis + qdrant + minio + minio-init` 全栈，校验 `/health`、`system/info`、`.mjs` MIME、上传合成 PDF → worker 解析就绪 → blocks/assets/structures → RDKit SVG 响应头 → 人工修正 → 重解析保留修正 → Range 206 → 删除清理；该 job 在首次真实联调中发现并修复：上游 MinIO 镜像下架（改用维护中的 S3 兼容分支 `pgsty/silo`）、API 容器未自动执行迁移与镜像缺少 `alembic` 文件、空 `DEFAULT_EMBEDDING_DIMENSION=` 导致配置解析失败、生产镜像缺少 `packaging` 与 `redis-py>=6.1`
 - [x] **S4-2** 安全测试与审计：越权访问（文档/任务/结构/笔记/Provider 均按 `user_id` 隔离并返回 404）、畸形/加密/超大/超页数 PDF（`pdf_encrypted` 映射、413 流式截断、页数上限）、Prompt Injection 回归（RAG `<document_excerpt>` 与 `/chat/markdown/stream` 服务端 `SECURITY_BOUNDARY`、输入长度/条数/`system` 位置限制）、日志与响应零密钥泄漏（`caplog` + 响应体断言）、结构 SVG `nosniff` + CSP、`SECURITY.md` 记录未来 `accounts` 模式 SSRF 策略；依赖审计：`npm audit --omit=dev` 0 漏洞，`pip-audit` 修复 `cryptography`（升至 `>=50`）与 `pytest`（升至 `>=9.0.3`），`pillow CVE-2026-137940` 暂无修复版本且本应用未使用 `ImageMath`（已记录在 `SECURITY.md`）
 - [x] **S4-3** 压测与回归：真实 Compose 冒烟覆盖 PG + MinIO(Silo) + Qdrant 全栈上传/解析/修正/重解析/删除；PG 集成测试覆盖 JSONB/TEXT[]/级联删除；Qdrant 删除清理与按模型/维度隔离测试；任务取消、失败回退、重复投递幂等测试；新增 `tests/test_regression_baseline.py` 固定合成 PDF 解析/候选检测/阿司匹林 RDKit 描述符与合成评估基线（未做长时间高并发压测，留待有负载环境时补充）
-- [ ] **S4-4** 补齐文档与部署指南：
-  - Docker Compose 生产化加固建议（TLS/Caddy、资源限制、端口不暴露公网、备份策略、日志轮转）
-  - 可选 OCR / OCSR 引擎独立安装、硬件要求（CPU 默认 / GPU 可选）与第三方许可证清单
-  - 英文与中文使用文档、API 文档（`docs/api/`）、Demo 截图 / GIF
-- [ ] **S4-5** 发布检查与打标 `v0.1.0`：
-  - 核对第 11 节全部 12 周验收标准
-  - 确认 CI 全绿、依赖无高危漏洞、`LICENSE` 与 `NOTICE` 完整
+- [x] **S4-4** 补齐文档与部署指南：
+  - `docs/development/production-deployment.md`：TLS/Caddy 与端口隔离、资源限制、日志轮转、PG/对象存储/Qdrant 备份恢复、强密钥与 `APP_ENV=production` fail-fast 说明、`pgsty/silo`（AGPL-3.0 独立服务、固定 tag/推荐 digest、可用任意 S3 兼容存储或 `STORAGE_BACKEND=local` 替代）与升级流程
+  - `docs/api/README.md` + 静态 `docs/api/openapi.json`（30 条路径，`backend/scripts/export_openapi.py` 可重新生成），标注 SSE 事件与可选依赖
+  - `docs/development/licenses.md` + `THIRD_PARTY_LICENSES/README.md`：核心前后端依赖、Fox MIT 归属、容器镜像（含 Silo AGPL 说明）、可选 OCR/OCSR 许可证边界
+  - 中英文 `README.md` 重写：CI/版本/许可证 badge、真实 Compose 截图（`docs/assets/screenshots/01~03`，由手动 `Screenshots (real Compose stack)` 工作流采集）、功能清单、快速启动与已知边界
+- [x] **S4-5** 发布检查与打标 `v0.1.0`：
+  - 版本口径统一为 `0.1.0`：`apps/web/package.json`、`package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 与 `backend/pyproject.toml`/`__version__` 一致
+  - 对照规划第 11 节验收标准逐条核对（见下方“v0.1.0 验收核对”）
+  - 确认四个 CI job 全绿、`npm audit --omit=dev` 0 漏洞、`pip-audit` 无未说明高危项、`LICENSE`/`NOTICE`/`THIRD_PARTY_LICENSES/` 完整，并创建 annotated tag `v0.1.0` 与 GitHub Release（Release Notes 见 `docs/releases/v0.1.0.md`）
+
+### v0.1.0 验收核对（对照规划第 11 节）
+
+- [x] 用户可通过 Docker Compose 在本机启动 Web、API、数据库、队列和 Worker（CI `compose-smoke` 真实 8 服务栈验证）
+- [x] 用户可以配置自己的模型 API（后端 Provider CRUD + Fernet 加密 + 连接测试 + 设置界面，`openai-compatible`）
+- [x] 可以上传并阅读 PDF（流式校验上传、异步解析、懒加载 PDF.js 阅读器、文本层/翻页/缩放/bbox 叠加）
+- [x] 对原生 PDF 和扫描 PDF 有明确解析路径与失败提示（原生解析 + 加密/损坏安全失败 + 扫描件无文本时 OCR 未启用明确提示）
+- [x] AI 回答能够给出可点击的页码引用（引用卡片跳页 + bbox 高亮；Playwright 几何校验 + 真实 Compose 截图）
+- [x] 能对测试集中的化学结构图执行 OCSR 并展示失败/不确定状态（DECIMER 3.0.0 可选适配器在 6 个合成结构 6/6 精确匹配；默认禁用时标记 `needs_review` 并提供人工输入/修正路径）
+- [x] RDKit 能对可解析结构执行基础校验和属性计算（规范化/立体化学 SMILES、InChI/InChIKey、分子式、分子量、校验状态分层）
+- [x] 用户能够人工修正结构结果（`corrected_smiles` 与 `raw_smiles` 分离、修订历史、重解析按 page/bbox 保留、抽屉 UI 与 compose 冒烟验证）
+- [x] 中文和英文 UI 均可完成核心流程（英文词典全量覆盖单测 + E2E 语言切换）
+- [x] 文档删除后原件、派生数据和向量可被清理（对象存储删除、Qdrant 清理、PG 级联测试、删除 API 与 compose 冒烟 404 验证）
+- [x] CI、基本安全测试和安装文档通过（Web/Backend/Docker/Compose smoke 四 job；SECURITY.md 审计与 SSRF 策略；生产部署/API/许可证/README 文档）
 
 ---
 

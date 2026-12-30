@@ -2682,6 +2682,7 @@ ${'后续内容 '.repeat(100)}
       assert.ok(store.includes('currentPage') && store.includes('setCurrentPage'));
       const reader = read('src/components/pdf/PdfReader.tsx');
       assert.ok(reader.includes('setCurrentPage(pageNumber)'));
+      assert.ok(reader.includes('未提取到文本块'), 'scanned PDFs need an explicit OCR-disabled notice');
     });
 
     // --- I18n: full English coverage + runtime language switch ---

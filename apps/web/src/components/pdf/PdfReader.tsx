@@ -425,9 +425,12 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
                 </p>
               )}
               {!blocksQuery.isLoading && blocks.length === 0 && (
-                <p className="px-1 py-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-                  {t('暂无解析块')}
-                </p>
+                <div className="px-1 py-2 text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
+                  <p>{t('暂无解析块')}</p>
+                  <p className="mt-1 text-amber-600 dark:text-amber-400">
+                    {t('未提取到文本块：若该 PDF 为扫描件，当前 OCR 引擎未启用（仅支持页面预览与结构候选）。')}
+                  </p>
+                </div>
               )}
               {blocks.length > 0 && (
                 <>

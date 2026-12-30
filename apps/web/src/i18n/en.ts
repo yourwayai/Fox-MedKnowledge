@@ -776,4 +776,7 @@ export const en: Record<string, string> = {
   本科: 'Undergraduate',
   研究生: 'Graduate',
   专家: 'Expert',
+
+  // ── Fox-MedKnowledge: scanned PDF notice ──
+  '未提取到文本块：若该 PDF 为扫描件，当前 OCR 引擎未启用（仅支持页面预览与结构候选）。': 'No text blocks were extracted. If this PDF is a scanned document, OCR is disabled in this deployment (page previews and structure candidates are still available).',
 };

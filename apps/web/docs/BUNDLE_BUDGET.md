@@ -34,7 +34,7 @@
 > 增量记录（v0.2.5 · 双语界面 i18n）：完整英文词典（`src/i18n/en.ts`，415 条）+ 轻量 `t()` 运行时使入口变为 **126.1 KB gz**（raw 437.6 KB）、首屏 JS **292.3 KB gz**、全部 JS **1703.2 KB gz**，全部仍在预算内（入口 130 / 首屏 320 / 总量 1800）。
 > 同时修正了预算校验器的一个既有问题：此前入口 `index-*.js` 会同时被 `entryJsGz`（130）和 `eagerChunkGz`（110）检查，导致 v0.2.4 基线（入口 **112.9 KB gz**，尚未包含 i18n）就已失败。现入口仅由 `entryJsGz` 约束，`eagerChunkGz` 只约束入口之外的 eager chunk（如 `vendor-*`）；已补充对应单测断言。
 >
-> 增量记录（Sprint 4 最小 UI 收口 · 笔记 / 问答范围与深度 / 能力提示）：`NotesModal` 懒加载（7.16 KB raw / **2.51 KB gz**），`PdfChatPanel` 增加 `answer_level`、`page_scope` 与能力提示后为 **5.86 KB gz**（lazy）；入口 **123.5 KB gz**（预算 130），首屏 JS **289.7 KB gz**（预算 320），`PdfReader` **112.8 KB gz**（lazy），全部 JS **1853.5 KB gz**（76 个文件，预算 2000）。`lazyPrefixes` 增加 `NotesModal-`。
+> 增量记录（Sprint 4 最小 UI 收口 · 笔记 / 问答范围与深度 / 能力提示）：`NotesModal` 懒加载（7.16 KB raw / **2.51 KB gz**），`PdfChatPanel` 增加 `answer_level`、`page_scope` 与能力提示后为 **5.86 KB gz**（lazy）；入口 **123.5 KB gz**（预算 130），首屏 JS **289.8 KB gz**（预算 320），`PdfReader` **112.8 KB gz**（lazy），全部 JS **1853.7 KB gz**（76 个文件，预算 2000）。`lazyPrefixes` 增加 `NotesModal-`。
 >
 > 增量记录（S3-7 ~ S3-9 · 化学结构 Pins 与核验抽屉）：结构抽屉 `StructureDrawer` 与 API/状态扩展全部位于懒加载的 `PdfReader` / `PdfWorkspace` 链路中，入口未引入新依赖。重解析确认提示仅复用既有 `DocumentLibrary` 逻辑。入口 **122.3 KB gz**（预算 130），首屏 JS **288.5 KB gz**（预算 320），`PdfReader-*.js` **112.5 KB gz**（lazy，预算 500），全部 JS **1847.9 KB gz**（75 个文件，预算 2000）。
 >
