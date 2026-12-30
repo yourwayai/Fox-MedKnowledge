@@ -78,3 +78,25 @@ def test_tiny_or_invalid_images_are_rejected():
     assert classify_chemical_candidate(_png(small), None).reasons == ["too_small"]
     assert classify_chemical_candidate(b"not an image").reasons == ["invalid_image"]
     assert "too_small" in classify_chemical_candidate(_chemical_drawing(), [0, 0, 4, 4]).reasons
+
+
+def test_chart_axes_and_table_grid_lines_are_rejected():
+    chart = Image.new("RGB", (360, 260), "white")
+    draw = ImageDraw.Draw(chart)
+    draw.line([(50, 30), (50, 210), (320, 210)], fill="black", width=2)
+    for index, height in enumerate((70, 120, 45)):
+        x0 = 75 + index * 45
+        draw.rectangle([x0, 210 - height, x0 + 28, 210], outline="black", width=2)
+    decision = classify_chemical_candidate(_png(chart), None)
+    assert decision.is_candidate is False
+    assert "dominant_axis_or_table_lines" in decision.reasons
+
+    table = Image.new("RGB", (360, 220), "white")
+    draw = ImageDraw.Draw(table)
+    for row in range(5):
+        draw.line([(30, 30 + row * 36), (330, 30 + row * 36)], fill="black", width=1)
+    for column in range(6):
+        draw.line([(30 + column * 60, 30), (30 + column * 60, 174)], fill="black", width=1)
+    grid = classify_chemical_candidate(_png(table), None)
+    assert grid.is_candidate is False
+    assert "dominant_axis_or_table_lines" in grid.reasons

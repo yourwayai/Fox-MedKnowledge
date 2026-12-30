@@ -139,6 +139,9 @@ def test_list_detail_and_image_for_document_structures(api_ctx):
     assert image.status_code == 200
     assert image.headers["content-type"].startswith("image/svg+xml")
     assert image.headers["x-content-type-options"] == "nosniff"
+    assert image.headers["content-security-policy"] == (
+        "default-src 'none'; style-src 'unsafe-inline'"
+    )
     assert image.text.startswith("<svg")
     assert "<script" not in image.text.lower()
 

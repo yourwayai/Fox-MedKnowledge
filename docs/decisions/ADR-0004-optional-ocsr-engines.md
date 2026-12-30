@@ -1,6 +1,6 @@
 # ADR-0004: Optional OCSR Engines (DECIMER / MolScribe) Isolation Policy
 
-- **Status:** Proposed — isolation policy accepted; engines disabled by default and license verification still pending before any enablement
+- **Status:** Accepted — isolation policy in effect; code and weight licenses verified 2026-12-30; engines remain disabled by default (opt-in extras only)
 - **Date:** 2026-12-30
 
 ## Context
@@ -8,9 +8,10 @@
 Sprint 3 adds chemical structure recognition. RDKit (BSD-3-Clause) is a light,
 Apache-2.0-compatible core dependency and handles SMILES validation, descriptor
 calculation and 2D SVG rendering. Real Optical Chemical Structure Recognition
-(OCSR) engines are different: DECIMER is tied to TensorFlow and MolScribe to
-PyTorch, both ship large pretrained weights, and their code and weight licenses
-must be verified separately before redistribution. Bundling either engine (or
+(OCSR) engines are different: DECIMER (ONNX Runtime by default in 3.0.0, with
+optional TensorFlow/PyTorch backends) and MolScribe (PyTorch) ship large
+pretrained weights, and their code and weight licenses must be verified
+separately before redistribution. Bundling either engine (or
 its weights) into the core backend image would bloat the image, complicate
 Linux native dependencies, and put the Apache-2.0 license position at risk.
 
@@ -20,9 +21,9 @@ Linux native dependencies, and put the Apache-2.0 license position at risk.
    default provider is `DisabledOCSRProvider` (`OCSR_ENGINE=disabled`), which
    reports capability unavailable and lets users enter/correct SMILES manually.
 2. **OCSR adapters are import-safe and optional.** `app/adapters/ocsr/optional.py`
-   imports TensorFlow/PyTorch-backed packages only inside `recognize()`; packages
-   live in optional extras (`ocsr-decimer`, `ocsr-molscribe`) and are never
-   installed by the core `pip install .` used by `backend/Dockerfile`.
+   imports the ML runtime only inside `recognize()`; packages live in optional
+   extras (`ocsr-decimer==3.0.0`, `ocsr-molscribe` pinned to a git commit) and
+   are never installed by the core `pip install .` used by `backend/Dockerfile`.
 3. **Failure isolation.** PDF parsing always classifies candidates and creates
    structure rows. If an engine is missing, misconfigured or raises, the pipeline
    records a warning and `needs_review` instead of failing the parse job; low
@@ -30,25 +31,66 @@ Linux native dependencies, and put the Apache-2.0 license position at risk.
 4. **Configuration:** `OCSR_ENGINE=disabled|decimer|molscribe`,
    `OCSR_MODEL_PATH` (local weights path, required by MolScribe) and
    `OCSR_DEVICE=cpu|gpu`. Weights are never downloaded automatically at runtime.
-5. **License verification checklist (must be completed before enabling or
-   distributing an engine):**
-   - DECIMER: verify the code repository license and the pretrained weight
-     license/terms, plus TensorFlow and transitive dependencies; record findings
-     here and in `THIRD_PARTY_LICENSES/`.
-   - MolScribe: verify the code repository license and pretrained weight
-     license/terms, plus PyTorch and transitive dependencies; record findings
-     here and in `THIRD_PARTY_LICENSES/`.
-   - Confirm no weights are committed to the repository or baked into images.
-   - Only then change an engine from experimental/disabled to a supported option.
-6. **Hardware guidance:** CPU inference is possible for single crops but slow
-   and memory-hungry for batch processing; a GPU is recommended when processing
-   many figures. Document image/model size and memory needs in deployment docs
-   once measured.
-7. **Evaluation (S3-6, second segment):** build a small evaluation set from
-   clearly licensed/open or synthetic samples and score OCSR with RDKit
-   normalized molecular graph matching (InChIKey / canonical graph comparison)
-   with stereochemistry reported separately — never plain SMILES string equality.
-   The current wrappers have not yet been validated against real weights.
+5. **License verification (completed 2026-12-30):**
+
+   | Component | Code license | Weight license | Sources (checked 2026-12-30) |
+   | --- | --- | --- | --- |
+   | DECIMER (package `decimer==3.0.0`) | MIT (© 2021 Kohulan Rajan) | DECIMER 3 default/`v3`: **MIT**; `v2`: CC BY 4.0; `v3-nc`: CC BY-NC-SA 4.0 (non-commercial — do not enable in default/commercial deployments) | GitHub `Kohulan/DECIMER-Image_Transformer` (API `license: mit`, LICENSE file, default branch `master`, commit `028b1e4159d0b5dcf5b3696656ede76a128e2fd9` on 2026-12-30); PyPI `decimer` 3.0.0 metadata (`License: MIT`, Python >= 3.11, 2026-12-29); README license table and model download notes |
+   | MolScribe | MIT (© 2022 Yujie Qian); PyPI `MolScribe==1.1.1` (2023-04-06) also MIT | MIT (HuggingFace model card `license: mit`) | GitHub `thomas0809/MolScribe` (API `license: mit`, LICENSE file, default branch `main`, commit `7296a30413eb55436702011efdff78131f66d162` on 2026-12-30); HuggingFace `yujieq/MolScribe` (`cardData.license: mit`, model sha `a0189776b7415b82795c7ee81eed311bf5c8724b`, checkpoints `swin_base_char_aux_1m*.pth`) |
+
+   - DECIMER 3 model weights (~790 MB zip, ONNX runtime on CPU by default) are
+     downloaded from Zenodo on first use and SHA-256 checked; `import DECIMER`
+     downloads nothing. `decimer[tf]` is only needed for DECIMER 2 TensorFlow
+     models; `decimer[torch]` enables the PyTorch backend.
+   - MolScribe weights are not downloaded automatically: operators must fetch a
+     checkpoint from HuggingFace and point `OCSR_MODEL_PATH` at it.
+   - No model weights are committed to this repository or baked into images.
+   - Transitive dependencies (ONNX Runtime / PyTorch / Pillow / RDKit etc.) must
+     be reviewed again when bumping engine versions or building release images.
+   - **Supply chain:** the MolScribe extra is pinned to the commit SHA above
+     (no floating branch). `tool.hatch.metadata.allow-direct-references = true`
+     is required for that VCS extra; if the backend is ever published to PyPI,
+     remove the VCS extra from package metadata and document the install command
+     in deployment docs instead (PyPI rejects direct VCS references in
+     published metadata).
+   - Only after these checks may an engine be promoted from opt-in/experimental
+     to a supported default.
+6. **Hardware guidance & measured CPU baseline:** see the benchmark section
+   below. CPU inference works for single crops but a GPU is recommended for
+   batch processing.
+7. **Evaluation (S3-6):** the synthetic baseline and layered RDKit graph
+   matching harness live in `examples/evaluation/` and
+   `backend/app/services/chemistry/evaluation.py` (first-14-char InChIKey for
+   connectivity, full 27-char InChIKey for stereo-exact matching, plus
+   candidate-detection precision/recall). Plain SMILES string equality is never
+   used.
+
+## CPU Benchmark (measured 2026-12-30)
+
+Environment: macOS arm64 (Apple Silicon), Python 3.12, `decimer==3.0.0`
+(default ONNX Runtime CPU backend), input = RDKit-rendered aspirin 400×300 PNG
+(`/tmp/aspirin_rdkit.png`, same rendering used for the synthetic evaluation set).
+
+| Engine | Environment | Input | Result | Latency | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| DECIMER 3.0.0 (default ONNX CPU) | macOS arm64, Python 3.12, CPU | RDKit aspirin 400×300 PNG, **first call** | `CC(=O)OC1=C(C=CC=C1)C(=O)O` | 447.5 s (includes one-time 749 MB `decimer_v3_onnx.zip` download from Zenodo at ~1.8 MB/s + model load + inference) | ~1.32 GB |
+| DECIMER 3.0.0 via `DecimerOCSRProvider` | same, weights cached (fresh process) | RDKit aspirin 400×300 PNG | `CC(=O)OC1=C(C=CC=C1)C(=O)O` (engine_version `3.0.0`, no warnings) | 1.60 s | 1.37 GB |
+| DECIMER 3.0.0 evaluation harness | same, 6 synthetic RDKit depictions | aspirin, alanine, caffeine, ibuprofen, paracetamol, glucose | RDKit parse 6/6; connectivity (InChIKey-14) 6/6; exact InChIKey-27 6/6 (both chiral samples exact) | 0.68–1.48 s per image | ~1.37 GB |
+| MolScribe (main `7296a30`) | not measured in this environment | — | — | pending (checkpoint `swin_base_char_aux_1m.pth` ≈ 1.13 GB from HuggingFace + PyTorch install; expected heavier CPU inference than DECIMER) | pending |
+
+Notes:
+- DECIMER 3 weights are cached under `$PYSTOW_HOME/DECIMER-V3/`
+  (`~/.data/DECIMER-V3/`); set `DECIMER_MODEL_DIR` to a pre-populated directory
+  for offline deployments (the package then performs no network access).
+  `import DECIMER` downloads nothing; only the first `predict_SMILES` call
+  downloads/verifies the model.
+- The 6/6 synthetic score reflects clean, RDKit-rendered depictions, not real
+  scanned/pharmacopoeia PDFs; real-world accuracy still needs an open-licensed
+  PDF evaluation set (add samples to `examples/evaluation/manifest.jsonl` after
+  verifying their licenses).
+- MolScribe weights should be fetched once into `OCSR_MODEL_PATH` before
+  enabling; measure CPU latency/RSS on the deployment target before promoting
+  it from experimental.
 
 ## Consequences
 

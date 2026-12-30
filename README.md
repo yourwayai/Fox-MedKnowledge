@@ -28,8 +28,9 @@ Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourway
 - [x] Provider configuration API with Fernet-encrypted API keys and connection tests (openai-compatible adapter)
 - [x] Chunking, embedding, Qdrant indexing, and cited SSE Q&A with prompt-injection boundaries
 - [x] Heuristic chemical structure candidate detection, RDKit validation + 2D SVG rendering, structures API with manual corrections, optional OCSR adapter skeleton (disabled by default; see ADR-0004)
-- [ ] OCSR evaluation set and real DECIMER/MolScribe weight license verification (see ADR-0004)
-- [ ] Structure review & manual correction UI
+- [x] Synthetic chemistry evaluation set + layered RDKit InChIKey evaluation harness; DECIMER 3.0.0 / MolScribe code & weight license verification and DECIMER CPU benchmark (see ADR-0004)
+- [x] Structure pins + verification drawer UI (source labels, RDKit SVG preview, manual SMILES correction, quick SMILES check, Ask-AI hand-off)
+- [x] CI `compose-smoke` job: real Docker Compose full-stack smoke (Nginx + API + worker + PostgreSQL + Redis + Qdrant + MinIO)
 
 ### Architecture
 
@@ -114,7 +115,8 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 - [x] Sprint 2（后端）：加密存储 Provider 配置与连接测试、分块向量化、Qdrant 索引（按模型+维度隔离）、带引用流式问答（SSE）与防 Prompt Injection 边界
 - [x] Sprint 2（前端）：统一后端 Provider 设置（懒加载 SettingsModal）、Markdown 模式经后端薄流式问答、PDF 文献问答（SSE）、引用点击反向定位 `bbox`、药学/医学领域划词预设与最小 Markdown 笔记保存
 - [x] Sprint 3（核心化学闭环）：启发式结构候选检测、RDKit 校验与 2D SVG 渲染、Structures API（人工修正保留原始 SMILES 与修订记录）、PdfReader 结构 Pins 与核验抽屉、可选 OCSR 适配器骨架（默认禁用，见 ADR-0004）
-- [ ] Sprint 3（第二段）：真实 OCSR 引擎安装与权重许可证核验、评估集（S3-6）
+- [x] Sprint 3（第二段）：合成化学评估集与分层 RDKit 评估脚本（InChIKey 连通性/立体化学分层匹配 + 候选检测 precision/recall）、DECIMER / MolScribe 代码与权重许可证核验、DECIMER 3.0.0 CPU 实测（ADR-0004）
+- [x] CI `compose-smoke`：真实 Docker Compose 全栈冒烟（Nginx + API + Worker + PostgreSQL + Redis + Qdrant + MinIO）
 - [ ] Sprint 4：端到端测试、安全审计、评估集与 `v0.1.0` 发布
 
 ### 详细文档

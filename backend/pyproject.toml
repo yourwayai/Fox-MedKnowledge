@@ -33,10 +33,10 @@ dev = [
 # Optional OCSR engines. These pull heavy ML frameworks and their own model
 # weights/licenses; the core image installs neither (see ADR-0004).
 ocsr-decimer = [
-    "DECIMER",
+    "decimer==3.0.0",
 ]
 ocsr-molscribe = [
-    "molscribe @ git+https://github.com/thomas0809/MolScribe.git",
+    "molscribe @ git+https://github.com/thomas0809/MolScribe.git@7296a30413eb55436702011efdff78131f66d162",
 ]
 
 [build-system]

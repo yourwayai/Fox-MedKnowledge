@@ -2514,6 +2514,13 @@ ${'后续内容 '.repeat(100)}
       const store = read('src/store/pdfWorkspaceStore.ts');
       assert.ok(store.includes('focusStructure') && store.includes('askAboutStructure'));
 
+      const library = read('src/components/pdf/DocumentLibrary.tsx');
+      assert.ok(library.includes('confirmingReprocess'), 'reparse must require explicit confirmation');
+      assert.ok(
+        library.includes('已人工修正的 SMILES 将按页面位置自动保留'),
+        'reparse confirmation must explain correction carry-over'
+      );
+
       const client = read('src/services/api/client.ts');
       assert.ok(client.includes('/structures/parse') && client.includes('/validate'));
       assert.ok(client.includes('listDocumentStructures') && client.includes('correctStructure'));

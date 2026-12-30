@@ -745,4 +745,8 @@ export const en: Record<string, string> = {
   校验通过: 'Validated',
   需留意: 'Needs attention',
   待核验: 'Needs review',
+
+  // ── Fox-MedKnowledge: reparse confirmation ──
+  确认重新解析: 'Confirm reparse',
+  '重新解析会重建解析块与结构候选；已人工修正的 SMILES 将按页面位置自动保留，建议解析后核对。': 'Reparsing rebuilds parsed blocks and structure candidates. Manually corrected SMILES are carried over by page position; please re-check them after parsing.',
 };

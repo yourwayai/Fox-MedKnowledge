@@ -84,6 +84,7 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
 }) => {
   const { t } = useI18n();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingReprocess, setConfirmingReprocess] = useState(false);
   const active = isDocumentActive(doc.status);
   const jobQuery = useJobProgress(active ? jobId : undefined);
   const job = jobQuery.data;
@@ -180,17 +181,41 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
             </button>
           )}
 
-          {!active && (
-            <button
-              type="button"
-              onClick={() => onReprocess(doc.id)}
-              disabled={busy}
-              className="inline-flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700 px-2 py-1 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:border-fox-orange hover:text-fox-darkOrange disabled:opacity-40"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              {t('重新解析')}
-            </button>
-          )}
+          {!active &&
+            (confirmingReprocess ? (
+              <span className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  data-confirm-reprocess="true"
+                  onClick={() => {
+                    setConfirmingReprocess(false);
+                    onReprocess(doc.id);
+                  }}
+                  disabled={busy}
+                  className="rounded-md bg-fox-orange px-2 py-1 text-xs font-medium text-white hover:bg-fox-darkOrange disabled:opacity-40"
+                >
+                  {t('确认重新解析')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReprocess(false)}
+                  className="rounded-md border border-neutral-200 dark:border-neutral-700 px-2 py-1 text-xs font-medium text-neutral-600 dark:text-neutral-300"
+                >
+                  {t('取消')}
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                data-reprocess-document="true"
+                onClick={() => setConfirmingReprocess(true)}
+                disabled={busy}
+                className="inline-flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-700 px-2 py-1 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:border-fox-orange hover:text-fox-darkOrange disabled:opacity-40"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t('重新解析')}
+              </button>
+            ))}
 
           {confirmingDelete ? (
             <span className="inline-flex items-center gap-1">
@@ -226,6 +251,11 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
           )}
         </div>
       </div>
+      {confirmingReprocess && (
+        <p className="mt-2 rounded-md bg-orange-50 px-2 py-1.5 text-[11px] leading-snug text-orange-800 dark:bg-orange-950/30 dark:text-orange-200">
+          {t('重新解析会重建解析块与结构候选；已人工修正的 SMILES 将按页面位置自动保留，建议解析后核对。')}
+        </p>
+      )}
     </li>
   );
 };

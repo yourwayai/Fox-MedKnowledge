@@ -80,3 +80,46 @@ jobs:
         run: >
           docker run --rm --entrypoint python fox-medknowledge-backend:ci -c
           "import pdfplumber, pypdfium2, PIL, qdrant_client; from rdkit import Chem; from rdkit.Chem.Draw import rdMolDraw2D; m=Chem.MolFromSmiles('CCO'); d=rdMolDraw2D.MolDraw2DSVG(120,120); d.DrawMolecule(m); d.FinishDrawing(); assert '<svg' in d.GetDrawingText(); print('pdf+vector+chem stack ok')"
+
+  compose-smoke:
+    name: Compose smoke (full stack via Nginx)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF generator dependency
+        run: pip install pillow
+      - name: Build synthetic smoke PDF (text + chemical figure + caption)
+        run: python scripts/ci/make_smoke_pdf.py /tmp/fox-smoke/smoke.pdf
+      - name: Start Docker Compose stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+      - name: Resolve built PDF.js worker asset
+        id: worker
+        run: |
+          for i in $(seq 1 30); do
+            if docker compose exec -T web sh -c 'ls /usr/share/nginx/html/assets/pdf.worker.min-*.mjs >/dev/null 2>&1'; then
+              break
+            fi
+            sleep 2
+          done
+          WORKER=$(docker compose exec -T web sh -c 'basename $(ls /usr/share/nginx/html/assets/pdf.worker.min-*.mjs | head -1)' | tr -d '\r')
+          test -n "$WORKER"
+          echo "name=$WORKER" >> "$GITHUB_OUTPUT"
+          echo "PDF.js worker asset: $WORKER"
+      - name: Run full-stack smoke checks
+        run: >
+          python scripts/ci/compose_smoke.py
+          --base-url http://localhost:3000
+          --pdf /tmp/fox-smoke/smoke.pdf
+          --worker-name "${{ steps.worker.outputs.name }}"
+      - name: Show compose logs on failure
+        if: failure()
+        run: docker compose logs --no-color api worker web | tail -n 250
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v

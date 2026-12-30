@@ -8,8 +8,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from app.adapters.ocsr.base import OCSRProvider, OCSRResult, OCSRUnavailableError
-from app.models import ChemicalStructure
+from app.models import ChemicalStructure, DocumentAsset, DocumentPage
 from app.services.chemistry.candidate_detector import CandidateDecision
 from app.services.chemistry.validator import (
     ChemistryValidation,
@@ -46,6 +49,7 @@ class StructureDraft:
     molecular_weight: Decimal | None
     validation_status: str
     validation_details: dict[str, Any]
+    bbox: list[float] | None = None
 
 
 def effective_smiles(structure: ChemicalStructure) -> str | None:
@@ -94,6 +98,7 @@ def build_structure_draft(
     image_png: bytes,
     decision: CandidateDecision,
     provider: OCSRProvider,
+    bbox: list[float] | None = None,
 ) -> StructureDraft:
     """Run OCSR (or the disabled provider) + RDKit on one candidate asset.
 
@@ -156,6 +161,7 @@ def build_structure_draft(
         id=uuid.uuid4(),
         page_number=page_number,
         asset_id=asset_id,
+        bbox=bbox,
         ocsr_engine=result.engine or provider.name,
         engine_version=result.engine_version,
         raw_smiles=raw_smiles,
@@ -265,3 +271,127 @@ def correct_structure_smiles(
     )
     details["revisions"] = revisions[-MAX_REVISIONS:]
     structure.validation_details = details
+
+
+@dataclass
+class CorrectionSnapshot:
+    """User-corrected SMILES captured before a reparse rebuilds derived rows."""
+
+    page_number: int
+    bbox: list[float] | None
+    corrected_smiles: str
+    revisions: list[dict[str, Any]]
+
+
+def _bbox_iou(first: list[float], second: list[float]) -> float:
+    x0 = max(first[0], second[0])
+    y0 = max(first[1], second[1])
+    x1 = min(first[2], second[2])
+    y1 = min(first[3], second[3])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    intersection = (x1 - x0) * (y1 - y0)
+    area_first = max((first[2] - first[0]) * (first[3] - first[1]), 0.0)
+    area_second = max((second[2] - second[0]) * (second[3] - second[1]), 0.0)
+    union = area_first + area_second - intersection
+    return intersection / union if union > 0 else 0.0
+
+
+def _bbox_center(bbox: list[float]) -> tuple[float, float]:
+    return ((bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0)
+
+
+def snapshot_user_corrections(session: Session, document_id: uuid.UUID) -> list[CorrectionSnapshot]:
+    """Read user-corrected structures before a reparse deletes derived rows."""
+    rows = session.execute(
+        select(ChemicalStructure, DocumentAsset, DocumentPage.page_number)
+        .join(DocumentAsset, DocumentAsset.id == ChemicalStructure.asset_id)
+        .join(DocumentPage, DocumentPage.id == ChemicalStructure.page_id)
+        .where(
+            ChemicalStructure.document_id == document_id,
+            ChemicalStructure.corrected_smiles.is_not(None),
+        )
+    ).all()
+    snapshots: list[CorrectionSnapshot] = []
+    for structure, asset, page_number in rows:
+        smiles = (structure.corrected_smiles or "").strip()
+        if not smiles:
+            continue
+        snapshots.append(
+            CorrectionSnapshot(
+                page_number=page_number,
+                bbox=asset.bbox if asset is not None else None,
+                corrected_smiles=smiles,
+                revisions=structure_revisions(structure),
+            )
+        )
+    return snapshots
+
+
+def match_correction_snapshot(
+    draft: StructureDraft, snapshots: list[CorrectionSnapshot]
+) -> CorrectionSnapshot | None:
+    """Match a new structure candidate to an old correction on the same page.
+
+    Uses bbox IoU first (same figure region) and falls back to centre distance
+    within a small tolerance so minor crop jitter does not lose the correction.
+    """
+    candidates = [item for item in snapshots if item.page_number == draft.page_number]
+    if not candidates:
+        return None
+    if draft.bbox is not None:
+        best: tuple[float, CorrectionSnapshot] | None = None
+        for candidate in candidates:
+            if candidate.bbox is None:
+                continue
+            iou = _bbox_iou(draft.bbox, candidate.bbox)
+            if iou >= 0.5 and (best is None or iou > best[0]):
+                best = (iou, candidate)
+        if best is not None:
+            return best[1]
+        draft_center = _bbox_center(draft.bbox)
+        tolerance = max(
+            24.0,
+            0.15
+            * max(draft.bbox[2] - draft.bbox[0], draft.bbox[3] - draft.bbox[1]),
+        )
+        nearest: tuple[float, CorrectionSnapshot] | None = None
+        for candidate in candidates:
+            if candidate.bbox is None:
+                continue
+            center = _bbox_center(candidate.bbox)
+            distance = (
+                (draft_center[0] - center[0]) ** 2 + (draft_center[1] - center[1]) ** 2
+            ) ** 0.5
+            if distance <= tolerance and (nearest is None or distance < nearest[0]):
+                nearest = (distance, candidate)
+        if nearest is not None:
+            return nearest[1]
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    return None
+
+
+def apply_carried_correction(structure: ChemicalStructure, snapshot: CorrectionSnapshot) -> bool:
+    """Carry a user correction onto a freshly parsed structure (raw_smiles untouched)."""
+    validation = validate_smiles(snapshot.corrected_smiles)
+    if not validation.valid:
+        return False
+    structure.corrected_smiles = snapshot.corrected_smiles
+    structure.user_corrected = True
+    apply_validation(structure, validation)
+    details = dict(structure.validation_details or {})
+    revisions = [item for item in snapshot.revisions if isinstance(item, dict)]
+    revisions.append(
+        {
+            "smiles": snapshot.corrected_smiles,
+            "note": "Preserved across reparse by page/bbox match.",
+            "at": _utcnow_iso(),
+            "source": "reparse_carryover",
+        }
+    )
+    details["revisions"] = revisions[-MAX_REVISIONS:]
+    details["carryover"] = {"matched_by": "page_bbox", "from_revisions": len(snapshot.revisions)}
+    structure.validation_details = details
+    return True

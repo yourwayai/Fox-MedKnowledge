@@ -20,3 +20,20 @@ Please include:
 - **Data isolation.** Every database query, storage key, and vector payload is scoped to `user_id`.
 - **Self-hosted privacy.** When an external LLM or embedding provider is configured, relevant document content is sent to that provider. This must remain explicit in the UI.
 - **Chemical structure honesty.** Successful SMILES parsing via RDKit does not prove chemical identity or stereochemical correctness. Always keep raw OCSR output separate from user corrections.
+
+
+## Provider URL and SSRF Policy
+
+- Provider base URLs are validated before any request: credentials in URLs are
+  rejected, remote providers must use HTTPS, and plain HTTP is allowed only for
+  loopback hosts (`localhost`, `127.0.0.1`, `::1`) for local inference servers.
+- Error messages and logs never include API keys; the frontend only ever
+  receives a masked hint.
+- **Future `accounts` (multi-user) mode:** because users could then supply
+  arbitrary base URLs, the backend must add server-side SSRF protections before
+  enabling that mode: resolve hostnames and block private, loopback, link-local
+  and cloud metadata ranges (unless an explicit operator allow-list permits a
+  local inference server), re-check after DNS resolution to prevent rebinding,
+  disable or re-validate redirects, and route outbound model calls through a
+  controlled egress path with timeouts. Until those controls exist,
+  `AUTH_MODE=accounts` is not supported.

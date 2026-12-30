@@ -200,3 +200,49 @@ def test_find_caption_prefers_nearby_figure_or_scheme_blocks():
 
     assert _bbox_overlap_ratio([0, 0, 10, 10], [0, 0, 10, 10]) == 1.0
     assert _bbox_overlap_ratio([0, 0, 10, 10], [20, 20, 30, 30]) == 0.0
+
+
+def test_build_pdf_with_embedded_jpeg_extracts_image_caption_and_text():
+    import io
+
+    from PIL import Image, ImageDraw
+
+    from tests.pdf_factory import build_pdf
+
+    image = Image.new("RGB", (220, 150), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([10, 10, 210, 140], outline="black", width=2)
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=90)
+    pdf_bytes = build_pdf(
+        title="Figure Paper",
+        pages=[
+            {
+                "page_size": (300, 400),
+                "lines": [
+                    {
+                        "text": "Aspirin is a common example.",
+                        "x": 40,
+                        "y": 360,
+                        "font_size": 12,
+                    },
+                    {
+                        "text": "Figure 1. Synthetic figure caption.",
+                        "x": 40,
+                        "y": 92,
+                        "font_size": 10,
+                    },
+                ],
+                "image": buffer.getvalue(),
+                "image_rect": [40, 130, 220, 150],
+            }
+        ],
+    )
+    parsed = parse_pdf_bytes(pdf_bytes, max_pages=10)
+    page = parsed.pages[0]
+    assert len(page.blocks) == 2
+    assert len(page.assets) == 1
+    asset = page.assets[0]
+    assert asset.bbox == pytest.approx([40.0, 120.0, 260.0, 270.0], abs=0.6)
+    assert asset.caption == "Figure 1. Synthetic figure caption."
+    assert asset.image_png.startswith(b"\x89PNG\r\n\x1a\n")

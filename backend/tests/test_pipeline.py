@@ -20,6 +20,7 @@ from app.models import (
     DocumentPage,
     Job,
 )
+from app.services.chemistry.structures import correct_structure_smiles
 from app.services.documents.keys import (
     asset_image_key,
     document_original_key,
@@ -604,3 +605,52 @@ def test_reparse_replaces_structures_and_cleans_old_candidate_objects(db_session
     assert not storage.exists(old_asset_key)
     assert not storage.exists(old_preview_key)
     assert storage.exists(assets[0].storage_key)
+
+
+def test_reparse_preserves_user_corrected_smiles_by_page_and_bbox(
+    db_session, tmp_path, monkeypatch
+):
+    storage = LocalStorageProvider(tmp_path / "storage")
+    provider = _FakeOCSRProvider()
+    monkeypatch.setattr(pipeline_module, "build_ocsr_provider", lambda settings: provider)
+    document, job = _seed_document(db_session, storage, _chemical_pdf_bytes(), "structure.pdf")
+    assert run_parse_pdf(db_session, storage, document_id=document.id, job_id=job.id) == "succeeded"
+
+    structure = db_session.scalar(
+        select(ChemicalStructure).where(ChemicalStructure.document_id == document.id)
+    )
+    assert structure is not None
+    old_structure_id = structure.id
+    assert structure.raw_smiles == "CC(=O)Oc1ccccc1C(=O)O"
+    correct_structure_smiles(structure, smiles="C[C@H](N)C(=O)O", note="Fixed stereochemistry")
+    db_session.commit()
+    assert structure.user_corrected is True
+
+    # Reparse with a different raw OCSR output: the manual correction must survive.
+    provider.raw_smiles = "CCO"
+    job2 = _new_job(db_session, document, document.user_id)
+    assert (
+        run_parse_pdf(db_session, storage, document_id=document.id, job_id=job2.id) == "succeeded"
+    )
+
+    db_session.expire_all()
+    structures = db_session.scalars(
+        select(ChemicalStructure).where(ChemicalStructure.document_id == document.id)
+    ).all()
+    assert len(structures) == 1
+    new_structure = structures[0]
+    assert new_structure.id != old_structure_id
+    assert new_structure.raw_smiles == "CCO"
+    assert new_structure.corrected_smiles == "C[C@H](N)C(=O)O"
+    assert new_structure.canonical_smiles == "CC(N)C(=O)O"
+    assert new_structure.isomeric_smiles == "C[C@H](N)C(=O)O"
+    assert new_structure.molecular_formula == "C3H7NO2"
+    assert new_structure.validation_status == "valid"
+    assert new_structure.user_corrected is True
+    revisions = new_structure.validation_details["revisions"]
+    assert len(revisions) == 2
+    assert revisions[0]["smiles"] == "C[C@H](N)C(=O)O"
+    assert revisions[0]["note"] == "Fixed stereochemistry"
+    assert revisions[0]["source"] == "user_correction"
+    assert revisions[1]["source"] == "reparse_carryover"
+    assert new_structure.validation_details["carryover"]["from_revisions"] == 1

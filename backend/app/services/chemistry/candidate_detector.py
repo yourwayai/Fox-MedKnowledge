@@ -109,6 +109,28 @@ def classify_chemical_candidate(
         if spread > COLORFUL_SPREAD:
             colorful += 1
 
+    max_h_run = 0
+    for y in range(height):
+        run = 0
+        row = y * width
+        for x in range(width):
+            if gray_pixels[row + x] <= INK_THRESHOLD:
+                run += 1
+                if run > max_h_run:
+                    max_h_run = run
+            else:
+                run = 0
+    max_v_run = 0
+    for x in range(width):
+        run = 0
+        for y in range(height):
+            if gray_pixels[y * width + x] <= INK_THRESHOLD:
+                run += 1
+                if run > max_v_run:
+                    max_v_run = run
+            else:
+                run = 0
+
     edge_image = gray.filter(ImageFilter.FIND_EDGES)
     edge_pixels = edge_image.tobytes()
     edge_count = 0
@@ -131,6 +153,8 @@ def classify_chemical_candidate(
         "edge_frac": edge_count / max(edge_total, 1),
         "mean_color_spread": spread_sum / total,
         "colorful_frac": colorful / total,
+        "max_horizontal_run_frac": max_h_run / max(width, 1),
+        "max_vertical_run_frac": max_v_run / max(height, 1),
     }
 
     reasons: list[str] = []
@@ -150,6 +174,11 @@ def classify_chemical_candidate(
         reasons.append("ink_concentrated_at_border")
     if metrics["edge_frac"] < 0.004:
         reasons.append("no_line_structure")
+    if (
+        metrics["max_horizontal_run_frac"] >= 0.55
+        or metrics["max_vertical_run_frac"] >= 0.55
+    ):
+        reasons.append("dominant_axis_or_table_lines")
 
     white_score = min(1.0, metrics["white_frac"] / 0.75)
     ink_score = max(0.0, 1.0 - abs(metrics["ink_frac"] - 0.12) / 0.25)

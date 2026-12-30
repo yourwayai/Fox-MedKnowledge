@@ -115,7 +115,8 @@
 - [x] **S3-1** 完善 PDF 页面图表/图像提取与裁剪图上传：`pdf_parser.py` 新增邻近图注/表注识别（`Figure` / `Scheme` / `Table` / `图` / `表` 等，写入 `DocumentAsset.caption`）与重叠区域去重；裁剪图仍保留 `document_id`、`page_id`、`bbox`、`caption` 并经 StorageProvider 上传
 - [x] **S3-2** 实现化学结构候选区域检测器（`services/chemistry/candidate_detector.py`）：基于 Pillow 的轻量启发式（尺寸、宽高比、背景白度、墨迹密度、边缘密度、色彩丰富度、中心墨迹占比），过滤照片、纯色块、边框装饰等非结构图片，标注 `asset_type=chemical_candidate` 并在结构 `validation_details.candidate` 记录分数/原因/指标；检测结果不依赖重 ML 模型
 - [x] **S3-3** 实现 `OCSRProvider` 抽象、`DisabledOCSRProvider`（默认，返回能力不可用与警告）与可选 DECIMER / MolScribe 封装（`adapters/ocsr/optional.py`，仅在调用时导入重依赖，严格隔离在 `ocsr-decimer` / `ocsr-molscribe` extra 中，核心镜像不安装）；未安装/禁用/调用异常时记录 warning 并标记 `needs_review`，绝不拖垮主 PDF 解析任务；解析成功后自动为候选资产创建 `chemical_structures` 行
-  - [ ] 真实 DECIMER / MolScribe 安装、预训练权重许可证核验与识别评估（第二段，见 [ADR-0004](decisions/ADR-0004-optional-ocsr-engines.md)）
+  - [x] 代码与预训练权重许可证核验（2026-12-30，见 [ADR-0004](decisions/ADR-0004-optional-ocsr-engines.md)）：DECIMER 代码 MIT、DECIMER 3 默认权重 MIT（v2 CC BY 4.0 / v3-nc 非商用，不启用）；MolScribe 代码 MIT、HuggingFace 权重 MIT；DECIMER 3.0.0 在本地 macOS arm64 CPU 实测通过适配器（稳态 1.60 s/图、峰值 RSS ≈1.37 GB；6 个合成结构 RDKit 精确 InChIKey 6/6）；MolScribe extra 已锁定 commit `7296a30`
+  - [ ] MolScribe 权重实测（checkpoint ≈1.13 GB + PyTorch，待有 GPU/权重环境时记录 CPU 内存与耗时）
 - [x] **S3-4** 实现 `ChemistryValidator`（RDKit，`services/chemistry/validator.py`）：SMILES 解析与 sanitization、规范化 SMILES、isomeric SMILES、InChI / InChIKey、分子式与分子量；校验状态分层 `valid` / `invalid` / `uncertain` / `needs_review`（盐/混合物/通配符 R-group 等给出 warnings）；2D 结构渲染使用 `MolDraw2DSVG` 输出纯矢量 SVG（无需 Cairo/X11），RDKit 已移入核心依赖并在 Docker CI 冒烟中验证
 - [x] **S3-5** 实现 Chemical Structures API：
   - `GET /api/v1/documents/{id}/structures`、`GET /api/v1/structures/{id}`
@@ -124,7 +125,7 @@
   - `PATCH /api/v1/structures/{id}`（人工修正写入独立字段 `corrected_smiles`，保留 `raw_smiles` 不可覆盖；修订历史写入 `validation_details.revisions` 审计记录；非法 SMILES 返回 422）
   - `GET /api/v1/structures/{id}/image`（SVG，支持尺寸参数，`nosniff`）
   - 迁移 `0003_structure_corrections` 新增 `chemical_structures.corrected_smiles`（仍为 12 张表）；所有接口按 `document.user_id` 做归属校验
-- [ ] **S3-6** 建立首版化学与文档评估集（仅使用明确授权/开源样本）及评估脚本（分子图规范化精确匹配、立体化学单独统计、RDKit 解析成功率）——第二段，当前仅在 ADR-0004 记录评估口径
+- [x] **S3-6** 建立首版化学评估集与评估脚本：`examples/evaluation/`（12 个 CC0-1.0 合成样本：6 个 RDKit 渲染化学结构 + 6 个 Pillow 负样本，`manifest.jsonl` 记录来源/许可证，`backend/scripts/generate_synthetic_eval_set.py` 可复现）；`services/chemistry/evaluation.py` + `backend/scripts/evaluate_chemistry.py` 实现分层 RDKit 图匹配（InChIKey 前 14 位连通性骨架准确率、完整 27 位立体化学精确匹配、连接性匹配中的立体化学准确率、手性样本准确率、RDKit 解析成功率）与候选检测 precision/recall/F1 及误检/漏检列表；启发式检测新增“长轴线/表格线”规则后合成集 precision/recall 均为 1.0；已用 DECIMER 3.0.0 实跑 6 个合成结构全部精确匹配（真实开放获取 PDF 评估集可继续按同格式补充）
 
 ### 前端化学结构交互（`apps/web/`）
 - [x] **S3-7** 在 `PdfReader` 页面叠加化学结构候选标记 Pins（可开关，`data-structure-pin` / `data-structure-bbox`），复用 ADR-0002 `bbox` 缩放公式定位；点击 Pin 打开核验抽屉并高亮对应候选区域
@@ -138,8 +139,8 @@
 
 ## Sprint 4：稳定性、安全与 `v0.1.0` 发布（第 9–12 周）
 
-- [ ] **S4-1** 完善 E2E 测试（Playwright）：上传 PDF → 解析 → 阅读 → 提问 → 点击页码引用定位 → 化学结构查看与人工修正
-- [ ] **S4-2** 安全测试专项：越权访问（`user_id` 隔离）、恶意/畸形 PDF、超大文件/超页数、Prompt Injection 回归、日志与响应零密钥泄漏
+- [x] **S4-1** 完善 E2E 测试：Playwright 覆盖上传 → 解析 → 阅读 → 提问 → 点击引用定位 → 化学结构 Pins/核验抽屉/人工修正/快速 SMILES 校验/询问 AI；新增 CI `compose-smoke` job 在 GitHub Actions 真实启动 `web/nginx + api + worker + postgres + redis + qdrant + minio + minio-init` 全栈，校验 `/health`、`system/info`、`.mjs` MIME、上传合成 PDF → worker 解析就绪 → blocks/assets/structures → RDKit SVG 响应头 → 人工修正 → 重解析保留修正 → Range 206 → 删除清理
+- [ ] **S4-2** 安全测试专项：越权访问（`user_id` 隔离）、恶意/畸形 PDF、超大文件/超页数、Prompt Injection 回归、日志与响应零密钥泄漏（已完成：SVG `nosniff` + CSP、`/chat/markdown/stream` 输入上限与安全边界、结构归属与删除级联测试、`SECURITY.md` 记录未来 `accounts` 模式 SSRF 策略；待：独立安全审计与依赖漏洞扫描）
 - [ ] **S4-3** 压测与回归：删除级联（PG + MinIO + Qdrant）、任务重试/取消/幂等、固定样本解析回归基线
 - [ ] **S4-4** 补齐文档与部署指南：
   - Docker Compose 生产化加固建议（TLS/Caddy、资源限制、端口不暴露公网、备份策略、日志轮转）
