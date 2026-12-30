@@ -1,4 +1,4 @@
-# Production Deployment Guide (v0.1.1)
+# Production Deployment Guide (v0.2.0)
 
 This guide covers a hardened single-host self-hosted deployment of
 Fox-MedKnowledge with Docker Compose. The default `docker-compose.yml` is a
@@ -225,7 +225,7 @@ After restoring, run `docker compose start api worker` and verify
 
 ```bash
 # 1) Back up first (see above)
-git fetch --tags && git checkout v0.1.1   # or the desired release tag
+git fetch --tags && git checkout v0.2.0   # or the desired release tag
 # 2) Build and start; the API container runs `alembic upgrade head` automatically
 docker compose build
 docker compose up -d
@@ -275,13 +275,23 @@ ML-free and never reloads the model per crop.
    docker compose --profile ocsr-decimer up -d --build
    ```
 
+   > **Starting the container alone does not enable OCSR.** The worker only
+   > calls the sidecar when **both** `OCSR_ENGINE=http` and
+   > `OCSR_SIDECAR_URL=http://ocsr-decimer:8000` are set in `.env` (plus
+   > `OCSR_SIDECAR_TOKEN` on both sides if you use a token). Recreate
+   > `api`/`worker` after changing `.env` (`docker compose up -d`).
+
 4. **Memory / disk:** measured DECIMER 3.0.0 CPU peak RSS is ~1.5 GB per
    process; the Compose service sets `mem_limit: 4g` and budget **3–4 GB** for
-   the sidecar host. Model weights (~790 MB zip) are downloaded on the first
-   `/recognize` call into the `ocsr_models` volume (`DECIMER_MODEL_DIR=/models/decimer`);
-   pre-populate that volume for offline deployments. The first recognition
-   after startup is slower (~3 s incl. model load) while steady-state CPU
-   latency is ~1–2 s per crop.
+   the sidecar host. Model weights (~790 MB zip, ~807 MB unpacked) are
+   downloaded on the first `/recognize` call into the `ocsr_models` volume
+   (`PYSTOW_HOME=/models` → `/models/DECIMER-V3/decimer_v3_onnx`). On a Linux
+   x86_64 container the first call took ~2 min 49 s (download ~4 MB/s + unpack
+   + model load) and warm calls take ~1.4–1.5 s; the image is ~1.2 GB. For
+   offline deployments pre-populate the volume with
+   `/models/DECIMER-V3/decimer_v3_onnx/{encoder.onnx,encoder.onnx.data,step.onnx,step.onnx.data,decimer3.json}`
+   (or set `DECIMER_MODEL_DIR` to a directory containing `decimer_v3_onnx/`,
+   which makes DECIMER never download).
 5. **Failure isolation:** if the sidecar is down, returns non-200 or times out,
    the parse job continues; the structure is saved with `needs_review` and a
    warning, and the user can still enter/correct SMILES manually. Requests are

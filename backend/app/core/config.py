@@ -28,7 +28,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Fox-MedKnowledge"
     app_env: Literal["development", "staging", "production", "test"] = "development"
-    app_version: str = "0.1.1"
+    app_version: str = "0.2.0"
     app_secret_key: str = "dev-only-change-me"
     app_encryption_key: str = ""
     app_base_url: str = "http://localhost:3000"

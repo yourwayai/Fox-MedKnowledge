@@ -1,4 +1,4 @@
-# Third-Party Licenses and Attribution (v0.1.1)
+# Third-Party Licenses and Attribution (v0.2.0)
 
 Fox-MedKnowledge itself is licensed under the **Apache License 2.0** (`LICENSE`).
 This page summarizes the license position of the core stack so contributors and
@@ -41,7 +41,7 @@ a replacement for the full license texts shipped with each package/container.
 
 ## Container images in the default Compose stack
 
-| Service | Image (v0.1.1 compose) | License note |
+| Service | Image (v0.2.0 compose) | License note |
 | --- | --- | --- |
 | PostgreSQL | `postgres:16-alpine` | PostgreSQL License |
 | Redis | `redis:7-alpine` | Verify the exact 7.x tag: Redis 7.2 and earlier are BSD-3-Clause; Redis 7.4+ uses RSALv2/SSPLv1. Pin a digest in production and choose a version that fits your redistribution policy. |

@@ -3,7 +3,7 @@
   "info": {
     "title": "Fox-MedKnowledge API",
     "description": "Open-source, self-hosted AI learning workspace API for pharmacy, medicine, chemistry, and life sciences. For educational use only; not a clinical decision system.",
-    "version": "0.1.1"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {
@@ -1294,6 +1294,69 @@
         }
       }
     },
+    "/api/v1/notes/export": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Export Notes",
+        "description": "Export all of the user's notes (optionally for one document).",
+        "operationId": "export_notes_api_v1_notes_export_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "markdown",
+                "anki"
+              ],
+              "type": "string",
+              "default": "markdown",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/notes": {
       "post": {
         "tags": [
@@ -1500,6 +1563,62 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notes/{note_id}/export": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Export Note",
+        "description": "Export a single note as Markdown or an Anki TSV row.",
+        "operationId": "export_note_api_v1_notes__note_id__export_get",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "markdown",
+                "anki"
+              ],
+              "type": "string",
+              "default": "markdown",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -3659,6 +3778,13 @@
             "type": "array",
             "title": "Warnings"
           },
+          "sanity_findings": {
+            "items": {
+              "$ref": "#/components/schemas/StructureSanityFinding"
+            },
+            "type": "array",
+            "title": "Sanity Findings"
+          },
           "revisions": {
             "items": {
               "$ref": "#/components/schemas/StructureRevisionResponse"
@@ -3757,6 +3883,29 @@
           "smiles"
         ],
         "title": "StructureRevisionResponse"
+      },
+      "StructureSanityFinding": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "StructureSanityFinding"
       },
       "ValidationError": {
         "properties": {

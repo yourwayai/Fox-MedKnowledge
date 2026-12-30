@@ -62,7 +62,8 @@ services:
   # called by the worker over internal HTTP. Enable with
   #   docker compose --profile ocsr-decimer up -d
   # and set OCSR_ENGINE=http + OCSR_SIDECAR_URL=http://ocsr-decimer:8000 in .env.
-  # Measured peak RSS ~1.5 GB -> 4 GB memory limit; weights live in ocsr_models.
+  # Measured peak RSS ~1.5 GB -> 4 GB memory limit; weights download on first
+  # use into ocsr_models (/models/DECIMER-V3/decimer_v3_onnx).
   ocsr-decimer:
     profiles: ["ocsr-decimer"]
     build:
@@ -70,9 +71,9 @@ services:
       dockerfile: Dockerfile.ocsr
     environment:
       OCSR_SIDECAR_TOKEN: ${OCSR_SIDECAR_TOKEN:-}
-      DECIMER_MODEL_DIR: /models/decimer
+      PYSTOW_HOME: /models
     volumes:
-      - ocsr_models:/models/decimer
+      - ocsr_models:/models
     expose:
       - "8000"
     mem_limit: 4g

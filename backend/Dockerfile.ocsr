@@ -5,14 +5,15 @@
 # workflow; the default api/worker image (`backend/Dockerfile`) installs no ML
 # stack. Measured single-process peak RSS is ~1.5 GB, so budget 3-4 GB memory.
 # Model weights (~790 MB zip) are downloaded on first use into the mounted
-# DECIMER_MODEL_DIR volume (or pre-populate it for offline deployments).
+# PYSTOW_HOME volume (/models/DECIMER-V3/decimer_v3_onnx). For offline
+# deployments pre-populate that folder (or set DECIMER_MODEL_DIR=/models/decimer
+# with an unpacked decimer_v3_onnx/ inside; DECIMER then never downloads).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    DECIMER_MODEL_DIR=/models/decimer \
-    OCSR_SIDECAR_TOKEN=""
+    PYSTOW_HOME=/models
 
 WORKDIR /app
 
@@ -24,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxext6 \
     && rm -rf /var/lib/apt/lists/* \
     && adduser --disabled-password --gecos "" appuser \
-    && mkdir -p /models/decimer \
+    && mkdir -p /models \
     && chown -R appuser:appuser /models
 
 COPY pyproject.toml ./

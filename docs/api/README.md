@@ -1,10 +1,10 @@
-# Fox-MedKnowledge API Reference (v0.1.1)
+# Fox-MedKnowledge API Reference (v0.2.0)
 
 The static OpenAPI 3.1 schema in this directory is generated from the FastAPI
 application and is intended for offline reference by contributors and
 self-hosted integrators:
 
-- [`openapi.json`](openapi.json) — full machine-readable schema (30 paths).
+- [`openapi.json`](openapi.json) — full machine-readable schema (32 paths).
 
 Regenerate after API changes:
 
@@ -34,7 +34,7 @@ and `/redoc`.
 | Providers | `/api/v1/settings/providers*`, `POST /api/v1/settings/embeddings/rebuild` | API keys are Fernet-encrypted server-side and returned only as masked hints; `POST /{id}/test` performs a live connection test |
 | Documents | `/api/v1/documents*` | Upload is `multipart/form-data` (`file`); `GET /{id}/file` supports HTTP `Range` (200/206/416); page/asset images are proxied through the API |
 | Jobs | `GET /api/v1/jobs/{id}`, `POST /api/v1/jobs/{id}/cancel` | Celery parse/index job progress (`queued/running/succeeded/failed/cancelled`) |
-| Structures | `/api/v1/documents/{id}/structures`, `/api/v1/structures*` | `GET /{id}/image` returns RDKit SVG with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'` |
+| Structures | `/api/v1/documents/{id}/structures`, `/api/v1/structures*` | Responses include `warnings` and structured `sanity_findings` (`code`/`severity`/`message`); `GET /{id}/image` returns RDKit SVG with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'` |
 | Chat / RAG | `/api/v1/chat/sessions*`, `/api/v1/chat/markdown/stream` | See SSE notes below |
 | Notes | `/api/v1/notes*` | Markdown notes CRUD saved from Q&A answers; `GET /api/v1/notes/export?format=markdown\|anki[&document_id=]` and `GET /api/v1/notes/{id}/export?format=markdown\|anki` return downloadable Markdown or Anki TSV (`front<TAB>back<TAB>tags`) |
 

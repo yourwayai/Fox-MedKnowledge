@@ -139,8 +139,12 @@ worker image:
   only checks that the URL is configured and never blocks `/system`.
 - **Resources:** measured peak RSS of the DECIMER process is ~1.5 GB; the
   Compose service sets `mem_limit: 4g` and documents a 3–4 GB budget. Weights
-  live in the `ocsr_models` volume (`DECIMER_MODEL_DIR=/models/decimer`); the
-  default `api`/`worker` images stay free of TensorFlow/ONNX/RDKit-extra
+  (~790 MB zip, ~807 MB unpacked) download on first `/recognize` into the
+  `ocsr_models` volume via `PYSTOW_HOME=/models` (`/models/DECIMER-V3/decimer_v3_onnx`);
+  offline deployments pre-populate that folder or set `DECIMER_MODEL_DIR`
+  (offline-only mode, never downloads). Verified on Linux x86_64: image
+  ~1.2 GB, first call ~2 min 49 s including download, warm calls ~1.4–1.5 s.
+  The default `api`/`worker` images stay free of TensorFlow/ONNX/RDKit-extra
   stacks.
 - **CI policy:** the PR CI job runs only the protocol contract tests
   (`tests/test_ocsr_http.py`: mock HTTP server, timeout/503 degradation, token

@@ -106,10 +106,11 @@ similar to the vector `good_split` result (8/10), not worse.
   render at a different DPI, so absolute raster accuracy may shift slightly.
 - MolScribe was not run (checkpoint not fetched in this environment).
 - This evaluation used the local optional environment; the Docker Compose
-  `--profile ocsr-decimer` sidecar (`OCSR_ENGINE=http`) was added afterwards
-  and its protocol is covered by `tests/test_ocsr_http.py` (Docker was
-  unavailable on the evaluation machine, so the sidecar image build is only
-  exercised by the manual/tag workflow).
+  `--profile ocsr-decimer` sidecar (`OCSR_ENGINE=http`) was added afterwards.
+  Its protocol is covered by `tests/test_ocsr_http.py`; the Linux x86_64 image
+  (`backend/Dockerfile.ocsr`) was later built and run on a Docker host: image
+  ~1.2 GB, `/health` OK, first `/recognize` ~2 min 49 s including the ~790 MB
+  weight download, warm calls 1.4–1.5 s returning the enol curcumin SMILES.
 
 ## Next steps
 
