@@ -39,6 +39,11 @@ from app.schemas.document import (
     PageResponse,
 )
 from app.schemas.job import JobResponse
+from app.schemas.structure import StructureListResponse
+from app.services.chemistry.presentation import (
+    build_structure_response,
+    structure_rows_for_document,
+)
 from app.services.documents.keys import document_original_key, preview_cache_version
 from app.services.retrieval.cleanup import cleanup_document_vectors
 from app.workers.celery_app import celery_app
@@ -442,6 +447,21 @@ def get_document_asset_image(
         media_type="image/png",
         headers={"Cache-Control": "private, max-age=3600"},
     )
+
+
+@router.get("/{document_id}/structures", response_model=StructureListResponse)
+def list_document_structures(
+    document_id: uuid.UUID,
+    db: DbSession,
+    user_id: CurrentUserId,
+) -> StructureListResponse:
+    document = _get_owned_document(db, user_id, document_id)
+    rows = structure_rows_for_document(db, document.id)
+    items = [
+        build_structure_response(structure, asset, page_number)
+        for structure, asset, page_number in rows
+    ]
+    return StructureListResponse(items=items, total=len(items))
 
 
 @router.post(

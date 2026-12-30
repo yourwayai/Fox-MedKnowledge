@@ -162,3 +162,41 @@ def test_parse_extracts_image_assets_as_png_crops():
 )
 def test_detect_language(text, expected):
     assert detect_language(text) == expected
+
+
+def test_find_caption_prefers_nearby_figure_or_scheme_blocks():
+    from app.services.parsing.pdf_parser import ParsedBlock, _bbox_overlap_ratio, _find_caption
+
+    image_bbox = [40.0, 60.0, 260.0, 200.0]
+    caption_block = ParsedBlock(
+        block_index=0,
+        block_type="paragraph",
+        text_content="Figure 1. Synthesis of aspirin.",
+        bbox=[40.0, 206.0, 260.0, 220.0],
+    )
+    far_block = ParsedBlock(
+        block_index=1,
+        block_type="paragraph",
+        text_content="Scheme 2. Too far away.",
+        bbox=[40.0, 320.0, 260.0, 334.0],
+    )
+    unrelated = ParsedBlock(
+        block_index=2,
+        block_type="paragraph",
+        text_content="Body text without a caption prefix.",
+        bbox=[40.0, 204.0, 260.0, 216.0],
+    )
+    assert _find_caption(image_bbox, [far_block, unrelated, caption_block]) == (
+        "Figure 1. Synthesis of aspirin."
+    )
+    above = ParsedBlock(
+        block_index=3,
+        block_type="paragraph",
+        text_content="表 2 化合物活性数据",
+        bbox=[40.0, 40.0, 260.0, 54.0],
+    )
+    assert _find_caption(image_bbox, [above]) == "表 2 化合物活性数据"
+    assert _find_caption(image_bbox, [unrelated, far_block]) is None
+
+    assert _bbox_overlap_ratio([0, 0, 10, 10], [0, 0, 10, 10]) == 1.0
+    assert _bbox_overlap_ratio([0, 0, 10, 10], [20, 20, 30, 30]) == 0.0

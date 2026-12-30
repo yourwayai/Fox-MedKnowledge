@@ -77,6 +77,9 @@ class Settings(BaseSettings):
     default_embedding_dimension: int | None = None
 
     ocsr_engine: Literal["disabled", "decimer", "molscribe"] = "disabled"
+    # Only used by optional OCSR extras; the core image ships neither engine.
+    ocsr_model_path: str = ""
+    ocsr_device: str = "cpu"
     ocr_engine: Literal["disabled", "paddleocr"] = "disabled"
 
     @property

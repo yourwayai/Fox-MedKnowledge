@@ -9,9 +9,19 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.adapters.ocsr.factory import build_ocsr_provider
 from app.adapters.storage.base import StorageError, StorageProvider
 from app.core.config import get_settings
-from app.models import Document, DocumentAsset, DocumentBlock, DocumentPage, Job
+from app.models import (
+    ChemicalStructure,
+    Document,
+    DocumentAsset,
+    DocumentBlock,
+    DocumentPage,
+    Job,
+)
+from app.services.chemistry.candidate_detector import classify_chemical_candidate
+from app.services.chemistry.structures import StructureDraft, build_structure_draft
 from app.services.documents.keys import asset_image_key, page_preview_key
 from app.services.parsing.errors import PdfParseError
 from app.services.parsing.pdf_parser import parse_pdf_bytes
@@ -168,14 +178,36 @@ def run_parse_pdf(
         job.progress = 70
         session.commit()
         asset_records: list[tuple[uuid.UUID, int, str, list[float] | None, str | None, str]] = []
+        candidates: list[tuple[uuid.UUID, int, bytes, object]] = []
         for page in parsed.pages:
             for asset in page.assets:
                 asset_id = uuid.uuid4()
                 key = asset_image_key(document.user_id, document.id, asset_id)
                 storage.put_bytes(key, asset.image_png, "image/png")
                 uploaded_keys.append(key)
+                decision = classify_chemical_candidate(asset.image_png, asset.bbox)
+                asset_type = "chemical_candidate" if decision.is_candidate else asset.asset_type
                 asset_records.append(
-                    (asset_id, page.page_number, asset.asset_type, asset.bbox, asset.caption, key)
+                    (asset_id, page.page_number, asset_type, asset.bbox, asset.caption, key)
+                )
+                if decision.is_candidate:
+                    candidates.append((asset_id, page.page_number, asset.image_png, decision))
+
+        structure_drafts: list[StructureDraft] = []
+        if candidates:
+            job.stage = "detecting_structures"
+            job.progress = 78
+            session.commit()
+            ocsr_provider = build_ocsr_provider(settings)
+            for asset_id, page_number, image_png, decision in candidates:
+                structure_drafts.append(
+                    build_structure_draft(
+                        page_number=page_number,
+                        asset_id=asset_id,
+                        image_png=image_png,
+                        decision=decision,  # type: ignore[arg-type]
+                        provider=ocsr_provider,
+                    )
                 )
 
         # Cancellation check right before committing derived rows.
@@ -232,6 +264,29 @@ def run_parse_pdf(
                     storage_key=key,
                     bbox=bbox,
                     caption=caption,
+                )
+            )
+        session.flush()
+        for draft in structure_drafts:
+            session.add(
+                ChemicalStructure(
+                    id=draft.id,
+                    document_id=document.id,
+                    page_id=pages_by_number[draft.page_number].id,
+                    asset_id=draft.asset_id,
+                    ocsr_engine=draft.ocsr_engine,
+                    engine_version=draft.engine_version,
+                    raw_smiles=draft.raw_smiles,
+                    corrected_smiles=None,
+                    canonical_smiles=draft.canonical_smiles,
+                    isomeric_smiles=draft.isomeric_smiles,
+                    inchi=draft.inchi,
+                    inchikey=draft.inchikey,
+                    molecular_formula=draft.molecular_formula,
+                    molecular_weight=draft.molecular_weight,
+                    validation_status=draft.validation_status,
+                    validation_details=draft.validation_details,
+                    user_corrected=False,
                 )
             )
 

@@ -2,14 +2,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   cancelJob,
+  correctStructure,
   deleteDocument,
   getDocument,
   getDocumentPage,
   getJob,
   listAllDocumentBlocks,
+  listDocumentStructures,
   listDocuments,
   reprocessDocument,
   uploadDocument,
+  validateStructure,
 } from './client';
 import { isDocumentActive, isJobActive } from './types';
 
@@ -20,6 +23,8 @@ export const documentKeys = {
     ['documents', documentId, 'page', pageNumber] as const,
   blocks: (documentId: string) => ['documents', documentId, 'blocks'] as const,
   job: (jobId: string) => ['jobs', jobId] as const,
+  structures: (documentId: string) => ['documents', documentId, 'structures'] as const,
+  structure: (structureId: string) => ['structures', structureId] as const,
 };
 
 /**
@@ -113,6 +118,38 @@ export function useCancelJob() {
     onSuccess: (job) => {
       void queryClient.invalidateQueries({ queryKey: documentKeys.all });
       void queryClient.invalidateQueries({ queryKey: documentKeys.job(job.id) });
+    },
+  });
+}
+
+
+export function useDocumentStructures(documentId: string | null | undefined) {
+  return useQuery({
+    queryKey: documentKeys.structures(documentId ?? ''),
+    queryFn: ({ signal }) => listDocumentStructures(documentId as string, signal),
+    enabled: Boolean(documentId),
+  });
+}
+
+export function useValidateStructure(documentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (structureId: string) => validateStructure(structureId),
+    onSuccess: (structure) => {
+      void queryClient.invalidateQueries({ queryKey: documentKeys.structures(documentId) });
+      queryClient.setQueryData(documentKeys.structure(structure.id), structure);
+    },
+  });
+}
+
+export function useCorrectStructure(documentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { structureId: string; smiles: string; note?: string | null }) =>
+      correctStructure(vars.structureId, { smiles: vars.smiles, note: vars.note }),
+    onSuccess: (structure) => {
+      void queryClient.invalidateQueries({ queryKey: documentKeys.structures(documentId) });
+      queryClient.setQueryData(documentKeys.structure(structure.id), structure);
     },
   });
 }

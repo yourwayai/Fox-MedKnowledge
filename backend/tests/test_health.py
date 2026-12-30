@@ -21,7 +21,9 @@ def test_system_info_marks_non_clinical():
     assert body["clinical_decision_support"] is False
     assert body["capabilities"]["pdf_parsing"] is True
     assert body["capabilities"]["rag_chat"] is True
+    assert body["capabilities"]["chemistry"] is True
     assert body["capabilities"]["ocsr"] == "disabled"
+    assert body["capabilities"]["ocsr_available"] is False
 
 
 def test_system_providers():

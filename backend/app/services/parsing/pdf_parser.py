@@ -8,6 +8,7 @@ in the final displayed orientation (pdfplumber accounts for page ``/Rotate``).
 from __future__ import annotations
 
 import io
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,6 +22,11 @@ from app.services.parsing.errors import PdfParseError
 PARSER_VERSION = f"pdfplumber-{pdfplumber.__version__}"
 RENDER_MAX_DIMENSION = 2400
 MIN_ASSET_SIZE_PT = 8.0
+CAPTION_PATTERN = re.compile(
+    r"^\s*(fig(?:ure)?\.?|scheme|chart|diagram|table|图|表|结构)\s*[\dA-Za-z一二三四五六七八九十]*\s*[.:：、\-]?",
+    re.IGNORECASE,
+)
+MAX_CAPTION_CHARS = 300
 
 
 @dataclass
@@ -171,7 +177,60 @@ def _extract_blocks(page: Any, width: float, height: float) -> list[ParsedBlock]
     return blocks
 
 
-def _extract_assets(page: Any, width: float, height: float, dpi: int) -> list[ParsedAsset]:
+def _bbox_overlap_ratio(first: list[float], second: list[float]) -> float:
+    x0 = max(first[0], second[0])
+    y0 = max(first[1], second[1])
+    x1 = min(first[2], second[2])
+    y1 = min(first[3], second[3])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    intersection = (x1 - x0) * (y1 - y0)
+    smaller = min(
+        (first[2] - first[0]) * (first[3] - first[1]),
+        (second[2] - second[0]) * (second[3] - second[1]),
+    )
+    return intersection / smaller if smaller > 0 else 0.0
+
+
+def _find_caption(bbox: list[float], blocks: list[ParsedBlock]) -> str | None:
+    """Attach a nearby figure/scheme/table caption block when present."""
+    best: tuple[float, str] | None = None
+    asset_height = max(bbox[3] - bbox[1], 1.0)
+    for block in blocks:
+        if not block.bbox:
+            continue
+        text = (block.text_content or "").strip()
+        if not text or not CAPTION_PATTERN.match(text):
+            continue
+        other = block.bbox
+        horizontal_overlap = min(bbox[2], other[2]) - max(bbox[0], other[0])
+        if horizontal_overlap <= 0:
+            continue
+        if other[1] >= bbox[3] - 2.0:
+            gap = other[1] - bbox[3]
+            limit = max(36.0, asset_height * 0.5)
+        elif other[3] <= bbox[1] + 2.0:
+            gap = bbox[1] - other[3]
+            limit = max(24.0, asset_height * 0.35)
+        else:
+            continue
+        if gap > limit:
+            continue
+        if best is None or gap < best[0]:
+            best = (gap, text)
+    if best is None:
+        return None
+    caption = " ".join(best[1].split())
+    return caption[:MAX_CAPTION_CHARS] or None
+
+
+def _extract_assets(
+    page: Any,
+    width: float,
+    height: float,
+    dpi: int,
+    blocks: list[ParsedBlock] | None = None,
+) -> list[ParsedAsset]:
     assets: list[ParsedAsset] = []
     for image in getattr(page, "images", None) or []:
         bbox = _clamp_bbox(
@@ -180,6 +239,12 @@ def _extract_assets(page: Any, width: float, height: float, dpi: int) -> list[Pa
         if bbox is None:
             continue
         if (bbox[2] - bbox[0]) < MIN_ASSET_SIZE_PT or (bbox[3] - bbox[1]) < MIN_ASSET_SIZE_PT:
+            continue
+        # pdfplumber can report the same embedded image region more than once.
+        if any(
+            existing.bbox is not None and _bbox_overlap_ratio(existing.bbox, bbox) > 0.9
+            for existing in assets
+        ):
             continue
         try:
             cropped = (
@@ -191,7 +256,12 @@ def _extract_assets(page: Any, width: float, height: float, dpi: int) -> list[Pa
         except Exception:  # noqa: BLE001 - a single bad image must not fail the document
             continue
         assets.append(
-            ParsedAsset(asset_type="image", bbox=bbox, caption=None, image_png=png)
+            ParsedAsset(
+                asset_type="image",
+                bbox=bbox,
+                caption=_find_caption(bbox, blocks or []),
+                image_png=png,
+            )
         )
     return assets
 
@@ -213,7 +283,7 @@ def _parse_page(page: Any, page_number: int, preferred_dpi: int) -> ParsedPage:
     try:
         text = page.extract_text() or ""
         blocks = _extract_blocks(page, width, height)
-        assets = _extract_assets(page, width, height, dpi)
+        assets = _extract_assets(page, width, height, dpi, blocks)
         preview_png = _render_preview(page, dpi)
     except PdfParseError:
         raise

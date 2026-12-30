@@ -106,8 +106,10 @@ export interface SystemInfo {
   capabilities: {
     pdf_parsing: boolean;
     rag_chat: boolean;
+    chemistry: boolean;
     ocr: string;
     ocsr: string;
+    ocsr_available: boolean;
   };
   limits: {
     max_upload_size_mb: number;
@@ -263,4 +265,69 @@ export interface NoteListResponse {
   total: number;
   limit: number;
   offset: number;
+}
+
+
+// ── Chemical structures ───────────────────────────────────────────────────
+
+export type StructureValidationStatus = 'valid' | 'invalid' | 'uncertain' | 'needs_review';
+
+export interface StructureRevisionInfo {
+  smiles: string;
+  note: string | null;
+  at: string | null;
+  source: string | null;
+}
+
+export interface StructureInfo {
+  id: string;
+  document_id: string;
+  page_id: string;
+  page_number: number;
+  asset_id: string;
+  bbox: number[] | null;
+  caption: string | null;
+  ocsr_engine: string;
+  engine_version: string | null;
+  raw_smiles: string | null;
+  corrected_smiles: string | null;
+  effective_smiles: string | null;
+  canonical_smiles: string | null;
+  isomeric_smiles: string | null;
+  inchi: string | null;
+  inchikey: string | null;
+  molecular_formula: string | null;
+  molecular_weight: number | null;
+  validation_status: StructureValidationStatus | string;
+  warnings: string[];
+  revisions: StructureRevisionInfo[];
+  user_corrected: boolean;
+  asset_image_url: string | null;
+  rendered_image_url: string | null;
+  created_at: string;
+}
+
+export interface StructureListResponse {
+  items: StructureInfo[];
+  total: number;
+}
+
+export interface StructureCorrectionInput {
+  smiles: string;
+  note?: string | null;
+}
+
+export interface StructureParseResult {
+  smiles: string;
+  validation_status: StructureValidationStatus | string;
+  valid: boolean;
+  canonical_smiles: string | null;
+  isomeric_smiles: string | null;
+  inchi: string | null;
+  inchikey: string | null;
+  molecular_formula: string | null;
+  molecular_weight: number | null;
+  warnings: string[];
+  rdkit_version: string;
+  svg: string | null;
 }

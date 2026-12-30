@@ -21,6 +21,7 @@ dependencies = [
     "pdfplumber>=0.11.11,<1.0.0",
     "pypdfium2>=5.15.2,<6.0.0",
     "qdrant-client>=1.12.0,<2.0.0",
+    "rdkit>=2024.3.5",
 ]
 
 [project.optional-dependencies]
@@ -29,8 +30,13 @@ dev = [
     "pytest-asyncio>=0.24.0,<1.0.0",
     "ruff>=0.8.0,<1.0.0",
 ]
-chemistry = [
-    "rdkit>=2024.3.5",
+# Optional OCSR engines. These pull heavy ML frameworks and their own model
+# weights/licenses; the core image installs neither (see ADR-0004).
+ocsr-decimer = [
+    "DECIMER",
+]
+ocsr-molscribe = [
+    "molscribe @ git+https://github.com/thomas0809/MolScribe.git",
 ]
 
 [build-system]

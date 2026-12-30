@@ -10,6 +10,8 @@
 > **更新说明（2026-12-27）**：前端技术栈已由 [ADR-0001](../decisions/ADR-0001-architecture.md) 决策调整为复用 `yourwayai/fox` 的 Vite + React 18 + TypeScript + Tailwind + Zustand（`apps/web/`）。本文中出现的 Next.js / shadcn/ui 为初始规划快照，实际实现以 ADR-0001 为准。
 >
 > **解析引擎更新（2026-12-27）**：PDF 解析/渲染默认栈已由 [ADR-0003](../decisions/ADR-0003-pdf-parsing-license.md) 调整为 `pdfplumber` + `pypdfium2`（MIT / BSD-3-Clause / Apache-2.0），不随镜像分发 AGPL 许可的 PyMuPDF；文中 PyMuPDF 相关描述仅作初始规划参考。
+>
+> **化学识别更新（2026-12-30）**：核心化学闭环采用 RDKit（BSD-3-Clause）做 SMILES 校验与 `MolDraw2DSVG` 纯矢量 2D 渲染；候选检测使用 Pillow 启发式；DECIMER / MolScribe 作为可选 OCSR 引擎默认禁用且不进入核心镜像，隔离与许可证核验策略见 [ADR-0004](../decisions/ADR-0004-optional-ocsr-engines.md)。
 
 ------------------------------------------------------------------------
 

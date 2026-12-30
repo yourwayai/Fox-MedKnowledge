@@ -1260,7 +1260,52 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     created_at: nowIso,
     updated_at: nowIso,
   };
-  const state = { docs: [], uploadCalls: 0, jobPolls: 0, listCalls: 0, jobDone: false, noteBodies: [] };
+  const makeStructure = () => ({
+    id: 'struct-e2e-1',
+    document_id: baseDoc.id,
+    page_id: 'page-e2e-1',
+    page_number: 1,
+    asset_id: 'asset-e2e-1',
+    bbox: [50, 220, 220, 320],
+    caption: 'Figure 1. Aspirin structure',
+    ocsr_engine: 'decimer',
+    engine_version: '2.0.0',
+    raw_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+    corrected_smiles: null,
+    effective_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+    canonical_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+    isomeric_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+    inchi: 'InChI=1S/C9H8O4/c1-6(10)13-8-5-3-2-4-7(8)9(11)12/h2-5H,1H3,(H,11,12)',
+    inchikey: 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N',
+    molecular_formula: 'C9H8O4',
+    molecular_weight: 180.159,
+    validation_status: 'valid',
+    warnings: [],
+    revisions: [],
+    user_corrected: false,
+    asset_image_url: `/api/v1/documents/${baseDoc.id}/assets/asset-e2e-1/image`,
+    rendered_image_url: '/api/v1/structures/struct-e2e-1/image?v=raw',
+    created_at: nowIso,
+  });
+  const state = {
+    docs: [],
+    uploadCalls: 0,
+    jobPolls: 0,
+    listCalls: 0,
+    jobDone: false,
+    noteBodies: [],
+    structure: makeStructure(),
+    structurePatches: [],
+    parseBodies: [],
+  };
+  const tinyPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const structureSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="200">' +
+    '<rect width="260" height="200" fill="#ffffff"/>' +
+    '<text x="24" y="104" font-size="14" fill="#111111">RDKit SVG</text></svg>';
   const jobPayload = (patch) => ({
     id: 'job-e2e-1',
     document_id: baseDoc.id,
@@ -1420,6 +1465,64 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
         201
       );
     }
+    if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}/structures`) {
+      return fulfillJson({ items: [state.structure], total: 1 });
+    }
+    if (method === 'GET' && path === '/api/v1/structures/struct-e2e-1/image') {
+      return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: structureSvg });
+    }
+    if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}/assets/asset-e2e-1/image`) {
+      return route.fulfill({ status: 200, contentType: 'image/png', body: tinyPng });
+    }
+    if (method === 'PATCH' && path === '/api/v1/structures/struct-e2e-1') {
+      const body = JSON.parse(request.postData() || '{}');
+      state.structurePatches.push(body);
+      const isAlanine = body.smiles === 'C[C@H](N)C(=O)O';
+      state.structure = {
+        ...state.structure,
+        corrected_smiles: body.smiles,
+        effective_smiles: body.smiles,
+        canonical_smiles: isAlanine ? 'CC(N)C(=O)O' : body.smiles,
+        isomeric_smiles: body.smiles,
+        molecular_formula: isAlanine ? 'C3H7NO2' : 'C9H8O4',
+        molecular_weight: isAlanine ? 89.094 : 180.159,
+        validation_status: 'valid',
+        user_corrected: true,
+        revisions: [
+          ...state.structure.revisions,
+          {
+            smiles: body.smiles,
+            note: body.note || null,
+            at: new Date().toISOString(),
+            source: 'user_correction',
+          },
+        ],
+        rendered_image_url: '/api/v1/structures/struct-e2e-1/image?v=corrected',
+      };
+      return fulfillJson(state.structure);
+    }
+    if (method === 'POST' && path === '/api/v1/structures/struct-e2e-1/validate') {
+      return fulfillJson(state.structure);
+    }
+    if (method === 'POST' && path === '/api/v1/structures/parse') {
+      const body = JSON.parse(request.postData() || '{}');
+      state.parseBodies.push(body);
+      const invalid = String(body.smiles || '').includes('C1CC');
+      return fulfillJson({
+        smiles: body.smiles,
+        validation_status: invalid ? 'invalid' : 'valid',
+        valid: !invalid,
+        canonical_smiles: invalid ? null : body.smiles,
+        isomeric_smiles: invalid ? null : body.smiles,
+        inchi: null,
+        inchikey: null,
+        molecular_formula: invalid ? null : 'C2H6O',
+        molecular_weight: invalid ? null : 46.069,
+        warnings: invalid ? ['RDKit could not parse or sanitize this SMILES.'] : [],
+        rdkit_version: 'e2e-rdkit',
+        svg: invalid ? null : structureSvg,
+      });
+    }
     if (method === 'GET' && path === `/api/v1/documents/${baseDoc.id}/file`) {
       return route.fulfill({
         status: 200,
@@ -1492,6 +1595,95 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     assert.ok(Math.abs(geometry.top - expectedTop) <= 2, `bbox top mismatch: ${geometry.top} vs ${expectedTop}`);
     assert.ok(Math.abs(geometry.width - expectedWidth) <= 2, `bbox width mismatch: ${geometry.width} vs ${expectedWidth}`);
     assert.ok(Math.abs(geometry.height - expectedHeight) <= 2, `bbox height mismatch: ${geometry.height} vs ${expectedHeight}`);
+
+    // 4a) Chemical structure pins + verification drawer (Sprint 3): provenance
+    // labels, crop/RDKit previews, geometry, AI hand-off, manual correction,
+    // quick SMILES parse and pin toggle.
+    const structurePin = page.locator('[data-structure-pin="struct-e2e-1"]');
+    await structurePin.waitFor({ timeout: 5000 });
+    await structurePin.click();
+    await page.locator('[data-structure-drawer]').waitFor({ timeout: 5000 });
+    const drawerText = await page.locator('[data-structure-drawer]').innerText();
+    for (const label of [
+      '结构核验',
+      '机器识别 (OCSR)',
+      'RDKit 计算',
+      '用户已修正',
+      'SMILES 解析成功不代表与原图完全一致',
+      'decimer',
+      '2.0.0',
+      'C9H8O4',
+      'BSYNRYMUTXBXSQ-UHFFFAOYSA-N',
+      'Figure 1. Aspirin structure',
+    ]) {
+      assert.ok(drawerText.includes(label), `structure drawer missing: ${label}`);
+    }
+    await page.waitForTimeout(350);
+    const structureGeometry = await page.evaluate(() => {
+      const canvas = document.querySelector('.fox-pdf-page canvas');
+      const overlay = document.querySelector('[data-structure-bbox="struct-e2e-1"]');
+      if (!canvas || !overlay) return null;
+      const c = canvas.getBoundingClientRect();
+      const b = overlay.getBoundingClientRect();
+      return {
+        canvasW: c.width,
+        canvasH: c.height,
+        left: b.left - c.left,
+        top: b.top - c.top,
+        width: b.width,
+        height: b.height,
+      };
+    });
+    assert.ok(structureGeometry && structureGeometry.canvasW > 100, 'structure bbox must render');
+    assert.ok(
+      Math.abs(structureGeometry.left - (50 / 300) * structureGeometry.canvasW) <= 2 &&
+        Math.abs(structureGeometry.top - (220 / 400) * structureGeometry.canvasH) <= 2 &&
+        Math.abs(structureGeometry.width - (170 / 300) * structureGeometry.canvasW) <= 2 &&
+        Math.abs(structureGeometry.height - (100 / 400) * structureGeometry.canvasH) <= 2,
+      `structure bbox geometry mismatch: ${JSON.stringify(structureGeometry)}`
+    );
+
+    // "Ask AI about this structure" seeds the PDF chat input.
+    await page.locator('[data-ask-structure]').click();
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector('textarea[placeholder="就这篇文档提问…"]');
+        return Boolean(el && el.value && el.value.includes('CC(=O)Oc1ccccc1C(=O)O'));
+      },
+      { timeout: 5000 }
+    );
+
+    // Manual SMILES correction goes through PATCH /structures/{id} and keeps
+    // raw_smiles untouched while updating RDKit-computed fields.
+    await page.locator('[data-structure-smiles-input]').fill('C[C@H](N)C(=O)O');
+    await page.locator('[data-structure-note-input]').fill('Corrected after checking the figure.');
+    await page.locator('[data-save-structure]').click();
+    await page.getByText('C3H7NO2').first().waitFor({ timeout: 5000 });
+    assert.equal(state.structurePatches.length, 1, 'correction must PATCH the structure');
+    assert.equal(state.structurePatches[0].smiles, 'C[C@H](N)C(=O)O');
+    assert.equal(state.structurePatches[0].note, 'Corrected after checking the figure.');
+    const correctedDrawerText = await page.locator('[data-structure-drawer]').innerText();
+    assert.ok(correctedDrawerText.includes('C[C@H](N)C(=O)O'));
+    assert.ok(correctedDrawerText.includes('CC(N)C(=O)O'));
+    assert.ok(correctedDrawerText.includes('Corrected after checking the figure.'));
+
+    // Quick SMILES validation preview (POST /structures/parse, not persisted).
+    await page.locator('[data-structure-parse-input]').fill('CCO');
+    await page.locator('[data-structure-parse-button]').click();
+    await page.locator('[data-structure-parse-result="valid"]').waitFor({ timeout: 5000 });
+    assert.equal(state.parseBodies.length, 1);
+    assert.equal(state.parseBodies[0].smiles, 'CCO');
+    assert.ok(
+      (await page.locator('[data-structure-parse-result="valid"]').innerText()).includes('C2H6O')
+    );
+
+    // Pin toggle hides/restores pins; closing the drawer returns to the page.
+    await page.locator('[data-structure-pins-toggle]').click();
+    assert.equal(await page.locator('[data-structure-pin]').count(), 0);
+    await page.locator('[data-structure-pins-toggle]').click();
+    await page.locator('[data-structure-pin="struct-e2e-1"]').waitFor({ timeout: 5000 });
+    await page.locator('[data-close-structure-drawer]').click();
+    await page.locator('[data-structure-drawer]').waitFor({ state: 'hidden', timeout: 5000 });
 
     // 4b) RAG chat in the left PDF pane: SSE answer, citation click jumps to the
     // cited block, and the Q&A can be saved as a Markdown note.

@@ -221,6 +221,8 @@ class ChemicalStructure(Base):
     ocsr_engine: Mapped[str] = mapped_column(String(40), nullable=False)
     engine_version: Mapped[str | None] = mapped_column(String(80), nullable=True)
     raw_smiles: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # User corrections live in a separate field; raw_smiles is never overwritten.
+    corrected_smiles: Mapped[str | None] = mapped_column(Text, nullable=True)
     canonical_smiles: Mapped[str | None] = mapped_column(Text, nullable=True)
     isomeric_smiles: Mapped[str | None] = mapped_column(Text, nullable=True)
     inchi: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -96,7 +96,7 @@ class ChatAnswerResponse(BaseModel):
 
 class MarkdownChatMessage(BaseModel):
     role: Literal["system", "user", "assistant"]
-    content: str = Field(min_length=1, max_length=200000)
+    content: str = Field(min_length=1, max_length=60000)
 
     @field_validator("content")
     @classmethod
@@ -112,7 +112,15 @@ class MarkdownChatRequest(BaseModel):
     messages: list[MarkdownChatMessage] = Field(min_length=1, max_length=40)
 
     @model_validator(mode="after")
-    def _check_total_size(self) -> MarkdownChatRequest:
+    def _check_payload(self) -> MarkdownChatRequest:
+        for index, message in enumerate(self.messages):
+            if message.role == "system":
+                if index != 0:
+                    raise ValueError("only the first message may use the system role")
+                if len(message.content) > 16000:
+                    raise ValueError(
+                        "system message exceeds the maximum length of 16000 characters"
+                    )
         total = sum(len(message.content) for message in self.messages)
         if total > 60000:
             raise ValueError("messages exceed the maximum total length of 60000 characters")

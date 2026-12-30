@@ -28,6 +28,10 @@ import type {
   ProviderConfigInfo,
   ProviderConfigUpdateInput,
   ProviderTestResult,
+  StructureCorrectionInput,
+  StructureInfo,
+  StructureListResponse,
+  StructureParseResult,
   SystemInfo,
   EmbeddingRebuildResult,
 } from './types';
@@ -303,6 +307,47 @@ export function listNotes(params: { limit?: number; offset?: number; signal?: Ab
 
 export function deleteNote(noteId: string): Promise<void> {
   return request<void>(`/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+}
+
+// ── Chemical structures ───────────────────────────────────────────────────
+
+export function listDocumentStructures(
+  documentId: string,
+  signal?: AbortSignal
+): Promise<StructureListResponse> {
+  return request<StructureListResponse>(
+    `/documents/${encodeURIComponent(documentId)}/structures`,
+    { signal }
+  );
+}
+
+export function getStructure(
+  structureId: string,
+  signal?: AbortSignal
+): Promise<StructureInfo> {
+  return request<StructureInfo>(`/structures/${encodeURIComponent(structureId)}`, { signal });
+}
+
+export function validateStructure(structureId: string): Promise<StructureInfo> {
+  return request<StructureInfo>(
+    `/structures/${encodeURIComponent(structureId)}/validate`,
+    { method: 'POST' }
+  );
+}
+
+export function correctStructure(
+  structureId: string,
+  input: StructureCorrectionInput
+): Promise<StructureInfo> {
+  return jsonRequest<StructureInfo>(
+    `/structures/${encodeURIComponent(structureId)}`,
+    'PATCH',
+    input
+  );
+}
+
+export function parseSmiles(smiles: string): Promise<StructureParseResult> {
+  return jsonRequest<StructureParseResult>('/structures/parse', 'POST', { smiles });
 }
 
 export type { CitationInfo, MarkdownChatMessage };

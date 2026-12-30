@@ -2374,6 +2374,151 @@ ${'后续内容 '.repeat(100)}
       assert.ok(client.includes('/chat/markdown/stream') && client.includes('/notes'));
     });
 
+    await test('API client: chemical structure endpoints (list, detail, validate, correct, parse)', async () => {
+      const api = await server.ssrLoadModule('./src/services/api/client.ts');
+      const calls = [];
+      const prevFetch = globalThis.fetch;
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), init });
+        return new Response(JSON.stringify({ ok: true, items: [], total: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      };
+      try {
+        await api.listDocumentStructures('doc/1');
+        await api.getStructure('st 1');
+        await api.validateStructure('s/1');
+        await api.correctStructure('s 1', { smiles: 'CCO', note: 'fixed' });
+        await api.parseSmiles('CC(=O)O');
+        const find = (method, suffix) =>
+          calls.find((c) => (c.init?.method || 'GET') === method && c.url.endsWith(suffix));
+        assert.ok(find('GET', '/api/v1/documents/doc%2F1/structures'));
+        assert.ok(find('GET', '/api/v1/structures/st%201'));
+        assert.ok(find('POST', '/api/v1/structures/s%2F1/validate'));
+        const patch = find('PATCH', '/api/v1/structures/s%201');
+        assert.deepEqual(JSON.parse(patch.init.body), { smiles: 'CCO', note: 'fixed' });
+        const parse = find('POST', '/api/v1/structures/parse');
+        assert.deepEqual(JSON.parse(parse.init.body), { smiles: 'CC(=O)O' });
+      } finally {
+        globalThis.fetch = prevFetch;
+      }
+    });
+
+    await test('Structure helpers: provenance tags, status labels and AI question', async () => {
+      const helpers = await server.ssrLoadModule('./src/utils/structures.ts');
+      const base = {
+        id: 's1',
+        document_id: 'd1',
+        page_id: 'p1',
+        page_number: 3,
+        asset_id: 'a1',
+        bbox: [10, 20, 110, 90],
+        caption: null,
+        ocsr_engine: 'decimer',
+        engine_version: '2.0.0',
+        raw_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+        corrected_smiles: null,
+        effective_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+        canonical_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+        isomeric_smiles: 'CC(=O)Oc1ccccc1C(=O)O',
+        inchi: null,
+        inchikey: 'BSYNRYMUTXBXSQ-UHFFFAOYSA-N',
+        molecular_formula: 'C9H8O4',
+        molecular_weight: 180.159,
+        validation_status: 'valid',
+        warnings: [],
+        revisions: [],
+        user_corrected: false,
+        asset_image_url: '/api/v1/documents/d1/assets/a1/image',
+        rendered_image_url: '/api/v1/structures/s1/image?v=abc',
+        created_at: '2026-12-30T00:00:00Z',
+      };
+      assert.deepEqual(helpers.structureSourceTags(base), ['ocsr', 'rdkit']);
+      assert.deepEqual(
+        helpers.structureSourceTags({
+          ...base,
+          corrected_smiles: 'CCO',
+          user_corrected: true,
+        }),
+        ['ocsr', 'rdkit', 'user']
+      );
+      assert.deepEqual(
+        helpers.structureSourceTags({
+          ...base,
+          raw_smiles: null,
+          ocsr_engine: 'disabled',
+          canonical_smiles: null,
+          molecular_formula: null,
+          inchikey: null,
+          validation_status: 'needs_review',
+          rendered_image_url: null,
+        }),
+        []
+      );
+      assert.equal(helpers.structureStatusTone('valid'), 'valid');
+      assert.equal(helpers.structureStatusTone('uncertain'), 'uncertain');
+      assert.equal(helpers.structureStatusTone('invalid'), 'invalid');
+      assert.equal(helpers.structureStatusTone('needs_review'), 'review');
+      assert.equal(helpers.structureStatusLabelKey('valid'), '校验通过');
+      assert.equal(helpers.structureStatusLabelKey('needs_review'), '待核验');
+      assert.equal(helpers.isStructureRenderable(base), true);
+      assert.equal(
+        helpers.isStructureRenderable({ ...base, validation_status: 'invalid' }),
+        false
+      );
+      const question = helpers.buildStructureQuestion(base);
+      assert.ok(question.includes('SMILES: CC(=O)Oc1ccccc1C(=O)O'));
+      assert.ok(question.includes('formula: C9H8O4'));
+      assert.ok(question.includes('molecular weight: 180.159'));
+      assert.ok(question.includes('page 3'));
+    });
+
+    await test('S3 frontend: structure pins, verification drawer, corrections and AI hand-off are wired', async () => {
+      const root = process.cwd();
+      const read = (p) => fs.readFileSync(path.join(root, p), 'utf-8');
+
+      const reader = read('src/components/pdf/PdfReader.tsx');
+      assert.ok(reader.includes('useDocumentStructures'), 'reader must fetch document structures');
+      assert.ok(reader.includes('data-structure-pin'), 'reader must render structure pins');
+      assert.ok(reader.includes('data-structure-bbox'), 'reader must outline candidate bboxes');
+      assert.ok(reader.includes('data-structure-pins-toggle'), 'pins must be toggleable');
+      assert.ok(reader.includes('StructureDrawer'), 'reader must host the verification drawer');
+      assert.ok(reader.includes('focusStructure'), 'clicking a pin must select the structure');
+
+      const drawer = read('src/components/chemistry/StructureDrawer.tsx');
+      for (const marker of [
+        'data-structure-drawer',
+        'data-structure-smiles-input',
+        'data-save-structure',
+        'data-revalidate-structure',
+        'data-structure-parse-input',
+        'data-ask-structure',
+        'useCorrectStructure',
+        'useValidateStructure',
+        'parseSmiles',
+        'askAboutStructure',
+        'buildStructureQuestion',
+        '机器识别 (OCSR)',
+        'RDKit 计算',
+        '用户已修正',
+        'SMILES 解析成功不代表与原图完全一致，请结合原始裁剪图核对。',
+      ]) {
+        assert.ok(drawer.includes(marker), `StructureDrawer must include ${marker}`);
+      }
+
+      const chat = read('src/components/pdf/PdfChatPanel.tsx');
+      assert.ok(chat.includes('pendingQuestion') && chat.includes('clearPendingQuestion'));
+      assert.ok(chat.includes('inputRef'), 'PDF chat must focus its textarea for structure questions');
+
+      const store = read('src/store/pdfWorkspaceStore.ts');
+      assert.ok(store.includes('focusStructure') && store.includes('askAboutStructure'));
+
+      const client = read('src/services/api/client.ts');
+      assert.ok(client.includes('/structures/parse') && client.includes('/validate'));
+      assert.ok(client.includes('listDocumentStructures') && client.includes('correctStructure'));
+    });
+
     // --- I18n: full English coverage + runtime language switch ---
     await test('I18n: English dictionary covers every UI string and switches runtime output', async () => {
       const { setI18nLanguage, getI18nLanguage, t, hasEnglishTranslation } = await server.ssrLoadModule(

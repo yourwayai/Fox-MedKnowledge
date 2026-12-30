@@ -112,33 +112,27 @@
 ## Sprint 3：化学结构识别（第 6–8 周）
 
 ### 后端化学 Pipeline（`backend/`）
-- [ ] **S3-1** 完善 PDF 页面图表/图像提取与裁剪图上传（保留 `document_id`、`page_id`、`bbox`、`caption`）
-- [ ] **S3-2** 实现化学结构候选区域检测器（过滤明显非结构图片，标注 `asset_type=chemical_candidate`）
-- [ ] **S3-3** 实现 `OCSRProvider` 具体适配器与降级机制：
-  - DECIMER 可选适配器（独立可选依赖与部署说明，核验模型权重与许可证）
-  - MolScribe 可选适配器评估与接入说明
-  - 未安装/禁用引擎时返回“能力不可用”状态，绝不拖垮主 PDF 解析任务
-- [ ] **S3-4** 实现 `ChemistryValidator`（RDKit）：
-  - SMILES 语法解析、sanitization、规范化 SMILES、isomeric SMILES、InChI / InChIKey
-  - 分子式与分子量计算
-  - 校验状态分层：`valid` / `invalid` / `uncertain` / `needs_review`（含 warnings）
-  - 2D 结构渲染图输出（SVG/PNG）
-- [ ] **S3-5** 实现 Chemical Structures API：
+- [x] **S3-1** 完善 PDF 页面图表/图像提取与裁剪图上传：`pdf_parser.py` 新增邻近图注/表注识别（`Figure` / `Scheme` / `Table` / `图` / `表` 等，写入 `DocumentAsset.caption`）与重叠区域去重；裁剪图仍保留 `document_id`、`page_id`、`bbox`、`caption` 并经 StorageProvider 上传
+- [x] **S3-2** 实现化学结构候选区域检测器（`services/chemistry/candidate_detector.py`）：基于 Pillow 的轻量启发式（尺寸、宽高比、背景白度、墨迹密度、边缘密度、色彩丰富度、中心墨迹占比），过滤照片、纯色块、边框装饰等非结构图片，标注 `asset_type=chemical_candidate` 并在结构 `validation_details.candidate` 记录分数/原因/指标；检测结果不依赖重 ML 模型
+- [x] **S3-3** 实现 `OCSRProvider` 抽象、`DisabledOCSRProvider`（默认，返回能力不可用与警告）与可选 DECIMER / MolScribe 封装（`adapters/ocsr/optional.py`，仅在调用时导入重依赖，严格隔离在 `ocsr-decimer` / `ocsr-molscribe` extra 中，核心镜像不安装）；未安装/禁用/调用异常时记录 warning 并标记 `needs_review`，绝不拖垮主 PDF 解析任务；解析成功后自动为候选资产创建 `chemical_structures` 行
+  - [ ] 真实 DECIMER / MolScribe 安装、预训练权重许可证核验与识别评估（第二段，见 [ADR-0004](decisions/ADR-0004-optional-ocsr-engines.md)）
+- [x] **S3-4** 实现 `ChemistryValidator`（RDKit，`services/chemistry/validator.py`）：SMILES 解析与 sanitization、规范化 SMILES、isomeric SMILES、InChI / InChIKey、分子式与分子量；校验状态分层 `valid` / `invalid` / `uncertain` / `needs_review`（盐/混合物/通配符 R-group 等给出 warnings）；2D 结构渲染使用 `MolDraw2DSVG` 输出纯矢量 SVG（无需 Cairo/X11），RDKit 已移入核心依赖并在 Docker CI 冒烟中验证
+- [x] **S3-5** 实现 Chemical Structures API：
   - `GET /api/v1/documents/{id}/structures`、`GET /api/v1/structures/{id}`
   - `POST /api/v1/structures/{id}/validate`
-  - `POST /api/v1/structures/parse`（解析用户输入的 SMILES）
-  - `PATCH /api/v1/structures/{id}`（人工修正 SMILES，保留 `raw_smiles` 与独立修订记录）
-  - `GET /api/v1/structures/{id}/image`
-- [ ] **S3-6** 建立首版化学与文档评估集（仅使用明确授权/开源样本）及评估脚本（分子图规范化精确匹配、立体化学单独统计、RDKit 解析成功率）
+  - `POST /api/v1/structures/parse`（校验用户输入的 SMILES 并返回 RDKit 属性 + SVG，不落库）
+  - `PATCH /api/v1/structures/{id}`（人工修正写入独立字段 `corrected_smiles`，保留 `raw_smiles` 不可覆盖；修订历史写入 `validation_details.revisions` 审计记录；非法 SMILES 返回 422）
+  - `GET /api/v1/structures/{id}/image`（SVG，支持尺寸参数，`nosniff`）
+  - 迁移 `0003_structure_corrections` 新增 `chemical_structures.corrected_smiles`（仍为 12 张表）；所有接口按 `document.user_id` 做归属校验
+- [ ] **S3-6** 建立首版化学与文档评估集（仅使用明确授权/开源样本）及评估脚本（分子图规范化精确匹配、立体化学单独统计、RDKit 解析成功率）——第二段，当前仅在 ADR-0004 记录评估口径
 
 ### 前端化学结构交互（`apps/web/`）
-- [ ] **S3-7** 在 `PdfReader` 页面叠加化学结构候选标记 Pins（可开关）
-- [ ] **S3-8** 新增 `components/chemistry/` 结构核验抽屉：
-  - 对比展示原始裁剪图与 RDKit 渲染 2D 图
-  - 明确区分信息来源标签：`机器识别 (OCSR)` / `RDKit 计算` / `用户已修正`
-  - 展示引擎版本、原始 SMILES、规范化 SMILES、分子式、分子量、校验状态与警告
-  - 提供“人工修正 SMILES”（后续可选评估 Ketcher 编辑器）与“询问 AI 解释该结构”
-- [ ] **S3-9** 补充化学模块单测、集成测试与界面免责声明（“SMILES 解析成功不代表与原图完全一致”）
+- [x] **S3-7** 在 `PdfReader` 页面叠加化学结构候选标记 Pins（可开关，`data-structure-pin` / `data-structure-bbox`），复用 ADR-0002 `bbox` 缩放公式定位；点击 Pin 打开核验抽屉并高亮对应候选区域
+- [x] **S3-8** 新增 `components/chemistry/StructureDrawer.tsx` 结构核验抽屉：
+  - 对比展示原始裁剪图与 RDKit 渲染 2D SVG 图
+  - 明确区分信息来源标签：`机器识别 (OCSR)` / `RDKit 计算` / `用户已修正`，并分区块展示引擎版本、原始 SMILES、规范化/立体化学 SMILES、分子式、分子量、InChIKey、校验状态与警告
+  - 提供“人工修正 SMILES”（含备注、保存修正、重新校验、修订记录）、“SMILES 快速校验（不保存）”（调用 `/structures/parse` 预览 2D 结构）与“询问 AI 解释该结构”（填充并聚焦 `PdfChatPanel` 提问框，不自动发送）
+- [x] **S3-9** 补充化学模块单测与集成测试（`test_chemistry_validator.py`、`test_candidate_detector.py`、`test_ocsr.py`、`test_structures_api.py`、流水线候选/降级/低置信度测试、迁移 0003 与 PostgreSQL 往返测试）；界面显著位置加入免责声明“SMILES 解析成功不代表与原图完全一致，请结合原始裁剪图核对。”；浏览器 E2E 覆盖 Pin 几何位置、来源标签、人工修正、快速校验与 AI 提问交接
 
 ---
 

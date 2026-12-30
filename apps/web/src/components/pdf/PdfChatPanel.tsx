@@ -79,6 +79,8 @@ const PdfChatPanel: React.FC = () => {
   const { t } = useI18n();
   const openDocumentId = usePdfWorkspaceStore((s) => s.openDocumentId);
   const focusCitation = usePdfWorkspaceStore((s) => s.focusCitation);
+  const pendingQuestion = usePdfWorkspaceStore((s) => s.pendingQuestion);
+  const clearPendingQuestion = usePdfWorkspaceStore((s) => s.clearPendingQuestion);
   const setIsSettingsOpen = useAppStore((s) => s.setIsSettingsOpen);
 
   const [documentTitle, setDocumentTitle] = useState('');
@@ -93,6 +95,7 @@ const PdfChatPanel: React.FC = () => {
 
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Reset chat and open a fresh backend session whenever the open document changes.
   useEffect(() => {
@@ -136,6 +139,14 @@ const PdfChatPanel: React.FC = () => {
     const element = listRef.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, [messages]);
+
+  // Structure drawer "Ask AI" action seeds the question input without auto-sending.
+  useEffect(() => {
+    if (!pendingQuestion) return;
+    setDraft(pendingQuestion.text);
+    clearPendingQuestion();
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [pendingQuestion, clearPendingQuestion]);
 
   const handleSend = useCallback(async () => {
     const question = draft.trim();
@@ -491,6 +502,7 @@ const PdfChatPanel: React.FC = () => {
       <div className="border-t border-neutral-200 p-2.5 dark:border-neutral-800">
         <div className="flex items-end gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50/60 px-2.5 py-2 focus-within:border-fox-orange dark:border-neutral-700 dark:bg-neutral-900/40">
           <textarea
+            ref={inputRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {

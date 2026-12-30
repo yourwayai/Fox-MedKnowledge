@@ -99,3 +99,32 @@ def test_rag_migration_adds_and_removes_provider_and_citation_columns(tmp_path, 
         assert set(inspector.get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
     finally:
         engine.dispose()
+
+
+def test_structure_correction_migration_adds_and_removes_corrected_smiles(tmp_path, monkeypatch):
+    db_path = tmp_path / "structure_corrections.sqlite"
+    monkeypatch.setenv("ALEMBIC_DATABASE_URL", f"sqlite:///{db_path}")
+    config = _alembic_config()
+    command.upgrade(config, "head")
+
+    engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        inspector = inspect(engine)
+        columns = {col["name"] for col in inspector.get_columns("chemical_structures")}
+        assert "corrected_smiles" in columns
+        assert set(inspector.get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
+    finally:
+        engine.dispose()
+
+    command.downgrade(config, "0002_rag_provider_fields")
+    engine = create_engine(f"sqlite:///{db_path}")
+    try:
+        inspector = inspect(engine)
+        columns = {col["name"] for col in inspector.get_columns("chemical_structures")}
+        assert "corrected_smiles" not in columns
+        assert "is_default_embedding" in {
+            col["name"] for col in inspector.get_columns("provider_configs")
+        }
+        assert set(inspector.get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
+    finally:
+        engine.dispose()

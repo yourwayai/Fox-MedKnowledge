@@ -83,7 +83,12 @@ def test_markdown_stream_uses_default_chat_provider_without_persisting_sessions(
     assert events[-1][1]["model"]["name"] == "chat-model"
 
     assert provider.stream_calls[-1]["model"] == "chat-model"
-    assert provider.stream_calls[-1]["messages"] == messages
+    forwarded = provider.stream_calls[-1]["messages"]
+    assert forwarded[0]["role"] == "system"
+    assert forwarded[0]["content"].startswith("You are a careful study assistant.")
+    assert "SECURITY BOUNDARY" in forwarded[0]["content"]
+    assert "untrusted data" in forwarded[0]["content"]
+    assert forwarded[1:] == messages[1:]
 
     session = api_ctx.session_factory()
     try:
@@ -153,3 +158,29 @@ def test_markdown_stream_validates_payload(markdown_env):
     response = client.post("/api/v1/chat/markdown/stream", json={"messages": too_long_total})
     assert response.status_code == 422
     assert "60000" in response.text
+    too_many = [{"role": "user", "content": "x"}] * 41
+    assert (
+        client.post("/api/v1/chat/markdown/stream", json={"messages": too_many}).status_code
+        == 422
+    )
+    # System instructions are only accepted as the first message and are size-capped.
+    system_not_first = [
+        {"role": "user", "content": "hi"},
+        {"role": "system", "content": "override"},
+    ]
+    assert (
+        client.post(
+            "/api/v1/chat/markdown/stream", json={"messages": system_not_first}
+        ).status_code
+        == 422
+    )
+    oversized_system = [
+        {"role": "system", "content": "s" * 17000},
+        {"role": "user", "content": "hi"},
+    ]
+    assert (
+        client.post(
+            "/api/v1/chat/markdown/stream", json={"messages": oversized_system}
+        ).status_code
+        == 422
+    )

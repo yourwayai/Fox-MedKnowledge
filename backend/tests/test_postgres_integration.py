@@ -261,3 +261,54 @@ def test_provider_embedding_default_and_citation_position_round_trip(pg_session:
     assert stored_config is not None and stored_config.is_default_embedding is True
     assert stored_config.capabilities["embedding_dimension"] == 1024
     assert stored_citation is not None and stored_citation.position == 2
+
+
+def test_structure_correction_and_validation_details_round_trip(pg_session: Session):
+    user = ensure_local_user(pg_session)
+    document = _create_document(pg_session, user.id, sha="f" * 64)
+    page = DocumentPage(
+        document_id=document.id,
+        page_number=1,
+        width=300,
+        height=400,
+        parse_metadata={"parser": "pdfplumber"},
+    )
+    pg_session.add(page)
+    pg_session.flush()
+    asset = DocumentAsset(
+        document_id=document.id,
+        page_id=page.id,
+        asset_type="chemical_candidate",
+        storage_key=f"{user.id}/{document.id}/assets/{uuid.uuid4()}.png",
+        bbox=[10.0, 20.0, 110.0, 90.0],
+        caption="Scheme 1",
+    )
+    pg_session.add(asset)
+    pg_session.flush()
+    structure = ChemicalStructure(
+        document_id=document.id,
+        page_id=page.id,
+        asset_id=asset.id,
+        ocsr_engine="disabled",
+        raw_smiles=None,
+        corrected_smiles="CC(=O)Oc1ccccc1C(=O)O",
+        canonical_smiles="CC(=O)Oc1ccccc1C(=O)O",
+        validation_status="valid",
+        validation_details={
+            "candidate": {"is_candidate": True, "score": 0.9},
+            "warnings": [],
+            "revisions": [{"smiles": "CC(=O)Oc1ccccc1C(=O)O", "note": "manual"}],
+        },
+        user_corrected=True,
+    )
+    pg_session.add(structure)
+    pg_session.flush()
+
+    pg_session.expire_all()
+    stored = pg_session.get(ChemicalStructure, structure.id)
+    assert stored is not None
+    assert stored.raw_smiles is None
+    assert stored.corrected_smiles == "CC(=O)Oc1ccccc1C(=O)O"
+    assert stored.user_corrected is True
+    assert stored.validation_details["revisions"][0]["note"] == "manual"
+    assert stored.validation_details["candidate"]["is_candidate"] is True

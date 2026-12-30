@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  FlaskConical,
   List,
   Loader2,
   ZoomIn,
@@ -21,9 +22,11 @@ import {
   useDocument,
   useDocumentBlocks,
   useDocumentPage,
+  useDocumentStructures,
 } from '../../services/api/queries';
 import { usePdfWorkspaceStore } from '../../store/pdfWorkspaceStore';
 import { scaleBboxToViewport } from '../../utils/bbox';
+import StructureDrawer from '../chemistry/StructureDrawer';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -41,6 +44,7 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
 
   const documentQuery = useDocument(documentId);
   const blocksQuery = useDocumentBlocks(documentId);
+  const structuresQuery = useDocumentStructures(documentId);
 
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [pdfLoading, setPdfLoading] = useState(true);
@@ -54,6 +58,7 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
   const [pdfPageSize, setPdfPageSize] = useState({ width: 0, height: 0 });
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [showOverlay, setShowOverlay] = useState(true);
+  const [showStructurePins, setShowStructurePins] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -86,6 +91,39 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
 
   const citation = usePdfWorkspaceStore((s) => s.citation);
   const citationNonce = citation?.nonce ?? 0;
+  const selectedStructureId = usePdfWorkspaceStore((s) => s.selectedStructureId);
+  const focusStructure = usePdfWorkspaceStore((s) => s.focusStructure);
+  const clearSelectedStructure = usePdfWorkspaceStore((s) => s.clearSelectedStructure);
+
+  const structures = useMemo(
+    () => structuresQuery.data?.items ?? [],
+    [structuresQuery.data]
+  );
+  const currentPageStructures = useMemo(
+    () =>
+      structures.filter(
+        (structure) =>
+          structure.page_number === pageNumber &&
+          Array.isArray(structure.bbox) &&
+          structure.bbox.length === 4
+      ),
+    [structures, pageNumber]
+  );
+  const selectedStructure = useMemo(
+    () => structures.find((structure) => structure.id === selectedStructureId) ?? null,
+    [structures, selectedStructureId]
+  );
+
+  // Close the drawer if a reparse removed the selected structure.
+  useEffect(() => {
+    if (
+      selectedStructureId &&
+      structuresQuery.isSuccess &&
+      !structures.some((structure) => structure.id === selectedStructureId)
+    ) {
+      clearSelectedStructure();
+    }
+  }, [selectedStructureId, structuresQuery.isSuccess, structures, clearSelectedStructure]);
 
   // Jump to the cited page and highlight its block/bbox when a citation is clicked.
   useEffect(() => {
@@ -341,6 +379,27 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
             {showOverlay ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
             <span className="hidden lg:inline">{t('高亮框')}</span>
           </button>
+
+          <button
+            type="button"
+            data-structure-pins-toggle="true"
+            onClick={() => setShowStructurePins((visible) => !visible)}
+            aria-pressed={showStructurePins}
+            title={t('结构标记')}
+            className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors ${
+              showStructurePins
+                ? 'bg-orange-50 text-fox-darkOrange dark:bg-orange-950/40 dark:text-fox-orange'
+                : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+            }`}
+          >
+            <FlaskConical className="h-4 w-4" />
+            <span className="hidden lg:inline">{t('结构标记')}</span>
+            {structures.length > 0 && (
+              <span className="rounded-full bg-white/70 px-1 text-[10px] tabular-nums dark:bg-neutral-900/60">
+                {structures.length}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -490,10 +549,61 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
                       />
                     );
                   })()}
+                {showStructurePins &&
+                  pageSize.width > 0 &&
+                  viewportSize.width > 0 &&
+                  currentPageStructures.map((structure) => {
+                    const rect = scaleBboxToViewport(structure.bbox, pageSize, viewportSize);
+                    if (!rect) return null;
+                    const selected = structure.id === selectedStructureId;
+                    const index = structures.findIndex((item) => item.id === structure.id) + 1;
+                    return (
+                      <React.Fragment key={structure.id}>
+                        <div
+                          data-structure-bbox={structure.id}
+                          data-structure-selected={selected ? 'true' : 'false'}
+                          className={`fox-pdf-bbox pointer-events-none absolute border-2 border-dashed transition-colors ${
+                            selected
+                              ? 'z-20 border-fox-orange bg-orange-400/15'
+                              : 'z-10 border-emerald-500/50 bg-emerald-400/5'
+                          }`}
+                          style={{
+                            left: `${rect.left}px`,
+                            top: `${rect.top}px`,
+                            width: `${rect.width}px`,
+                            height: `${rect.height}px`,
+                          }}
+                        />
+                        <button
+                          type="button"
+                          data-structure-pin={structure.id}
+                          data-structure-selected={selected ? 'true' : 'false'}
+                          onClick={() => focusStructure(structure.id)}
+                          title={t('查看结构 {index}', { index })}
+                          className={`absolute z-30 inline-flex h-6 items-center gap-0.5 rounded-full border px-1.5 text-[10px] font-semibold shadow-sm transition-colors ${
+                            selected
+                              ? 'border-fox-orange bg-fox-orange text-white'
+                              : 'border-emerald-500/60 bg-white text-emerald-700 hover:bg-emerald-50 dark:bg-neutral-900 dark:text-emerald-300'
+                          }`}
+                          style={{
+                            left: `${Math.max(rect.left + 4, 4)}px`,
+                            top: `${Math.max(rect.top + 4, 4)}px`,
+                          }}
+                        >
+                          <FlaskConical className="h-3 w-3" />
+                          {index}
+                        </button>
+                      </React.Fragment>
+                    );
+                  })}
               </div>
             </div>
           )}
         </div>
+
+        {selectedStructure && (
+          <StructureDrawer structure={selectedStructure} onClose={clearSelectedStructure} />
+        )}
       </div>
     </div>
   );

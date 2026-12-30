@@ -28,6 +28,7 @@ from app.schemas.chat import (
     CitationResponse,
     MarkdownChatRequest,
 )
+from app.services.chat.prompts import build_markdown_messages
 from app.services.chat.service import (
     ChatServiceError,
     generate_answer,
@@ -387,7 +388,9 @@ async def stream_markdown_chat(
             detail=exc.message,
         ) from None
 
-    messages = [{"role": message.role, "content": message.content} for message in payload.messages]
+    messages = build_markdown_messages(
+        [{"role": message.role, "content": message.content} for message in payload.messages]
+    )
     generator = stream_plain_answer(
         provider=provider,
         messages=messages,
