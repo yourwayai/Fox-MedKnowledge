@@ -1,7 +1,7 @@
 {
   "name": "fox-medknowledge",
   "private": true,
-  "version": "0.2.5",
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "homepage": "https://foxai.app.tc/",

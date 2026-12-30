@@ -1,0 +1,55 @@
+name: Screenshots (real Compose stack)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    name: Capture real-stack screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install PDF generator dependency
+        run: pip install pillow
+      - name: Build synthetic smoke PDF
+        run: python scripts/ci/make_smoke_pdf.py /tmp/fox-smoke/smoke.pdf
+      - name: Prepare .env with a valid Fernet key for the mock provider
+        run: |
+          cp .env.example .env
+          FERNET_KEY=$(python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())")
+          FERNET_KEY="$FERNET_KEY" python -c "import os; from pathlib import Path; p=Path('.env'); p.write_text(p.read_text().replace('APP_ENCRYPTION_KEY=replace-with-fernet-key', 'APP_ENCRYPTION_KEY=' + os.environ['FERNET_KEY']))"
+      - name: Start stack with mock LLM sidecar
+        run: docker compose -f docker-compose.yml -f scripts/ci/docker-compose.screenshots.yml up -d --build
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Capture screenshots
+        working-directory: apps/web
+        run: >
+          node scripts/capture-screenshots.mjs
+          --base-url http://localhost:3000
+          --pdf /tmp/fox-smoke/smoke.pdf
+          --out-dir ../../docs/assets/screenshots
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: docs/assets/screenshots/*.png
+          if-no-files-found: error
+      - name: Show compose logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f scripts/ci/docker-compose.screenshots.yml logs --no-color | tail -n 400
+      - name: Tear down stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f scripts/ci/docker-compose.screenshots.yml down -v
