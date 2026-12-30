@@ -139,7 +139,7 @@
 
 ## Sprint 4：稳定性、安全与 `v0.1.0` 发布（第 9–12 周）
 
-- [x] **S4-1** 完善 E2E 测试：Playwright 覆盖上传 → 解析 → 阅读 → 提问 → 点击引用定位 → 化学结构 Pins/核验抽屉/人工修正/快速 SMILES 校验/询问 AI；新增 CI `compose-smoke` job 在 GitHub Actions 真实启动 `web/nginx + api + worker + postgres + redis + qdrant + minio + minio-init` 全栈，校验 `/health`、`system/info`、`.mjs` MIME、上传合成 PDF → worker 解析就绪 → blocks/assets/structures → RDKit SVG 响应头 → 人工修正 → 重解析保留修正 → Range 206 → 删除清理
+- [x] **S4-1** 完善 E2E 测试：Playwright 覆盖上传 → 解析 → 阅读 → 提问 → 点击引用定位 → 化学结构 Pins/核验抽屉/人工修正/快速 SMILES 校验/询问 AI；新增 CI `compose-smoke` job 在 GitHub Actions 真实启动 `web/nginx + api + worker + postgres + redis + qdrant + minio + minio-init` 全栈，校验 `/health`、`system/info`、`.mjs` MIME、上传合成 PDF → worker 解析就绪 → blocks/assets/structures → RDKit SVG 响应头 → 人工修正 → 重解析保留修正 → Range 206 → 删除清理；该 job 在首次真实联调中发现并修复：上游 MinIO 镜像下架（改用维护中的 S3 兼容分支 `pgsty/silo`）、API 容器未自动执行迁移与镜像缺少 `alembic` 文件、空 `DEFAULT_EMBEDDING_DIMENSION=` 导致配置解析失败、生产镜像缺少 `packaging` 与 `redis-py>=6.1`
 - [ ] **S4-2** 安全测试专项：越权访问（`user_id` 隔离）、恶意/畸形 PDF、超大文件/超页数、Prompt Injection 回归、日志与响应零密钥泄漏（已完成：SVG `nosniff` + CSP、`/chat/markdown/stream` 输入上限与安全边界、结构归属与删除级联测试、`SECURITY.md` 记录未来 `accounts` 模式 SSRF 策略；待：独立安全审计与依赖漏洞扫描）
 - [ ] **S4-3** 压测与回归：删除级联（PG + MinIO + Qdrant）、任务重试/取消/幂等、固定样本解析回归基线
 - [ ] **S4-4** 补齐文档与部署指南：
