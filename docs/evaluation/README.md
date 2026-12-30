@@ -37,7 +37,7 @@ Outputs:
   candidates; pass with `--labels` to compute precision, per-source precision,
   split quality and OCSR-usable crops
 - `docs/evaluation/reports/candidate-label-audit.md` — label audit, recall spot
-  check and residual reading-order sampling
+  check, residual reading-order sampling and the v0.2.1 bracket-stroke fix
 - `docs/evaluation/ocsr-references.yaml` + `backend/scripts/evaluate_ocsr_crops.py`
   — real-crop OCSR evaluation (optional `ocsr-decimer` extra); outputs
   `reports/ocsr-decimer-predictions.jsonl`, `reports/ocsr-decimer-summary.json`
@@ -54,11 +54,11 @@ Each document is parsed in a fresh subprocess with production parser settings
 | Parser-detected two-column pages | 0 / 210 | **116 / 210** |
 | Block-heuristic column-interleave pairs | 1623 | **50 (-96.9%)** |
 | Raster + vector assets extracted | 245 | **327 (245 raster + 82 vector)** |
-| Chemical candidates (heuristic) | 90 | **111** |
-| Candidate precision (111 labeled) | — | **75.7% (84 TP / 27 FP)** |
-| Precision by source | — | **raster 76.7% (69/90), vector 71.4% (15/21)** |
-| OCSR-usable crops (`single` + `good_split`) | — | **72 / 111 (64.9%)** |
-| `mdpi-curcumin-2014` assets / candidates | 0 / 0 | **21 / 17** |
+| Chemical candidates (heuristic) | 90 | **113** |
+| Candidate precision (113 labeled) | — | **76.1% (86 TP / 27 FP)** |
+| Precision by source | — | **raster 76.7% (69/90), vector 73.9% (17/23)** |
+| OCSR-usable crops (`single` + `good_split`) | — | **74 / 113 (65.5%)** |
+| `mdpi-curcumin-2014` assets / candidates | 0 / 0 | **21 / 19** |
 | Invalid/out-of-page bboxes | 0 | **0** |
 | Empty-text pages | 0 | **0** |
 | Parse time P50 / P95 / max | 1.44 / 1.98 / 2.14 s | **1.60 / 2.36 / 2.39 s** |
@@ -83,29 +83,32 @@ and the label audit
 2. **Vector figure extraction (implemented, labeled).** `pdfplumber.images` only
    yields raster XObjects, so vector-drawn chemical structures (curcumin review
    22 pages: 0 assets) were invisible. Clustering vector primitives + atom-label
-   expansion + 216 DPI crops raised curcumin to 21 assets / 17 candidates; all
-   111 candidates are now manually labeled: vector precision 71.4% (15/21) vs
-   raster 76.7% (69/90), and 10 of 15 vector TPs are **good splits** of
+   expansion + 216 DPI crops raised curcumin to 21 assets / 19 candidates; all
+   113 candidates are manually labeled: vector precision 73.9% (17/23) vs
+   raster 76.7% (69/90), and 11 of 17 vector TPs are **good splits** of
    multi-compound schemes into single molecules.
 3. **Candidate false positives (measured, thresholds kept).** FP categories:
    schematic 7, mixed_figure 5, pathway 4, photo 3, decorative 2, plot 2,
    other 2, bar_chart 1, partial_molecule 1. Most FPs come from biology figures
    in papers with few structures. Recall spot check on curcumin scheme pages:
-   12/14 structures detected (85.7%), 10/14 OCSR-usable; both misses are vector
-   crops with square brackets rejected by `dominant_axis_or_table_lines`
-   (220 assets rejected by that rule, only 2 are structures → no global
-   loosening).
-4. **Real-crop OCSR evaluation (done, DECIMER 3.0.0).** On the 72 OCSR-usable
-   crops (59 raster + 13 vector): RDKit-valid 71/72 (98.6%), reference exact
-   4/5, latency mean 1.78 s / P50 1.01 s, peak RSS 1540 MB. Vector
-   `good_split` 8/10 correct (including 3 charge states and a protein adduct as
-   wildcard); raster visual sample 9/12 correct. 216 DPI vector crops are not
-   dramatically more accurate than 108 DPI raster crops on these samples — the
-   value of vector extraction is coverage (0 → 21 assets in the curcumin
-   review) and single-molecule isolation. Errors are chemistry-specific
+   14/14 structures detected (100%), 12/14 OCSR-usable. The 2 crops missed in
+   v0.2.0 (vector crops with square brackets rejected by
+   `dominant_axis_or_table_lines`) are recovered by the v0.2.1 bracket-stroke
+   exception (all long vertical strokes must be ``[``/``]`` serif strokes;
+   corpus check: 111 → 113 candidates, 0 lost, 0 new false positives; 220
+   axis-only rejections → 218).
+4. **Real-crop OCSR evaluation (done, DECIMER 3.0.0).** On the 74 OCSR-usable
+   crops (59 raster + 15 vector): RDKit-valid 73/74 (98.6%), reference exact
+   5/6, latency mean 1.76 s / P50 1.01 s, peak RSS 1463 MB. Vector
+   `good_split` 9/11 correct (including 3 charge states and a protein adduct as
+   wildcard; the recovered `p5:a0` enol curcumin matches exactly, `p4:a1` boron
+   complex is plausible); raster visual sample 9/12 correct. 216 DPI vector
+   crops are not dramatically more accurate than 108 DPI raster crops on these
+   samples — the value of vector extraction is coverage (0 → 21 assets in the
+   curcumin review) and single-molecule isolation. Errors are chemistry-specific
    (hallucinated `[Cu]`, lost radical, degenerate output on labelled metal
-   complexes) → next: optional `--profile ocsr-decimer` sidecar + post-OCSR
-   sanity check, then notes editing/export.
+   complexes) → post-OCSR sanity checks, optional `--profile ocsr-decimer`
+   sidecar with warmup, and notes editing/export are implemented.
 
 ## Manual candidate labeling
 

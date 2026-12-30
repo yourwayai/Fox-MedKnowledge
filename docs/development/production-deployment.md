@@ -1,4 +1,4 @@
-# Production Deployment Guide (v0.2.0)
+# Production Deployment Guide (v0.2.1)
 
 This guide covers a hardened single-host self-hosted deployment of
 Fox-MedKnowledge with Docker Compose. The default `docker-compose.yml` is a
@@ -225,7 +225,7 @@ After restoring, run `docker compose start api worker` and verify
 
 ```bash
 # 1) Back up first (see above)
-git fetch --tags && git checkout v0.2.0   # or the desired release tag
+git fetch --tags && git checkout v0.2.1   # or the desired release tag
 # 2) Build and start; the API container runs `alembic upgrade head` automatically
 docker compose build
 docker compose up -d
@@ -281,14 +281,32 @@ ML-free and never reloads the model per crop.
    > `OCSR_SIDECAR_TOKEN` on both sides if you use a token). Recreate
    > `api`/`worker` after changing `.env` (`docker compose up -d`).
 
+   The profile also starts a one-shot `ocsr-decimer-warmup` service that calls
+   `POST /warmup` once, so weights are downloaded and the model is loaded
+   before the first parse. **On the first start this takes ~3 minutes**; wait
+   until `docker compose --profile ocsr-decimer ps -a` shows
+   `ocsr-decimer-warmup` exited with code 0, or until
+   `docker compose exec ocsr-decimer python -c "import urllib.request,json;print(json.load(urllib.request.urlopen('http://127.0.0.1:8000/health'))['model_loaded'])"`
+   prints `True`, before uploading the first PDF. Manual warmup is the same
+   command the one-shot service runs:
+   `docker compose exec ocsr-decimer python -m app.ocsr_sidecar.warmup`.
+
+   > **Cold-start timeout trap:** the worker's default
+   > `OCSR_SIDECAR_TIMEOUT_SECONDS` is 30 s, while the first cold call can take
+   > ~3 min. If a PDF is parsed before warmup finishes, those structures are
+   > saved as `needs_review` (the parse itself still succeeds) — reparse after
+   > warmup, or temporarily set `OCSR_SIDECAR_TIMEOUT_SECONDS=300` for the
+   > first run. `GET /health` returns `model_loaded: true|false` so scripts and
+   > orchestrators can wait for readiness.
+
 4. **Memory / disk:** measured DECIMER 3.0.0 CPU peak RSS is ~1.5 GB per
    process; the Compose service sets `mem_limit: 4g` and budget **3–4 GB** for
    the sidecar host. Model weights (~790 MB zip, ~807 MB unpacked) are
-   downloaded on the first `/recognize` call into the `ocsr_models` volume
-   (`PYSTOW_HOME=/models` → `/models/DECIMER-V3/decimer_v3_onnx`). On a Linux
-   x86_64 container the first call took ~2 min 49 s (download ~4 MB/s + unpack
-   + model load) and warm calls take ~1.4–1.5 s; the image is ~1.2 GB. For
-   offline deployments pre-populate the volume with
+   downloaded on the first `/warmup` or `/recognize` call into the `ocsr_models`
+   volume (`PYSTOW_HOME=/models` → `/models/DECIMER-V3/decimer_v3_onnx`). On a
+   Linux x86_64 container the first call took ~2 min 49 s (download ~4 MB/s +
+   unpack + model load) and warm calls take ~1.4–1.5 s; the image is ~1.2 GB.
+   For offline deployments pre-populate the volume with
    `/models/DECIMER-V3/decimer_v3_onnx/{encoder.onnx,encoder.onnx.data,step.onnx,step.onnx.data,decimer3.json}`
    (or set `DECIMER_MODEL_DIR` to a directory containing `decimer_v3_onnx/`,
    which makes DECIMER never download).

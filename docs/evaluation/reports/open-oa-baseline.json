@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T07:17:47.419541+00:00",
+  "generated_at": "2026-12-30T09:26:00.703082+00:00",
   "manifest": "docs/evaluation/open-oa-corpus.yaml",
   "environment": {
     "python": "3.13.12",
@@ -12,21 +12,21 @@
     "failed_documents": 0,
     "total_pages": 210,
     "parse_time_seconds": {
-      "p50": 1.8062,
-      "p95": 2.8332,
-      "max": 2.8656,
-      "mean": 1.8447
+      "p50": 1.5178,
+      "p95": 2.1178,
+      "max": 2.2228,
+      "mean": 1.5389
     },
     "peak_rss_mb": {
-      "p50": 247.25,
-      "p95": 278.1,
-      "max": 281.4
+      "p50": 249.35,
+      "p95": 277.38,
+      "max": 279.8
     },
     "total_assets": 327,
     "total_raster_assets": 245,
     "total_vector_assets": 82,
     "documents_with_zero_assets": [],
-    "total_candidates": 111,
+    "total_candidates": 113,
     "documents_with_zero_candidates": [
       "plosone-tcm-database-2011"
     ],
@@ -540,8 +540,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 2.8067,
-      "peak_rss_mb": 256.8,
+      "parse_time_seconds": 1.9402,
+      "peak_rss_mb": 253.9,
       "pdf_bytes": 4675014,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-docking-2015.pdf",
       "pmcid": "PMC6332083",
@@ -569,7 +569,7 @@
       "total_assets": 21,
       "raster_assets": 0,
       "vector_assets": 21,
-      "candidate_count": 17,
+      "candidate_count": 19,
       "multi_column_pages": 1,
       "multi_column_page_ratio": 0.0455,
       "parser_two_column_pages": 0,
@@ -625,6 +625,7 @@
           "interleave_pairs": 0,
           "candidate_keys": [
             "mdpi-curcumin-2014:p4:a0",
+            "mdpi-curcumin-2014:p4:a1",
             "mdpi-curcumin-2014:p4:a2"
           ]
         },
@@ -639,6 +640,7 @@
           "parser_layout": "single_column",
           "interleave_pairs": 7,
           "candidate_keys": [
+            "mdpi-curcumin-2014:p5:a0",
             "mdpi-curcumin-2014:p5:a1",
             "mdpi-curcumin-2014:p5:a2",
             "mdpi-curcumin-2014:p5:a3",
@@ -866,8 +868,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 1.5105,
-      "peak_rss_mb": 221.5,
+      "parse_time_seconds": 1.2761,
+      "peak_rss_mb": 222.8,
       "pdf_bytes": 464681,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-curcumin-2014.pdf",
       "pmcid": "PMC6270789",
@@ -1293,8 +1295,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 1.9601,
-      "peak_rss_mb": 267.8,
+      "parse_time_seconds": 1.7268,
+      "peak_rss_mb": 265.2,
       "pdf_bytes": 3705155,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-secondary-metabolites-2018.pdf",
       "pmcid": "PMC6017249",
@@ -1491,8 +1493,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 1.5309,
-      "peak_rss_mb": 246.2,
+      "parse_time_seconds": 1.4187,
+      "peak_rss_mb": 245.6,
       "pdf_bytes": 1028144,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-liposomes-2015.pdf",
       "pmcid": "PMC4664963",
@@ -1699,8 +1701,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 1.7476,
-      "peak_rss_mb": 253.0,
+      "parse_time_seconds": 1.5529,
+      "peak_rss_mb": 253.1,
       "pdf_bytes": 1392686,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-3d-models-2018.pdf",
       "pmcid": "PMC5787088",
@@ -1970,8 +1972,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 1.8649,
-      "peak_rss_mb": 281.4,
+      "parse_time_seconds": 1.4827,
+      "peak_rss_mb": 279.8,
       "pdf_bytes": 1218757,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-heavy-metals-2021.pdf",
       "pmcid": "PMC8078867",
@@ -2190,7 +2192,7 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 2.8656,
+      "parse_time_seconds": 2.2228,
       "peak_rss_mb": 275.4,
       "pdf_bytes": 2682229,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-osteoporosis-2026.pdf",
@@ -2288,8 +2290,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 0.4038,
-      "peak_rss_mb": 151.5,
+      "parse_time_seconds": 0.3402,
+      "peak_rss_mb": 150.6,
       "pdf_bytes": 530122,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/plosone-tcm-database-2011.pdf",
       "pmcid": "PMC3017089",
@@ -2474,8 +2476,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 1.5618,
-      "peak_rss_mb": 201.8,
+      "parse_time_seconds": 1.2923,
+      "peak_rss_mb": 201.3,
       "pdf_bytes": 2280744,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/natcomms-oridonin-2018.pdf",
       "pmcid": "PMC6026158",
@@ -2743,8 +2745,8 @@
           ]
         }
       ],
-      "parse_time_seconds": 2.326,
-      "peak_rss_mb": 243.8,
+      "parse_time_seconds": 1.8451,
+      "peak_rss_mb": 255.1,
       "pdf_bytes": 2808246,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/natcomms-ganoderma-2015.pdf",
       "pmcid": "PMC4557287",
@@ -2964,8 +2966,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 2.1499,
-      "peak_rss_mb": 248.3,
+      "parse_time_seconds": 2.0319,
+      "peak_rss_mb": 245.1,
       "pdf_bytes": 2618883,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/natcomms-phd1-2020.pdf",
       "pmcid": "PMC6954236",
@@ -3152,8 +3154,8 @@
           "candidate_keys": []
         }
       ],
-      "parse_time_seconds": 1.4087,
-      "peak_rss_mb": 225.1,
+      "parse_time_seconds": 1.3376,
+      "peak_rss_mb": 223.9,
       "pdf_bytes": 2135443,
       "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/natcomms-spike-2020.pdf",
       "pmcid": "PMC7100515",
@@ -3170,11 +3172,11 @@
     }
   ],
   "candidate_labels": {
-    "labeled_candidates": 111,
-    "total_candidates": 111,
-    "true_positive": 84,
+    "labeled_candidates": 113,
+    "total_candidates": 113,
+    "true_positive": 86,
     "false_positive": 27,
-    "precision": 0.7568,
+    "precision": 0.7611,
     "expected_chemical_total": null,
     "recall": null,
     "false_positive_categories": {
@@ -3205,10 +3207,10 @@
         }
       },
       "vector": {
-        "labeled": 21,
-        "true_positive": 15,
+        "labeled": 23,
+        "true_positive": 17,
         "false_positive": 6,
-        "precision": 0.7143,
+        "precision": 0.7391,
         "false_positive_categories": {
           "partial_molecule": 1,
           "schematic": 2,
@@ -3219,11 +3221,11 @@
     },
     "split_quality": {
       "multi_panel": 10,
-      "good_split": 10,
-      "bad_split": 2,
-      "single": 62
+      "good_split": 11,
+      "single": 63,
+      "bad_split": 2
     },
-    "ocsr_usable": 72,
-    "ocsr_usable_precision": 0.6486
+    "ocsr_usable": 74,
+    "ocsr_usable_precision": 0.6549
   }
 }

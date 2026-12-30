@@ -1,18 +1,20 @@
-# Real-Crop OCSR Evaluation with DECIMER 3.0.0 (2026-12-30, v0.2.0)
+# Real-Crop OCSR Evaluation with DECIMER 3.0.0 (2026-12-30, v0.2.0; updated for v0.2.1)
 
 First OCSR run on **real paper crops** instead of synthetic RDKit depictions:
-the 72 candidates labeled `is_chemical: true` with `split` in
-`{single, good_split}` (see [`candidate-label-audit.md`](candidate-label-audit.md)),
-i.e. the single-molecule crops a single-molecule OCSR engine can consume as-is.
+the candidates labeled `is_chemical: true` with `split` in `{single, good_split}`
+(see [`candidate-label-audit.md`](candidate-label-audit.md)), i.e. the
+single-molecule crops a single-molecule OCSR engine can consume as-is.
 
 - Engine: DECIMER 3.0.0 (`DecimerOCSRProvider`, default ONNX Runtime CPU backend),
   run in a separate Python 3.12 environment (`ocsr-decimer` extra; the core
   backend environment does not install it).
 - Host: macOS arm64 (Apple Silicon), Python 3.12.13, CPU.
-- Inputs: `raster` crops rendered at page render DPI 108; `vector` cluster crops
-  rendered at 216 DPI. 72 crops = 59 raster (`single`, mostly
-  `mdpi-secondary-metabolites-2018` + 2 oridonin) + 13 vector (10 `good_split`
-  from curcumin Schemes 1–4 + 3 `single` curcumin complexes/conjugates).
+- Inputs: **74 crops** = 59 raster (`single`, mostly
+  `mdpi-secondary-metabolites-2018` + 2 oridonin) + 15 vector (11 `good_split`
+  from curcumin Schemes 1–4 + 4 `single` curcumin complexes/conjugates).
+  Raster crops were rendered at page render DPI 108; vector cluster crops at
+  216 DPI. (v0.2.0 evaluated 72 crops; the v0.2.1 bracket-stroke rule adds
+  `p5:a0` enol curcumin and `p4:a1` boron complex.)
 - Command: `python scripts/evaluate_ocsr_crops.py --references ../docs/evaluation/ocsr-references.yaml`
   (run with the OCSR-capable Python). Outputs:
   `ocsr-decimer-predictions.jsonl` (per-crop raw SMILES, canonical SMILES,
@@ -22,30 +24,32 @@ i.e. the single-molecule crops a single-molecule OCSR engine can consume as-is.
 
 | Scope | Crops | RDKit-valid | Empty | Reference exact | Latency mean / P50 / max (s) |
 | --- | --- | --- | --- | --- | --- |
-| All usable crops | 72 | **71 (98.6%)** | 0 | **4 / 5** | 1.78 / 1.01 / 9.96 |
-| `raster` | 59 | 59 (100%) | 0 | — (no references yet) | 1.80 / 0.97 / 9.96 |
-| `vector` | 13 | 12 (92.3%) | 0 | 4 / 5 | 1.67 / 1.05 / 5.98 |
-| `single` | 62 | 61 (98.4%) | 0 | — | 1.88 / 0.99 / 9.96 |
-| `good_split` (vector) | 10 | 10 (100%) | 0 | 4 / 5 | 1.10 / 1.05 / 2.03 |
+| All usable crops | 74 | **73 (98.6%)** | 0 | **5 / 6** | 1.76 / 1.01 / 9.89 |
+| `raster` | 59 | 59 (100%) | 0 | — (no references yet) | 1.80 / 0.99 / 9.89 |
+| `vector` | 15 | 14 (93.3%) | 0 | 5 / 6 | 1.62 / 1.03 / 5.87 |
+| `single` | 63 | 62 (98.4%) | 0 | — | 1.86 / 0.99 / 9.89 |
+| `good_split` (vector) | 11 | 11 (100%) | 0 | 5 / 6 | 1.19 / 1.02 / 3.27 |
 
-Peak RSS of the DECIMER process: **1540 MB** (model load + 72 crops).
+Peak RSS of the DECIMER process: **1463 MB** (model load + 74 crops).
 One invalid prediction: `mdpi-curcumin-2014:p10:a1` (mixed-ligand curcumin:metal
 complex with L1–L4 labels) — DECIMER returned a degenerate repeated SMILES
 string that RDKit cannot parse.
 
-References: `docs/evaluation/ocsr-references.yaml` holds 5 unambiguous
-structures from curcumin Schemes 1–4 (enol and keto curcumin, acetylacetone);
-matching is full-InChIKey exact (standard InChI does **not** merge keto/enol
-curcumin, so the reference SMILES must match the tautomer drawn in the crop).
-4/5 match exactly; the miss is `p6:a2` (enol curcumin + hallucinated `[Cu]`,
-formula `C21H20CuO6`).
+References: `docs/evaluation/ocsr-references.yaml` holds 6 unambiguous
+structures from curcumin Schemes 1–4 (enol curcumin incl. `p5:a0`, keto
+curcumin, acetylacetone); matching is full-InChIKey exact (standard InChI does
+**not** merge keto/enol curcumin, so the reference SMILES must match the
+tautomer drawn in the crop). 5/6 match exactly; the miss is `p6:a2` (enol
+curcumin + hallucinated `[Cu]`, formula `C21H20CuO6`).
 
-## Vector crops: 216 DPI cluster crops (13 crops, visually verified)
+## Vector crops: 216 DPI cluster crops (15 crops, visually verified)
 
 | Key | Split | Drawn structure (Scheme) | DECIMER result | Verdict |
 | --- | --- | --- | --- | --- |
 | `p4:a0` | good_split | enol curcumin (Scheme 1) | enol curcumin, InChIKey exact | correct |
+| `p4:a1` | single | boron–acetylacetonate complex in brackets (Scheme 1, v0.2.1) | `CC1=CC(=[O+][B-]2(O1)OC(=CC(=[O+]2)C)C)C`, `C10H14BO4+` | plausible (dative O+–B− complex; charge state unverified) |
 | `p4:a2` | good_split | 2,4-pentanedione (Scheme 1) | `CC(=O)CC(C)=O`, exact | correct |
+| `p5:a0` | good_split | enol curcumin (Scheme 2, v0.2.1) | enol curcumin, exact | correct |
 | `p5:a1` | good_split | curcumin monoanion (Scheme 2) | monoanion, `C21H19O6-` | correct |
 | `p5:a2` | good_split | curcumin dianion (Scheme 2) | dianion, `C21H18O6-2` | correct |
 | `p5:a3` | good_split | keto curcumin (Scheme 2) | keto curcumin, exact | correct |
@@ -58,14 +62,16 @@ formula `C21H20CuO6`).
 | `p10:a1` | single | mixed-ligand curcumin:metal complex | degenerate SMILES → RDKit invalid | wrong |
 | `p12:a0` | single | curcumin–silica nanoparticle conjugate | speculative `C84H76O42Si8-8` silicate oligomer | unverifiable / dubious |
 
-**Vector `good_split` score: 8/10 correct** (including the protein adduct with a
-wildcard attachment atom; 4/5 reference matches exact). The 2 errors are
+**Vector `good_split` score: 9/11 correct** (including the protein adduct with a
+wildcard attachment atom; 5/6 reference matches exact). The 2 errors are
 chemistry-specific, not resolution-related: an invented counter-ion/metal and a
 dropped radical. Single-molecule vector crops with explicit metal labels
-(`p10:a1`) or polymer/silica schematics (`p12:a0`) are outside what DECIMER
-handles; a "chemistry sanity check" (e.g. flag predictions that add metals or
-dummy atoms, or drop unpaired-electron/charge information) is more valuable
-than higher DPI.
+(`p10:a1`), boron dative-bond complexes (`p4:a1`) or polymer/silica schematics
+(`p12:a0`) are outside what DECIMER handles cleanly; a "chemistry sanity check"
+(e.g. flag predictions that add metals or dummy atoms, or drop unpaired-electron/
+charge information) is more valuable than higher DPI. The v0.2.1 bracket-stroke
+rule recovered both previously missed crops: `p5:a0` is recognized exactly and
+`p4:a1` yields a plausible dative-bond boron complex.
 
 ## Raster crops: visual accuracy sample (12 of 59)
 
@@ -80,18 +86,18 @@ predicted SMILES:
 | wrong | 3 | `p5:a0` (flavonoid glycoside → unrelated sugar-acid ester), `p6:a4` (quinoline/lactone → extra fused benzene), `p17:a1` (limonene-like terpene → hydroxylated tert-butyl ring) |
 
 Sample accuracy **9/12 (75%)**, 95% CI roughly 47–92% at n=12 — directionally
-similar to the vector `good_split` result (8/10), not worse.
+similar to the vector `good_split` result (9/11), not worse.
 
 ## What this means for the vector-vs-raster question
 
 - The headline hypothesis ("216 DPI vector crops are much more accurate than
   ordinary bitmaps") is **not supported**: on these real crops both sources
-  give roughly 75–80% correct structures on small samples, and RDKit validity
+  give roughly 75–82% correct structures on small samples, and RDKit validity
   is ~99% for both.
 - The real value of vector extraction is **coverage and single-molecule
-  isolation**: it found 21 assets / 17 candidates / 15 TP / 10 clean
+  isolation**: it found 21 assets / 19 candidates / 17 TP / 11 clean
   single-molecule crops in a 22-page review with **zero** raster assets, where
-  DECIMER then recovered 8/10 molecules (including tautomers, three charge
+  DECIMER then recovered 9/11 molecules (including tautomers, three charge
   states, and a protein adduct as a wildcard structure).
 - Remaining OCSR error modes on real crops: hallucinated fragments/metals,
   lost radicals/charges, and degenerate outputs on labelled complexes; these
@@ -100,7 +106,7 @@ similar to the vector `good_split` result (8/10), not worse.
 
 ## Limitations
 
-- Only 5 crops have unambiguous reference SMILES (all vector); raster accuracy
+- Only 6 crops have unambiguous reference SMILES (all vector); raster accuracy
   is a 12-crop visual sample, not a full ground-truth benchmark.
 - Raster crops are at 108 DPI (evaluation render DPI); production workers may
   render at a different DPI, so absolute raster accuracy may shift slightly.
@@ -114,12 +120,9 @@ similar to the vector `good_split` result (8/10), not worse.
 
 ## Next steps
 
-1. Add the optional `--profile ocsr-decimer` sidecar service (separate image,
-   `OCSR_ENGINE=decimer`, weights volume, CPU limits, healthcheck) and wire the
-   existing `OCSRProvider` configuration to it; keep default `api`/`worker`
-   images unchanged.
-2. Add a post-OCSR sanity check (flag added metals/dummy atoms, radical/charge
-   loss) and surface it as `needs_review` in the structure drawer.
-3. Optional: build a larger reference set (paper compound tables) to replace
-   the visual sample with a measured raster accuracy figure.
-4. Then notes editing/export (Markdown / Anki).
+1. Expand the reference set (paper compound tables) to replace the visual
+   sample with a measured raster accuracy figure, and benchmark MolScribe
+   against DECIMER (double-engine disagreement → `needs_review`).
+2. Fix the 2 remaining `bad_split` vector crops (Scheme 3 crop boundaries).
+3. Optional: `--profile ocr-*` sidecar for scanned documents; multi-document
+   knowledge bases / AI-generated study cards.

@@ -9,7 +9,9 @@ references:
   # Scheme 1: curcumin drawn as the enol form; 2,4-pentanedione reactant.
   "mdpi-curcumin-2014:p4:a0": "COc1cc(/C=C/C(=O)/C=C(O)/C=C/c2cc(OC)c(O)cc2)ccc1O"
   "mdpi-curcumin-2014:p4:a2": "CC(=O)CC(C)=O"
-  # Scheme 2: neutral keto-form curcumin (the enol-form crop was missed by the detector).
+  # Scheme 2: enol-form curcumin (crop p5:a0, recovered by the v0.2.1 bracket rule)
+  # and neutral keto-form curcumin.
+  "mdpi-curcumin-2014:p5:a0": "COc1cc(/C=C/C(=O)/C=C(O)/C=C/c2cc(OC)c(O)cc2)ccc1O"
   "mdpi-curcumin-2014:p5:a3": "COc1cc(/C=C/C(=O)CC(=O)/C=C/c2cc(OC)c(O)cc2)ccc1O"
   # Scheme 3: neutral enol curcumin on the left of the radical scheme.
   "mdpi-curcumin-2014:p6:a2": "COc1cc(/C=C/C(=O)/C=C(O)/C=C/c2cc(OC)c(O)cc2)ccc1O"

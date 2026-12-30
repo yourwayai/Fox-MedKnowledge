@@ -1,4 +1,4 @@
-# Fox-MedKnowledge API Reference (v0.2.0)
+# Fox-MedKnowledge API Reference (v0.2.1)
 
 The static OpenAPI 3.1 schema in this directory is generated from the FastAPI
 application and is intended for offline reference by contributors and

@@ -66,6 +66,7 @@ services:
   # use into ocsr_models (/models/DECIMER-V3/decimer_v3_onnx).
   ocsr-decimer:
     profiles: ["ocsr-decimer"]
+    image: fox-medknowledge-ocsr-decimer:local
     build:
       context: ./backend
       dockerfile: Dockerfile.ocsr
@@ -84,6 +85,22 @@ services:
       start_period: 20s
       retries: 5
     restart: unless-stopped
+
+  # One-shot warmup for the OCSR sidecar: downloads weights (~790 MB) and loads
+  # the model once so the first uploaded PDF does not hit the worker's default
+  # 30 s OCSR_SIDECAR_TIMEOUT_SECONDS on a cold sidecar. Wait until it exits 0
+  # (or /health reports model_loaded: true) before the first parse.
+  ocsr-decimer-warmup:
+    profiles: ["ocsr-decimer"]
+    image: fox-medknowledge-ocsr-decimer:local
+    depends_on:
+      ocsr-decimer:
+        condition: service_healthy
+    environment:
+      OCSR_SIDECAR_URL: http://ocsr-decimer:8000
+      OCSR_SIDECAR_TOKEN: ${OCSR_SIDECAR_TOKEN:-}
+    command: ["python", "-m", "app.ocsr_sidecar.warmup"]
+    restart: "no"
 
   postgres:
     image: postgres:16-alpine

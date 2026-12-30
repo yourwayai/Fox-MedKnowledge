@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml"><img src="https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/yourwayai/Fox-MedKnowledge/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-orange.svg" alt="Version" /></a>
+  <a href="https://github.com/yourwayai/Fox-MedKnowledge/releases/tag/v0.2.1"><img src="https://img.shields.io/badge/version-v0.2.1-orange.svg" alt="Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0" /></a>
 </p>
 
@@ -36,14 +36,14 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 
 截图由手动触发的 `Screenshots (real Compose stack)` 工作流采集：启动完整 8 服务栈与确定性 mock OpenAI 兼容服务，通过真实界面上传合成 PDF、提问并打开结构核验抽屉。
 
-## 核心功能（v0.2.0）
+## 核心功能（v0.2.1）
 
 - **完整自托管栈**：`docker compose up -d --build` 启动 Nginx + Web、FastAPI API、Celery Worker、PostgreSQL 16、Redis 7、Qdrant 与 S3 兼容对象存储（`pgsty/silo`，兼容 MinIO），并由 CI `compose-smoke` 真实全链路验证。
 - **PDF 文献工作台**：流式上传与大小/MIME/文件头校验、异步解析进度与取消、懒加载 PDF.js 阅读器（本地打包 Worker、文本层选择、翻页/缩放）、解析块侧栏与可开关 `bbox` 叠加层（ADR-0002）。
 - **统一 Provider 配置**：后端统一管理 Chat / Embedding 配置（`openai-compatible`），API Key 使用 Fernet 加密入库，仅返回掩码提示且不写日志；支持连接测试与向量索引重建。
 - **带引用文献问答（RAG）**：确定性分块、按用户/文档/模型+维度隔离的 Qdrant 索引、SSE 流式输出（`message_start`、`citation`、`token`、`message_end`、`error`）、回答深度（入门/本科/研究生/专家）、检索范围（全文/当前页/指定页码）、点击引用卡片跳转 PDF 页面并高亮 `bbox`、Prompt Injection 边界与无依据兜底。
 - **核心化学闭环**：启发式化学结构候选检测（核心镜像不引入重 ML 模型）、RDKit 校验（规范化/立体化学 SMILES、InChI/InChIKey、分子式、分子量、校验分层）与纯矢量 SVG 渲染；结构 Pins + 核验抽屉明确区分 `机器识别 (OCSR)` / `RDKit 计算` / `用户已修正`，人工修正保留不可变 `raw_smiles` 与修订历史，支持快速 SMILES 校验与「询问 AI 解释该结构」。
-- **可选 OCSR 引擎**：DECIMER 3.0.0（ONNX CPU，代码/默认权重 MIT）与 MolScribe（PyTorch，代码/权重 MIT）位于可选 extra 且默认禁用；可选 `ocsr-decimer` Compose profile 将 DECIMER 作为内网 HTTP sidecar 常驻（`docker compose --profile ocsr-decimer up -d --build` 启动，同时必须在 `.env` 配置 `OCSR_ENGINE=http` 与 `OCSR_SIDECAR_URL=http://ocsr-decimer:8000` 才会接通，只启容器不会自动生效；建议 3–4 GB 内存，权重首次调用下载到 `ocsr_models` 卷），默认镜像保持零 ML；引擎缺失、失败、超时或低置信度只标记 `needs_review`，不影响 PDF 解析；OCSR 后置合理性检查（未提及的金属、占位 `*`、自由基、高电荷、超长 SMILES）以结构化提示展示在结构抽屉（ADR-0004）。
+- **可选 OCSR 引擎**：DECIMER 3.0.0（ONNX CPU，代码/默认权重 MIT）与 MolScribe（PyTorch，代码/权重 MIT）位于可选 extra 且默认禁用；可选 `ocsr-decimer` Compose profile 将 DECIMER 作为内网 HTTP sidecar 常驻（`docker compose --profile ocsr-decimer up -d --build` 启动，同时必须在 `.env` 配置 `OCSR_ENGINE=http` 与 `OCSR_SIDECAR_URL=http://ocsr-decimer:8000` 才会接通，只启容器不会自动生效；建议 3–4 GB 内存，权重首次调用下载到 `ocsr_models` 卷，profile 会附带一次性预热服务且 `/health` 返回 `model_loaded`），默认镜像保持零 ML；引擎缺失、失败、超时或低置信度只标记 `needs_review`，不影响 PDF 解析；OCSR 后置合理性检查（未提及的金属、占位 `*`、自由基、高电荷、超长 SMILES）以结构化提示展示在结构抽屉（ADR-0004）。
 - **学习笔记**：将问答（含引用与局限说明）保存为 Markdown 笔记；懒加载「学习笔记」弹窗支持列表、搜索、编辑（标题 + Markdown 正文，PATCH 保存）、删除，并在 Markdown 伴读中复用 `MarkdownReader` 查看；支持导出全部笔记（或按文档筛选）为 Markdown 合集或可直接导入 Anki 的 TSV（`正面<TAB>背面<TAB>标签`，换行转 `<br>`，标签 `fox-medknowledge` / `doc-<id>`；Anki 导入时字段分隔符选 **Tab**，并勾选 **Allow HTML in fields** 才能把 `<br>` 渲染为换行）。
 - **双语与安全**：完整中英文界面与常驻非临床提示条；默认单用户模式，所有资源均按 `user_id` 校验归属。
 - **质量门禁**：Web 测试/构建、后端 lint + PostgreSQL 迁移升降级 + pytest、Docker 镜像 Linux 依赖检查、真实 Compose 冒烟全部纳入 CI。
@@ -90,7 +90,7 @@ docker compose up -d --build
 - 安全说明与审计记录：[SECURITY.md](SECURITY.md) · 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
 - 开放获取文献基线评估（v0.2.0 规划输入）：[docs/evaluation/README.md](docs/evaluation/README.md)
 
-## 已知边界（v0.2.0）
+## 已知边界（v0.2.1）
 
 - 仅支持单用户本地模式（`AUTH_MODE=local_single_user`）；多用户 `accounts` 模式需先补齐 `SECURITY.md` 中列出的 SSRF 与账号控制。
 - OCR 为禁用占位能力：无文本层的扫描版 PDF 不会被 OCR，阅读器会给出明确提示，仍可查看页面预览与结构候选。

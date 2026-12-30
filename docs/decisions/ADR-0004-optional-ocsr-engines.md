@@ -130,8 +130,12 @@ worker image:
 - **Service:** `backend/Dockerfile.ocsr` builds a separate image with
   `pip install ".[ocsr-decimer]"` (Python 3.12, `libgomp1`/`libgl1` etc.) that
   runs `uvicorn app.ocsr_sidecar.app:app` (a tiny FastAPI app exposing
-  `GET /health` and `POST /recognize` with a base64 image, 8 MB cap and an
-  optional `X-OCSR-Token` header). The model stays loaded between requests.
+  `GET /health` with `model_loaded`, `POST /warmup` and `POST /recognize` with
+  a base64 image, 8 MB cap and an optional `X-OCSR-Token` header). The model
+  stays loaded between requests. A one-shot `ocsr-decimer-warmup` Compose
+  service runs `python -m app.ocsr_sidecar.warmup` on startup so the ~3 min
+  first-time weight download/load does not hit the worker's 30 s default
+  timeout; `model_loaded` lets operators and scripts wait for readiness.
 - **Worker side:** `OCSR_ENGINE=http` selects `HttpOCSRProvider`
   (`app/adapters/ocsr/http.py`), which posts crops to `OCSR_SIDECAR_URL` and
   converts timeouts/non-200/invalid JSON into `OCSRUnavailableError`, so the

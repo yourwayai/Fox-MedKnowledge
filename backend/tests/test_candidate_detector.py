@@ -100,3 +100,60 @@ def test_chart_axes_and_table_grid_lines_are_rejected():
     grid = classify_chemical_candidate(_png(table), None)
     assert grid.is_candidate is False
     assert "dominant_axis_or_table_lines" in grid.reasons
+
+
+def test_square_bracket_annotated_structure_is_candidate():
+    # Regression: Scheme crops with tall [ ] brackets were rejected by
+    # dominant_axis_or_table_lines (curcumin p4:a1 boronate complex, p5:a0 enol form).
+    image = Image.new("RGB", (360, 200), "white")
+    draw = ImageDraw.Draw(image)
+    # Left "[" bracket: tall vertical stroke + short serifs pointing right.
+    draw.line([(20, 20), (20, 180)], fill="black", width=3)
+    draw.line([(20, 20), (36, 20)], fill="black", width=3)
+    draw.line([(20, 180), (36, 180)], fill="black", width=3)
+    # Right "]" bracket: tall vertical stroke + short serifs pointing left.
+    draw.line([(340, 20), (340, 180)], fill="black", width=3)
+    draw.line([(340, 20), (324, 20)], fill="black", width=3)
+    draw.line([(340, 180), (324, 180)], fill="black", width=3)
+    # Inner "molecule": hexagon + bonds, short horizontal runs only.
+    cx, cy, radius = 180, 100, 40
+    points = [
+        (cx + radius * math.cos(math.radians(60 * i)), cy + radius * math.sin(math.radians(60 * i)))
+        for i in range(6)
+    ]
+    draw.line(points + [points[0]], fill="black", width=2)
+    draw.line([points[0], (250, 45)], fill="black", width=2)
+    draw.text((90, 85), "OH", fill="black")
+    decision = classify_chemical_candidate(_png(image), [0, 0, 360, 200])
+    assert decision.metrics["max_vertical_run_frac"] >= 0.55
+    assert decision.metrics["bracket_vertical_lines"] == 1.0
+    assert decision.is_candidate is True
+    assert "dominant_axis_or_table_lines" not in decision.reasons
+
+
+def test_non_bracket_long_vertical_lines_stay_rejected():
+    # Same tall vertical strokes, but serifs only on one end (chart axis-like).
+    axis = Image.new("RGB", (360, 200), "white")
+    draw = ImageDraw.Draw(axis)
+    draw.line([(20, 20), (20, 180)], fill="black", width=3)
+    draw.line([(20, 180), (320, 180)], fill="black", width=3)
+    for y in (60, 100, 140):
+        draw.line([(20, y), (34, y)], fill="black", width=2)
+    draw.line([(60, 160), (100, 80), (140, 130), (180, 60)], fill="black", width=2)
+    decision = classify_chemical_candidate(_png(axis), [0, 0, 360, 200])
+    assert decision.metrics["bracket_vertical_lines"] == 0.0
+    assert decision.is_candidate is False
+    assert "dominant_axis_or_table_lines" in decision.reasons
+
+    # A bracket-like stroke plus a long horizontal table rule is still rejected.
+    table = Image.new("RGB", (360, 200), "white")
+    draw = ImageDraw.Draw(table)
+    draw.line([(20, 20), (20, 180)], fill="black", width=3)
+    draw.line([(20, 20), (36, 20)], fill="black", width=3)
+    draw.line([(20, 180), (36, 180)], fill="black", width=3)
+    draw.line([(20, 100), (340, 100)], fill="black", width=2)
+    draw.line([(180, 40), (240, 90)], fill="black", width=2)
+    grid = classify_chemical_candidate(_png(table), [0, 0, 360, 200])
+    assert grid.metrics["bracket_vertical_lines"] == 0.0
+    assert grid.is_candidate is False
+    assert "dominant_axis_or_table_lines" in grid.reasons

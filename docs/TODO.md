@@ -206,6 +206,24 @@
 
 ---
 
+## v0.2.1（2026-12-30）
+
+- [x] **sidecar 冷启动修复**：`/health` 新增 `model_loaded: true|false`；新增 `POST /warmup`（RDKit 渲染阿司匹林小图触发权重下载+模型加载，返回 `status/model_loaded/engine/engine_version/elapsed_seconds/raw_smiles`，冷启动串行锁避免并发重复加载）；新增 CLI `python -m app.ocsr_sidecar.warmup`；Compose `ocsr-decimer` profile 增加一次性 `ocsr-decimer-warmup` 服务（依赖 sidecar 健康检查后自动预热）；文档明确“首次约 3 分钟 vs worker 默认 30 s 超时”的陷阱与等待 `model_loaded`/预热退出码 0 或临时调大 `OCSR_SIDECAR_TIMEOUT_SECONDS=300` 的做法；测试覆盖 model_loaded 状态迁移、/warmup 成功/token/503/500、CLI 对进程内 sidecar 往返与冷→热契约
+- [x] **方括号定向修复**：`candidate_detector._vertical_lines_are_brackets()` 仅当所有长竖线（≥55% 高度，横向仍 <55%）都是方括号笔画（两端同向短横衬线 3px…25% 宽，在 480px 副本上检测）时放行，全局 `dominant_axis_or_table_lines` 规则不变；新增合成括号/非括号/括号+表格线测试；全语料 327 资产回归：候选 111→113（恰好 `p4:a1` 硼配合物、`p5:a0` 烯醇式姜黄素），0 丢失、0 新增误检，axis-only 拒收 220→218；标注 113/113：精确率 76.1%（86/113），vector 73.9%（17/23），OCSR 可用 74/113（65.5%），good_split 11；curcumin Scheme 1–4 召回 14/14（100%），可用 12/14；DECIMER 74 张复测：RDKit 有效 73/74（98.6%），参考精确 5/6，矢量 good_split 9/11 正确（`p5:a0` 精确命中、`p4:a1` 合理配位硼配合物），位图抽样 9/12 不变，耗时均值 1.76 s，峰值 RSS 1463 MB；报告与标签/预测文件已刷新
+- [x] **Pillow 跟踪复核**：截至 2026-12-30 PyPI 最新仍为 13.0.0（2026-10-16 发布），`CVE-2026-137940` 无修复版本；`ImageMath` 仍未被使用，核心镜像与 `ocsr-decimer` sidecar 镜像共用同一 Pillow 版本线，继续在 `SECURITY.md` 跟踪，修复发布后升级并重跑 `pip-audit`
+- [x] 版本统一升至 `0.2.1`（前后端与 Tauri 壳 manifest、`Cargo.lock` app 条目、`.env.example`、`docs/api/openapi.json` 32 paths），新增 `docs/releases/v0.2.1.md`，更新双语 README、`docs/evaluation/README.md`、`production-deployment.md` §8、`ADR-0004`、`SECURITY.md`，CI 四 job 全绿后打 annotated tag `v0.2.1` 并发布 GitHub Release
+
+---
+
+## v0.2.1（2026-12-30）
+
+- [x] **sidecar 冷启动修复**：`/health` 新增 `model_loaded: true|false`；新增 `POST /warmup`（RDKit 渲染阿司匹林小图触发权重下载+模型加载，返回 `status/model_loaded/engine/engine_version/elapsed_seconds/raw_smiles`，冷启动串行锁避免并发重复加载）；新增 CLI `python -m app.ocsr_sidecar.warmup`；Compose `ocsr-decimer` profile 增加一次性 `ocsr-decimer-warmup` 服务（依赖 sidecar 健康检查后自动预热）；文档明确“首次约 3 分钟 vs worker 默认 30 s 超时”的陷阱与等待 `model_loaded`/预热退出码 0 或临时调大 `OCSR_SIDECAR_TIMEOUT_SECONDS=300` 的做法；测试覆盖 model_loaded 状态迁移、/warmup 成功/token/503/500、CLI 对进程内 sidecar 往返与冷→热契约
+- [x] **方括号定向修复**：`candidate_detector._vertical_lines_are_brackets()` 仅当所有长竖线（≥55% 高度，横向仍 <55%）都是方括号笔画（两端同向短横衬线 3px…25% 宽，在 480px 副本上检测）时放行，全局 `dominant_axis_or_table_lines` 规则不变；新增合成括号/非括号/括号+表格线测试；全语料 327 资产回归：候选 111→113（恰好 `p4:a1` 硼配合物、`p5:a0` 烯醇式姜黄素），0 丢失、0 新增误检，axis-only 拒收 220→218；标注 113/113：精确率 76.1%（86/113），vector 73.9%（17/23），OCSR 可用 74/113（65.5%），good_split 11；curcumin Scheme 1–4 召回 14/14（100%），可用 12/14；DECIMER 74 张复测：RDKit 有效 73/74（98.6%），参考精确 5/6，矢量 good_split 9/11 正确（`p5:a0` 精确命中、`p4:a1` 合理配位硼配合物），位图抽样 9/12 不变，耗时均值 1.76 s，峰值 RSS 1463 MB；报告与标签/预测文件已刷新
+- [x] **Pillow 跟踪复核**：截至 2026-12-30 PyPI 最新仍为 13.0.0（2026-10-16 发布），`CVE-2026-137940` 无修复版本；`ImageMath` 仍未被使用，核心镜像与 `ocsr-decimer` sidecar 镜像共用同一 Pillow 版本线，继续在 `SECURITY.md` 跟踪，修复发布后升级并重跑 `pip-audit`
+- [x] 版本统一升至 `0.2.1`（前后端与 Tauri 壳 manifest、`Cargo.lock` app 条目、`.env.example`、`docs/api/openapi.json` 32 paths），新增 `docs/releases/v0.2.1.md`，更新双语 README、`docs/evaluation/README.md`、`production-deployment.md` §8、`ADR-0004`、`SECURITY.md`，CI 四 job 全绿后打 annotated tag `v0.2.1` 并发布 GitHub Release
+
+---
+
 ## v0.1.0 明确不做（范围保护）
 
 - 临床诊断、治疗建议或处方推荐

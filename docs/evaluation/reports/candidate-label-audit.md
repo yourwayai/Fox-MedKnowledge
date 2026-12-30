@@ -1,11 +1,11 @@
-# Candidate Label Audit + Residual Reading-Order Check (2026-12-30, v0.2.0)
+# Candidate Label Audit + Residual Reading-Order Check (2026-12-30, v0.2.0; updated for v0.2.1)
 
 Follow-up to commit `a59e624` (column-aware reading order, vector figure
 extraction, `flush_cache()`). Scope:
 
-1. label **all 111** chemical-structure candidates in
-   `open-oa-candidates.jsonl` (not a sample) → precision by source and
-   false-positive categories;
+1. label **all candidates** in `open-oa-candidates.jsonl` (111 in v0.2.0; the
+   v0.2.1 bracket-stroke rule recovers 2 previously rejected curcumin crops →
+   **113 / 113** labeled) → precision by source and false-positive categories;
 2. distinguish **good splits** (one complete molecule isolated from a
    multi-compound scheme) from **bad splits** (truncated molecule/neighbour);
 3. spot-check **recall** on the scheme pages of `mdpi-curcumin-2014` and
@@ -14,7 +14,7 @@ extraction, `flush_cache()`). Scope:
 
 Corpus: 12 CC BY 4.0 articles / 210 pages. Labels:
 [`docs/evaluation/open-oa-candidate-labels.yaml`](../open-oa-candidate-labels.yaml)
-(111/111 candidates). Crops were exported with `--crops-dir` (raster crops at
+(113/113 candidates). Crops were exported with `--crops-dir` (raster crops at
 render DPI, vector clusters at 216 DPI) and reviewed visually.
 
 ## 1. Label taxonomy
@@ -33,14 +33,19 @@ Candidates now carry a `source` field (`raster` / `vector`) from
 `ParsedAsset.source`; the evaluation report computes precision and FP
 categories per source, split quality, and `ocsr_usable`.
 
-## 2. Precision (all 111 candidates labeled)
+## 2. Precision (all 113 candidates labeled)
 
 | Scope | Labeled | TP | FP | Precision |
 | --- | --- | --- | --- | --- |
-| All candidates | 111 | 84 | 27 | **75.7%** |
+| All candidates | 113 | 86 | 27 | **76.1%** |
 | `raster` (embedded image XObjects) | 90 | 69 | 21 | **76.7%** |
-| `vector` (clustered vector primitives, 216 DPI) | 21 | 15 | 6 | **71.4%** |
-| OCSR-usable (`single` + `good_split`) | 111 | 72 | 39 | **64.9%** |
+| `vector` (clustered vector primitives, 216 DPI) | 23 | 17 | 6 | **73.9%** |
+| OCSR-usable (`single` + `good_split`) | 113 | 74 | 39 | **65.5%** |
+
+The 27 false positives are unchanged from the v0.2.0 audit: the v0.2.1
+bracket-stroke rule adds exactly the 2 known curcumin misses (`p4:a1` boron
+complex, `p5:a0` enol curcumin) and no other asset (verified over all 327
+corpus assets: 111 → 113 accepted, 0 lost, 0 new false positives).
 
 ### False-positive categories
 
@@ -62,7 +67,7 @@ categories per source, split quality, and `ocsr_usable`.
 | Article | Candidates | TP | FP | Precision | FP categories |
 | --- | --- | --- | --- | --- | --- |
 | mdpi-secondary-metabolites-2018 | 61 | 59 | 2 | 96.7% | decorative 1, pathway 1 |
-| mdpi-curcumin-2014 (vector) | 17 | 15 | 2 | 88.2% | partial_molecule 1, schematic 1 |
+| mdpi-curcumin-2014 (vector) | 19 | 17 | 2 | 89.5% | partial_molecule 1, schematic 1 |
 | mdpi-docking-2015 | 15 | 8 | 7 | 53.3% | mixed_figure 5, pathway 2 |
 | natcomms-oridonin-2018 | 2 | 2 | 0 | 100% | — |
 | frontiers-liposomes-2015 | 2 | 0 | 2 | 0% | decorative 1, schematic 1 |
@@ -83,13 +88,13 @@ outside those two articles). The docking paper's "mixed figure" pattern
 
 | Split | Count | Notes |
 | --- | --- | --- |
-| `single` | 62 | 59 raster + 3 vector (curcumin metal complexes / nanoparticle conjugate) |
-| `good_split` | 10 | all vector: curcumin Scheme 1 (2), Scheme 2 (4), Scheme 3 (2), Scheme 4 (2) — each crop is one complete molecule isolated from a multi-compound scheme, sharing the Scheme caption |
+| `single` | 63 | 59 raster + 4 vector (curcumin metal complexes / nanoparticle conjugate + `p4:a1` boron complex) |
+| `good_split` | 11 | all vector: curcumin Scheme 1 (2), Scheme 2 (5 incl. `p5:a0` enol form), Scheme 3 (2), Scheme 4 (2) — each crop is one complete molecule isolated from a multi-compound scheme, sharing the Scheme caption |
 | `multi_panel` | 10 | 8 raster docking figures (2–3 complete analogues per crop) + 2 raster grids (~20 terpenoids / many alkaloids in one figure) |
 | `bad_split` | 2 | curcumin Scheme 3 `p6:a0` / `p6:a1`: each crop contains one complete radical **plus** the clipped top of the next stacked radical |
 
 This confirms the working hypothesis: vector clustering **does** split
-multi-molecule schemes into single-molecule 216 DPI crops (10 good splits, all
+multi-molecule schemes into single-molecule 216 DPI crops (11 good splits, all
 in the zero-raster-asset curcumin paper), and should not be merged back into
 whole-scheme crops. `multi_panel` raster crops are the opposite case: several
 complete molecules in one bitmap, which would need sub-splitting before OCSR.
@@ -105,25 +110,27 @@ Structure-level count from page renders (4 pages, 14 structures):
 
 | Page | Scheme | Structures visible | TP candidate crops | Usable (`single`/`good_split`) | Missed (FN) |
 | --- | --- | --- | --- | --- | --- |
-| p4 | Scheme 1 (Pabon synthesis) | 3 (acetylacetone, boronate complex, curcumin) | 2 | 2 | 1 (boronate complex) |
-| p5 | Scheme 2 (tautomers/anions) | 5 (enol, keto, 3 anions) | 4 | 4 | 1 (enol form) + 1 partial FP (`a5`) |
+| p4 | Scheme 1 (Pabon synthesis) | 3 (acetylacetone, boron complex, curcumin) | 3 | 3 | 0 |
+| p5 | Scheme 2 (tautomers/anions) | 5 (enol, keto, 3 anions) | 5 | 5 | 0 (+ 1 partial FP `a5`) |
 | p6 | Scheme 3 (phenoxyl radicals) | 4 (curcumin + 3 radicals) | 4 | 2 | 0, but 2 `bad_split` crops |
 | p8 | Scheme 4 (Michael adducts) | 2 | 2 | 2 | 0 |
-| **Total** | | **14** | **12 (85.7%)** | **10 (71.4%)** | **2** |
+| **Total** | | **14** | **14 (100%)** | **12 (85.7%)** | **0** |
 
-Root cause of both misses: the two vector crops contain **square brackets**
-(boronate complex `[ ... ]`, enol form with `[H3CO...]`/`[OCH3...]` site
-brackets), producing `max_vertical_run_frac` 0.96 / 0.655 → rejected by the
-candidate detector's `dominant_axis_or_table_lines` rule.
+In v0.2.0 both misses were vector crops containing **square brackets**
+(boron complex `[ ... ]`, enol form with `[H3CO...]`/`[OCH3...]` site
+brackets), producing `max_vertical_run_frac` 0.96 / 0.655 and hitting the
+candidate detector's `dominant_axis_or_table_lines` rule. Corpus-wide, that
+rule rejects 220 assets and only these 2 are chemical structures, so the global
+threshold was kept.
 
-Corpus-wide check of that rule: **220 assets** are rejected by
-`dominant_axis_or_table_lines` alone, and only these 2 are chemical structures
-(the rest are bar-chart panels, gel lanes, vector plots, flowcharts, table
-rules, page decorations). Loosening the threshold globally would add ~218 false
-positives, so **no threshold change was made**. A targeted future option is to
-pass `asset.source` into `classify_chemical_candidate` and relax the rule only
-for vector clusters whose long runs are edge brackets/arrows, or to drop
-long straight bracket strokes from the cluster crop.
+**v0.2.1 fix:** `_vertical_lines_are_brackets()` in `candidate_detector.py`
+now allows a long vertical run (≥ 55% of crop height, horizontal run still
+< 55%) only when **every** such stroke is a square-bracket stroke: short
+horizontal serifs (3 px … 25% of width) at both ends pointing the same way
+(``[`` or ``]``), measured on a 480 px copy so small serifs survive. The global
+`dominant_axis_or_table_lines` rule is unchanged for everything else. Corpus
+check on all 327 assets: accepted candidates 111 → **113** (exactly `p4:a1` and
+`p5:a0`), 0 lost, 0 new false positives; 220 axis-only rejections → 218.
 
 Other curcumin figure pages (p10 complexes, p12 nanoparticle conjugate, p13/p14
 nanoparticle schematics) were checked: the two real structures on p10 are

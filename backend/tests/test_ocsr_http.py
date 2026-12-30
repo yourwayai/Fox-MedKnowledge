@@ -19,6 +19,7 @@ from app.adapters.ocsr.base import OCSRResult
 from app.core.config import Settings
 from app.ocsr_sidecar import app as sidecar_module
 from app.ocsr_sidecar.app import create_app
+from app.ocsr_sidecar.warmup import run_warmup
 from app.services.chemistry.candidate_detector import CandidateDecision
 from app.services.chemistry.structures import build_structure_draft
 
@@ -226,7 +227,12 @@ def test_sidecar_app_health_and_recognize_roundtrip():
     client = TestClient(create_app(provider=fake, token=""))
     health = client.get("/health")
     assert health.status_code == 200
-    assert health.json() == {"status": "ok", "engine": "decimer", "available": True}
+    assert health.json() == {
+        "status": "ok",
+        "engine": "decimer",
+        "available": True,
+        "model_loaded": False,
+    }
 
     payload = {"image_base64": base64.b64encode(b"png-bytes").decode("ascii")}
     response = client.post("/recognize", json=payload)
@@ -236,6 +242,46 @@ def test_sidecar_app_health_and_recognize_roundtrip():
     assert body["engine"] == "decimer"
     assert body["engine_version"] == "3.0.0"
     assert fake.images == [b"png-bytes"]
+    # A successful recognition proves the model is loaded.
+    assert client.get("/health").json()["model_loaded"] is True
+
+
+def test_sidecar_warmup_loads_model_and_marks_health():
+    fake = _FakeOCSR()
+    client = TestClient(create_app(provider=fake, token=""))
+    assert client.get("/health").json()["model_loaded"] is False
+
+    response = client.post("/warmup")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["model_loaded"] is True
+    assert body["engine"] == "decimer"
+    assert body["engine_version"] == "3.0.0"
+    assert body["raw_smiles"] == "CC(=O)Oc1ccccc1C(=O)O"
+    assert body["elapsed_seconds"] >= 0
+    assert len(fake.images) == 1
+    assert fake.images[0].startswith(b"\x89PNG")
+    assert client.get("/health").json()["model_loaded"] is True
+
+
+def test_sidecar_warmup_enforces_token_and_reports_failures():
+    payload = {}
+    client = TestClient(create_app(provider=_FakeOCSR(), token="s3cret"))
+    assert client.post("/warmup", json=payload).status_code == 401
+    assert (
+        client.post("/warmup", headers={"X-OCSR-Token": "s3cret"}).status_code == 200
+    )
+
+    unavailable = TestClient(
+        create_app(provider=_FakeOCSR(error=OCSRUnavailableError("decimer")), token="")
+    )
+    assert unavailable.post("/warmup").status_code == 503
+    assert unavailable.get("/health").json()["model_loaded"] is False
+
+    crashing = TestClient(create_app(provider=_FakeOCSR(error=RuntimeError("boom")), token=""))
+    assert crashing.post("/warmup").status_code == 500
+    assert crashing.get("/health").json()["model_loaded"] is False
 
 
 def test_sidecar_app_rejects_bad_input_and_reports_engine_failures(monkeypatch):
@@ -278,6 +324,7 @@ def test_module_level_sidecar_app_starts_without_ml_dependencies():
     body = health.json()
     assert body["status"] == "ok"
     assert "engine" in body and "available" in body
+    assert body["model_loaded"] is False
 
 
 def test_http_provider_and_sidecar_contract_end_to_end():
@@ -285,7 +332,20 @@ def test_http_provider_and_sidecar_contract_end_to_end():
     with _run_uvicorn(create_app(provider=fake, token="tok")) as base_url:
         provider = HttpOCSRProvider(base_url, token="tok", timeout_seconds=10)
         result = provider.recognize(b"crop-png")
+        assert httpx.get(f"{base_url}/health", timeout=5).json()["model_loaded"] is True
     assert result.raw_smiles == "CC(=O)Oc1ccccc1C(=O)O"
     assert result.engine == "decimer"
     assert result.engine_version == "3.0.0"
     assert fake.images == [b"crop-png"]
+
+    # A second sidecar instance starts cold; the warmup CLI marks it loaded.
+    fresh_fake = _FakeOCSR()
+    with _run_uvicorn(create_app(provider=fresh_fake, token="tok")) as fresh_url:
+        cold = httpx.get(f"{fresh_url}/health", timeout=5).json()
+        assert cold["model_loaded"] is False
+        warm = run_warmup(fresh_url, token="tok", timeout_seconds=30)
+        assert warm["status"] == "ok"
+        assert warm["model_loaded"] is True
+        assert len(fresh_fake.images) == 1
+        assert fresh_fake.images[0].startswith(b"\x89PNG")
+        assert httpx.get(f"{fresh_url}/health", timeout=5).json()["model_loaded"] is True

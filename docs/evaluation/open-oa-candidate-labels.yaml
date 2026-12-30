@@ -98,11 +98,31 @@ candidates:
     category: chemical
     split: good_split
     note: curcumin isolated from Scheme 1 (Pabon synthesis)
+  mdpi-curcumin-2014:p4:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+    note: boron-acetylacetonate complex inside square brackets (Scheme 1); accepted by the v0.2.1 bracket-stroke rule
+  mdpi-curcumin-2014:p4:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+    note: boron-acetylacetonate complex inside square brackets (Scheme 1); accepted by the v0.2.1 bracket-stroke rule
   mdpi-curcumin-2014:p4:a2:
     is_chemical: true
     category: chemical
     split: good_split
     note: acetylacetone isolated from Scheme 1
+  mdpi-curcumin-2014:p5:a0:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: enol-form curcumin isolated from Scheme 2 (with site brackets); accepted by the v0.2.1 bracket-stroke rule
+  mdpi-curcumin-2014:p5:a0:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: enol-form curcumin isolated from Scheme 2 (with site brackets); accepted by the v0.2.1 bracket-stroke rule
   mdpi-curcumin-2014:p5:a1:
     is_chemical: true
     category: chemical
