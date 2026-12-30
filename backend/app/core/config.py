@@ -77,10 +77,14 @@ class Settings(BaseSettings):
     default_embedding_model: str = ""
     default_embedding_dimension: int | None = None
 
-    ocsr_engine: Literal["disabled", "decimer", "molscribe"] = "disabled"
+    ocsr_engine: Literal["disabled", "decimer", "molscribe", "http"] = "disabled"
     # Only used by optional OCSR extras; the core image ships neither engine.
     ocsr_model_path: str = ""
     ocsr_device: str = "cpu"
+    # HTTP sidecar mode (OCSR_ENGINE=http): long-lived ocsr-decimer service.
+    ocsr_sidecar_url: str = ""
+    ocsr_sidecar_token: str = ""
+    ocsr_sidecar_timeout_seconds: float = 30.0
     ocr_engine: Literal["disabled", "paddleocr"] = "disabled"
 
     @field_validator("default_embedding_dimension", mode="before")
@@ -89,6 +93,14 @@ class Settings(BaseSettings):
         # .env files often carry an empty placeholder (DEFAULT_EMBEDDING_DIMENSION=).
         if isinstance(value, str) and not value.strip():
             return None
+        return value
+
+    @field_validator("ocsr_sidecar_timeout_seconds", mode="before")
+    @classmethod
+    def _empty_timeout_to_default(cls, value: object) -> object:
+        # .env.example ships OCSR_SIDECAR_TIMEOUT_SECONDS= with an empty value.
+        if isinstance(value, str) and not value.strip():
+            return 30.0
         return value
 
     @property

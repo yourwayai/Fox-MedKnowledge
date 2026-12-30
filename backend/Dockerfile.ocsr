@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+#
+# Optional OCSR sidecar image (DECIMER 3.0.0, ONNX Runtime CPU backend).
+# Built only by the `ocsr-decimer` Compose profile / the manual OCSR sidecar
+# workflow; the default api/worker image (`backend/Dockerfile`) installs no ML
+# stack. Measured single-process peak RSS is ~1.5 GB, so budget 3-4 GB memory.
+# Model weights (~790 MB zip) are downloaded on first use into the mounted
+# DECIMER_MODEL_DIR volume (or pre-populate it for offline deployments).
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    DECIMER_MODEL_DIR=/models/decimer \
+    OCSR_SIDECAR_TOKEN=""
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libgomp1 \
+        libglib2.0-0 \
+        libgl1 \
+        libxrender1 \
+        libxext6 \
+    && rm -rf /var/lib/apt/lists/* \
+    && adduser --disabled-password --gecos "" appuser \
+    && mkdir -p /models/decimer \
+    && chown -R appuser:appuser /models
+
+COPY pyproject.toml ./
+COPY app ./app
+RUN pip install --upgrade pip && pip install ".[ocsr-decimer]"
+
+USER appuser
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+CMD ["uvicorn", "app.ocsr_sidecar.app:app", "--host", "0.0.0.0", "--port", "8000"]

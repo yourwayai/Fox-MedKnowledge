@@ -242,19 +242,65 @@ starting new API replicas.
 
 ## 8. Optional OCR / OCSR engines
 
-The core images contain neither TensorFlow/PyTorch nor model weights. OCSR is
-disabled by default; users can still manually enter/correct SMILES and get RDKit
-validation + SVG rendering. To enable DECIMER or MolScribe:
+The core `api`/`worker` images contain neither TensorFlow/PyTorch nor model
+weights. OCSR is disabled by default; users can still manually enter/correct
+SMILES and get RDKit validation + SVG rendering. Every OCSR result also goes
+through the engine-agnostic post-OCSR sanity checks (metal atoms not mentioned
+in the caption/page text, wildcard `*`, radicals, high formal charge, uncommon
+elements, unusually long SMILES) which surface as structured `sanity_findings`
+in the structure drawer and force `needs_review` when needed.
+
+### Recommended: HTTP sidecar (`--profile ocsr-decimer`)
+
+The sidecar keeps DECIMER 3.0.0 resident in its own container; the worker calls
+it over internal HTTP (`OCSR_ENGINE=http`), so the default worker image stays
+ML-free and never reloads the model per crop.
 
 1. Verify code and weight licenses and hardware requirements in
    [ADR-0004](../decisions/ADR-0004-optional-ocsr-engines.md).
-2. Build a custom worker image installing the optional extra
+2. In `.env`:
+
+   ```dotenv
+   OCSR_ENGINE=http
+   OCSR_SIDECAR_URL=http://ocsr-decimer:8000
+   OCSR_SIDECAR_TOKEN=<optional-shared-token>
+   OCSR_SIDECAR_TIMEOUT_SECONDS=30
+   ```
+
+3. Start the stack with the profile (the sidecar is internal-only, no published
+   ports; the worker waits for its healthcheck with `required: false`, so the
+   default stack still starts without the profile):
+
+   ```bash
+   docker compose --profile ocsr-decimer up -d --build
+   ```
+
+4. **Memory / disk:** measured DECIMER 3.0.0 CPU peak RSS is ~1.5 GB per
+   process; the Compose service sets `mem_limit: 4g` and budget **3–4 GB** for
+   the sidecar host. Model weights (~790 MB zip) are downloaded on the first
+   `/recognize` call into the `ocsr_models` volume (`DECIMER_MODEL_DIR=/models/decimer`);
+   pre-populate that volume for offline deployments. The first recognition
+   after startup is slower (~3 s incl. model load) while steady-state CPU
+   latency is ~1–2 s per crop.
+5. **Failure isolation:** if the sidecar is down, returns non-200 or times out,
+   the parse job continues; the structure is saved with `needs_review` and a
+   warning, and the user can still enter/correct SMILES manually. Requests are
+   capped at 8 MB per crop; set `OCSR_SIDECAR_TOKEN` on both sides to require
+   the `X-OCSR-Token` header.
+6. **CI policy:** PR CI only runs the HTTP protocol / timeout-degradation
+   contract tests (`backend/tests/test_ocsr_http.py`). The full sidecar image
+   build (`backend/Dockerfile.ocsr`) lives in the manual/tag workflow
+   `.github/workflows/ocsr-sidecar.yml` and is not built on every PR.
+
+### Alternative: in-process extra (custom worker image)
+
+1. Build a custom worker image installing the optional extra
    (`pip install ".[ocsr-decimer]"` or `pip install ".[ocsr-molscribe]"`), and
    pre-populate weights (`DECIMER_MODEL_DIR` / `OCSR_MODEL_PATH`) for offline
    deployments.
-3. Set `OCSR_ENGINE=decimer|molscribe` and `OCSR_MODEL_PATH`/`OCSR_DEVICE` in
-   `.env`; ensure the worker has enough memory/disk (DECIMER 3 weights ~750 MB
-   zip, ~1.37 GB peak RSS measured on CPU; MolScribe checkpoint ~1.13 GB).
+2. Set `OCSR_ENGINE=decimer|molscribe` and `OCSR_MODEL_PATH`/`OCSR_DEVICE` in
+   `.env`; ensure the worker has enough memory/disk (DECIMER 3 ~1.37 GB peak
+   RSS measured on CPU; MolScribe checkpoint ~1.13 GB).
 
 ## 9. Security checklist
 

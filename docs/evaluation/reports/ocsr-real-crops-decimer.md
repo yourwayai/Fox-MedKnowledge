@@ -105,11 +105,11 @@ similar to the vector `good_split` result (8/10), not worse.
 - Raster crops are at 108 DPI (evaluation render DPI); production workers may
   render at a different DPI, so absolute raster accuracy may shift slightly.
 - MolScribe was not run (checkpoint not fetched in this environment).
-- The Docker Compose `--profile ocsr-decimer` sidecar is **not** implemented
-  yet; this run used the local optional environment. Docker was unavailable on
-  the evaluation machine, so the profile (separate image with the
-  `ocsr-decimer` extra + weights volume, default services unchanged) is the
-  next step.
+- This evaluation used the local optional environment; the Docker Compose
+  `--profile ocsr-decimer` sidecar (`OCSR_ENGINE=http`) was added afterwards
+  and its protocol is covered by `tests/test_ocsr_http.py` (Docker was
+  unavailable on the evaluation machine, so the sidecar image build is only
+  exercised by the manual/tag workflow).
 
 ## Next steps
 

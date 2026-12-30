@@ -1,0 +1,48 @@
+name: OCSR Sidecar Image (manual)
+
+# The DECIMER sidecar image pulls the optional ML extra (~hundreds of MB) and
+# model weights are downloaded on first use, so it is NOT built in PR CI. The
+# HTTP protocol / timeout degradation contract is covered by backend pytest
+# (tests/test_ocsr_http.py). This workflow builds the image on demand or on
+# release tags without pushing it anywhere.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ocsr-decimer sidecar image (no push)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build sidecar image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile.ocsr
+          push: false
+          load: true
+          tags: fox-medknowledge-ocsr-decimer:ci
+          cache-from: type=gha,scope=ocsr-sidecar
+          cache-to: type=gha,mode=max,scope=ocsr-sidecar
+      - name: Verify sidecar health endpoint in image
+        run: |
+          docker run -d --name ocsr-sidecar -p 18000:8000 fox-medknowledge-ocsr-decimer:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18000/health; then
+              echo
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ocsr-sidecar
+          exit 1
+      - name: Stop sidecar
+        if: always()
+        run: docker rm -f ocsr-sidecar || true

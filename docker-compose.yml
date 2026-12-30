@@ -52,6 +52,36 @@ services:
         condition: service_healthy
       qdrant:
         condition: service_started
+      # Optional: only present when the ocsr-decimer profile is enabled.
+      ocsr-decimer:
+        condition: service_healthy
+        required: false
+    restart: unless-stopped
+
+  # Optional OCSR sidecar (DECIMER 3.0.0): keeps the model resident and is
+  # called by the worker over internal HTTP. Enable with
+  #   docker compose --profile ocsr-decimer up -d
+  # and set OCSR_ENGINE=http + OCSR_SIDECAR_URL=http://ocsr-decimer:8000 in .env.
+  # Measured peak RSS ~1.5 GB -> 4 GB memory limit; weights live in ocsr_models.
+  ocsr-decimer:
+    profiles: ["ocsr-decimer"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.ocsr
+    environment:
+      OCSR_SIDECAR_TOKEN: ${OCSR_SIDECAR_TOKEN:-}
+      DECIMER_MODEL_DIR: /models/decimer
+    volumes:
+      - ocsr_models:/models/decimer
+    expose:
+      - "8000"
+    mem_limit: 4g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
     restart: unless-stopped
 
   postgres:
@@ -121,3 +151,4 @@ volumes:
   redis_data:
   qdrant_data:
   minio_data:
+  ocsr_models:

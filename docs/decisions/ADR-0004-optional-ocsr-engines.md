@@ -28,9 +28,12 @@ Linux native dependencies, and put the Apache-2.0 license position at risk.
    structure rows. If an engine is missing, misconfigured or raises, the pipeline
    records a warning and `needs_review` instead of failing the parse job; low
    confidence scores are also flagged `needs_review`.
-4. **Configuration:** `OCSR_ENGINE=disabled|decimer|molscribe`,
-   `OCSR_MODEL_PATH` (local weights path, required by MolScribe) and
-   `OCSR_DEVICE=cpu|gpu`. Weights are never downloaded automatically at runtime.
+4. **Configuration:** `OCSR_ENGINE=disabled|decimer|molscribe|http`,
+   `OCSR_MODEL_PATH` (local weights path, required by MolScribe),
+   `OCSR_DEVICE=cpu|gpu`, and for the HTTP sidecar mode `OCSR_SIDECAR_URL`,
+   `OCSR_SIDECAR_TOKEN` (optional shared token) and
+   `OCSR_SIDECAR_TIMEOUT_SECONDS` (default 30 s). Weights are never downloaded
+   automatically at runtime.
 5. **License verification (completed 2026-12-30):**
 
    | Component | Code license | Weight license | Sources (checked 2026-12-30) |
@@ -117,6 +120,33 @@ structures API and in the structure drawer:
 `review` findings downgrade raw OCSR output from `valid`/`uncertain` to
 `needs_review`; user corrections are trusted and only record findings as
 warnings. No extra dependencies are required (RDKit only).
+
+## HTTP Sidecar Profile (v0.2.0, 2026-12-30)
+
+For self-hosted deployments the recommended way to enable DECIMER is the
+optional Compose profile `ocsr-decimer`, not installing the ML extra into the
+worker image:
+
+- **Service:** `backend/Dockerfile.ocsr` builds a separate image with
+  `pip install ".[ocsr-decimer]"` (Python 3.12, `libgomp1`/`libgl1` etc.) that
+  runs `uvicorn app.ocsr_sidecar.app:app` (a tiny FastAPI app exposing
+  `GET /health` and `POST /recognize` with a base64 image, 8 MB cap and an
+  optional `X-OCSR-Token` header). The model stays loaded between requests.
+- **Worker side:** `OCSR_ENGINE=http` selects `HttpOCSRProvider`
+  (`app/adapters/ocsr/http.py`), which posts crops to `OCSR_SIDECAR_URL` and
+  converts timeouts/non-200/invalid JSON into `OCSRUnavailableError`, so the
+  parse job degrades to `needs_review` instead of failing. `is_available()`
+  only checks that the URL is configured and never blocks `/system`.
+- **Resources:** measured peak RSS of the DECIMER process is ~1.5 GB; the
+  Compose service sets `mem_limit: 4g` and documents a 3–4 GB budget. Weights
+  live in the `ocsr_models` volume (`DECIMER_MODEL_DIR=/models/decimer`); the
+  default `api`/`worker` images stay free of TensorFlow/ONNX/RDKit-extra
+  stacks.
+- **CI policy:** the PR CI job runs only the protocol contract tests
+  (`tests/test_ocsr_http.py`: mock HTTP server, timeout/503 degradation, token
+  enforcement, sidecar app with a fake provider, and an in-process uvicorn
+  round-trip). Building `Dockerfile.ocsr` is kept out of PR CI and lives in
+  the manual/tag workflow `.github/workflows/ocsr-sidecar.yml`.
 
 ## Consequences
 
