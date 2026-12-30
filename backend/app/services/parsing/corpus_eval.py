@@ -68,6 +68,8 @@ def analyze_parsed(
     total_blocks = 0
     total_chars = 0
     total_assets = 0
+    raster_assets = 0
+    vector_assets = 0
     candidates: list[dict[str, Any]] = []
     multi_column_pages = 0
     column_interleave_pairs = 0
@@ -114,19 +116,37 @@ def analyze_parsed(
 
         interleave = 0
         if is_multi_column:
-            for prev, current in zip(blocks, blocks[1:], strict=False):
-                prev_side = _block_side(prev.bbox, page.width)
-                curr_side = _block_side(current.bbox, page.width)
+            sides = [_block_side(block.bbox, page.width) for block in blocks]
+            # suffix_bottom[side][i] = lowest bottom edge among blocks on `side`
+            # after index i; used to tell a real L<->R interleave apart from the
+            # normal "last left-column block -> first right-column block" switch.
+            suffix_bottom = {
+                "L": [0.0] * (len(blocks) + 1),
+                "R": [0.0] * (len(blocks) + 1),
+            }
+            for index in range(len(blocks) - 1, -1, -1):
+                for side in ("L", "R"):
+                    value = suffix_bottom[side][index + 1]
+                    block = blocks[index]
+                    if sides[index] == side and block.bbox:
+                        value = max(value, block.bbox[3])
+                    suffix_bottom[side][index] = value
+            for index in range(1, len(blocks)):
+                prev, current = blocks[index - 1], blocks[index]
+                prev_side, curr_side = sides[index - 1], sides[index]
                 if prev_side not in {"L", "R"} or curr_side not in {"L", "R"}:
                     continue
                 if prev_side == curr_side or not prev.bbox or not current.bbox:
                     continue
                 prev_height = max(prev.bbox[3] - prev.bbox[1], 1.0)
                 curr_height = max(current.bbox[3] - current.bbox[1], 1.0)
-                if abs(current.bbox[1] - prev.bbox[1]) <= 1.5 * max(
-                    prev_height, curr_height
-                ):
-                    interleave += 1
+                if abs(current.bbox[1] - prev.bbox[1]) > 1.5 * max(prev_height, curr_height):
+                    continue
+                # A single column switch (no same-side block follows below) is
+                # normal left-to-right reading order, not interleaving.
+                if suffix_bottom[prev_side][index + 1] <= prev.bbox[1] + 2.0:
+                    continue
+                interleave += 1
         column_interleave_pairs += interleave
 
         for block in blocks:
@@ -134,6 +154,10 @@ def analyze_parsed(
                 bbox_invalid += 1
         for asset in page.assets:
             total_assets += 1
+            if getattr(asset, "source", "raster") == "vector":
+                vector_assets += 1
+            else:
+                raster_assets += 1
             if not _bbox_is_valid(asset.bbox, page.width, page.height):
                 bbox_invalid += 1
 
@@ -152,6 +176,7 @@ def analyze_parsed(
                         "article_id": article_id,
                         "page_number": page.page_number,
                         "asset_index": asset_index,
+                        "source": getattr(asset, "source", "raster"),
                         "bbox": asset.bbox,
                         "caption": asset.caption,
                         "score": round(decision.score, 4),
@@ -169,6 +194,7 @@ def analyze_parsed(
                 "chars": page_chars,
                 "assets": len(page.assets),
                 "multi_column": is_multi_column,
+                "parser_layout": page.metadata.get("layout"),
                 "interleave_pairs": interleave,
                 "candidate_keys": page_candidates,
             }
@@ -183,6 +209,8 @@ def analyze_parsed(
         "total_blocks": total_blocks,
         "total_chars": total_chars,
         "total_assets": total_assets,
+        "raster_assets": raster_assets,
+        "vector_assets": vector_assets,
         "candidate_count": len(candidates),
         "candidates": candidates,
         "multi_column_pages": multi_column_pages,
@@ -221,6 +249,8 @@ def aggregate_metrics(documents: list[dict[str, Any]]) -> dict[str, Any]:
             "max": round(max(rss), 1) if rss else None,
         },
         "total_assets": sum(assets),
+        "total_raster_assets": sum(int(doc.get("raster_assets", 0)) for doc in documents),
+        "total_vector_assets": sum(int(doc.get("vector_assets", 0)) for doc in documents),
         "documents_with_zero_assets": [
             d["article_id"] for d in documents if d.get("total_assets") == 0
         ],
@@ -263,23 +293,44 @@ def compute_candidate_label_metrics(
     true_positive = 0
     false_positive = 0
     false_positive_categories: Counter[str] = Counter()
+    source_stats: dict[str, dict[str, int]] = {}
+    fp_categories_by_source: dict[str, Counter[str]] = {}
+    split_counts: Counter[str] = Counter()
     for candidate in labeled:
         label = candidate_labels[candidate["key"]]
+        source = str(candidate.get("source") or "raster")
+        bucket = source_stats.setdefault(
+            source, {"labeled": 0, "true_positive": 0, "false_positive": 0}
+        )
+        bucket["labeled"] += 1
         if label.get("is_chemical"):
             true_positive += 1
+            bucket["true_positive"] += 1
+            split_counts[str(label.get("split") or "single")] += 1
         else:
             false_positive += 1
-            false_positive_categories[str(label.get("category") or "unknown")] += 1
-    precision = (
-        round(true_positive / (true_positive + false_positive), 4)
-        if (true_positive + false_positive) > 0
-        else None
-    )
+            bucket["false_positive"] += 1
+            category = str(label.get("category") or "unknown")
+            false_positive_categories[category] += 1
+            fp_categories_by_source.setdefault(source, Counter())[category] += 1
+    total_labeled = true_positive + false_positive
+    precision = round(true_positive / total_labeled, 4) if total_labeled > 0 else None
+    by_source = {
+        source: {
+            **stats,
+            "precision": round(stats["true_positive"] / stats["labeled"], 4)
+            if stats["labeled"]
+            else None,
+            "false_positive_categories": dict(fp_categories_by_source.get(source, {})),
+        }
+        for source, stats in sorted(source_stats.items())
+    }
     expected_total = 0
     for doc_label in (labels.get("documents") or {}).values():
         if isinstance(doc_label, dict):
             expected_total += int(doc_label.get("expected_chemical_count") or 0)
     recall = round(true_positive / expected_total, 4) if expected_total > 0 else None
+    ocsr_usable = split_counts.get("single", 0) + split_counts.get("good_split", 0)
     return {
         "labeled_candidates": len(labeled),
         "total_candidates": len(candidates),
@@ -289,6 +340,12 @@ def compute_candidate_label_metrics(
         "expected_chemical_total": expected_total or None,
         "recall": recall,
         "false_positive_categories": dict(false_positive_categories),
+        "by_source": by_source,
+        "split_quality": dict(split_counts),
+        "ocsr_usable": ocsr_usable,
+        "ocsr_usable_precision": round(ocsr_usable / total_labeled, 4)
+        if total_labeled > 0
+        else None,
     }
 
 
@@ -318,7 +375,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"| Block-heuristic multi-column pages | {agg['multi_column_pages']} / "
         f"{agg['total_pages']} ({round(agg['multi_column_page_ratio'] * 100, 1)}%) |",
         f"| Adjacent column-interleave pairs | {agg['column_interleave_pairs']} |",
-        f"| Raster assets extracted | {agg['total_assets']} |",
+        f"| Raster assets extracted | {agg.get('total_raster_assets', 0)} |",
+        f"| Vector assets extracted | {agg.get('total_vector_assets', 0)} |",
         f"| Chemical candidates detected | {agg['total_candidates']} |",
         "| Documents with zero raster assets | "
         f"{', '.join(agg['documents_with_zero_assets']) or 'none'} |",
@@ -356,7 +414,17 @@ def render_markdown(report: dict[str, Any]) -> str:
             f"- Recall: {labels['recall']} "
             f"(expected chemical total={labels['expected_chemical_total']})",
             f"- False-positive categories: {labels['false_positive_categories']}",
+            f"- OCSR-usable single-molecule crops (single + good_split): "
+            f"{labels.get('ocsr_usable')} "
+            f"(precision {labels.get('ocsr_usable_precision')})",
+            f"- Split quality: {labels.get('split_quality')}",
         ]
+        for source, stats in (labels.get("by_source") or {}).items():
+            lines.append(
+                f"- Source `{source}`: {stats['true_positive']}/{stats['labeled']} TP "
+                f"(precision {stats['precision']}), FP categories "
+                f"{stats['false_positive_categories']}"
+            )
     else:
         lines.append(
             "No manual labels supplied yet. Candidate crops/keys are listed in the JSON report and "

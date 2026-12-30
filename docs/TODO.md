@@ -186,7 +186,10 @@
 - [x] **`page.flush_cache()` 内存优化**：每页解析后释放页面缓存；实测峰值 RSS：38 页 MDPI 320.7→251.4 MB（-21.6%）、26 页 288.1→259.2 MB、19 页 265.5→221.3 MB
 - [x] **矢量图/化学结构区域提取**（`pdf_parser.py`）：收集 lines/rects/curves（保留零宽/高线段），过滤长表格线/坐标轴/大填充块，按邻近聚类并扩展邻近原子标签（O/N/OH/CH3/Cl/R1 等），以 216 DPI 裁剪渲染后送入现有候选检测；`mdpi-curcumin-2014` 从 0 资产/0 候选提升到 21 资产/17 候选；全语料资产 245→327、候选 90→111；均值耗时 1.49→1.64 s，峰值 RSS 262→280 MB；新增合成双栏/矢量测试与对照报告 `docs/evaluation/reports/column-order-before-after.md`
 - [x] **基线语料清洗**：剔除 4 篇 MDPI "FOR PEER REVIEW" 重复文本层样稿，修正 MDPI 单栏/Frontiers 双栏标签，加入 PLOS ONE + 4 篇 Nature Communications 真正双栏样本（12 篇 / 210 页）
-- [ ] 按基线结论实施 v0.2.0 剩余项：候选人工标注与过滤阈值、残余列交错/表格页抽检、可选 `ocsr-decimer` profile、笔记编辑/导出
+- [x] **候选全量人工标注（111/111）**：`docs/evaluation/open-oa-candidate-labels.yaml` 标注 `is_chemical`/`category`/`split`/`note`；`ParsedAsset.source`（raster/vector）写入候选记录，评估脚本按来源统计精确率、拆分质量与 `ocsr_usable`。结果：总体精确率 84/111=75.7%（raster 69/90=76.7%，vector 15/21=71.4%）；误检类别 schematic 7、mixed_figure 5、pathway 4、photo 3、decorative 2、plot 2、other 2、bar_chart 1、partial_molecule 1；拆分质量 single 62 / good_split 10 / multi_panel 10 / bad_split 2；OCSR 可直接使用的单分子裁剪 72/111（64.9%）
+- [x] **召回抽查与阈值决策**：`mdpi-curcumin-2014` Scheme 1–4 共 14 个结构检出 12 个（85.7%），可用单分子裁剪 10 个（71.4%）；2 个漏检均为矢量裁剪含方括号导致 `dominant_axis_or_table_lines` 拒收（全语料该规则单独拒收 220 个资产，仅 2 个是结构 → 不放宽全局阈值）；2 个 bad_split 为 Scheme 3 裁剪边界切到相邻结构（不盲目调大聚类半径）
+- [x] **残余列交错抽检与轻量修正**：交错对指标排除“左栏末块→右栏首块”的正常换栏（143→113）；双栏栏沟检测在密集页把 `min_span` 从 0.15 降到 0.07 并限定中央 0.40–0.60 带宽，修复 3 个误判为单栏的 Nature Communications Methods 页（phd1 p13、oridonin p10、ganoderma p10），纠正 1 个误判双栏的首页（osteoporosis p1），新识别 4 个 Frontiers 正文双栏页；最终双栏页 116/210、交错对 50（较 legacy 1623 -96.9%）、单栏三篇 block 数不变（716/544/685）；抽检页正文顺序均为左栏→右栏，残余 50 对来自图内坐标/凝胶/原子标签；详见 `docs/evaluation/reports/candidate-label-audit.md`
+- [ ] 按基线结论实施 v0.2.0 剩余项：可选 `ocsr-decimer` profile 并在 72 个可用裁剪（59 raster + 13 vector）上做真实裁剪 OCSR 评估、笔记编辑/导出
 
 ---
 

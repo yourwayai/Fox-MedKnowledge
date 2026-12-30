@@ -96,14 +96,14 @@ def test_two_column_heuristic_flags_interleaved_columns_but_not_single_column():
 
 def test_candidate_label_metrics_compute_precision_recall_and_categories():
     candidates = [
-        {"key": "doc:p1:a0"},
-        {"key": "doc:p1:a1"},
-        {"key": "doc:p2:a0"},
-        {"key": "doc:p2:a1"},
+        {"key": "doc:p1:a0", "source": "raster"},
+        {"key": "doc:p1:a1", "source": "raster"},
+        {"key": "doc:p2:a0", "source": "vector"},
+        {"key": "doc:p2:a1", "source": "vector"},
     ]
     labels = {
         "candidates": {
-            "doc:p1:a0": {"is_chemical": True, "category": "chemical"},
+            "doc:p1:a0": {"is_chemical": True, "category": "chemical", "split": "single"},
             "doc:p1:a1": {"is_chemical": False, "category": "bar_chart"},
             "doc:p2:a0": {"is_chemical": False, "category": "table"},
             "doc:p2:a1": {"is_chemical": False, "category": "bar_chart"},
@@ -118,7 +118,46 @@ def test_candidate_label_metrics_compute_precision_recall_and_categories():
     assert metrics["precision"] == 0.25
     assert metrics["recall"] == 0.5
     assert metrics["false_positive_categories"] == {"bar_chart": 2, "table": 1}
+    assert metrics["by_source"]["raster"] == {
+        "labeled": 2,
+        "true_positive": 1,
+        "false_positive": 1,
+        "precision": 0.5,
+        "false_positive_categories": {"bar_chart": 1},
+    }
+    assert metrics["by_source"]["vector"]["precision"] == 0.0
+    assert metrics["split_quality"] == {"single": 1}
+    assert metrics["ocsr_usable"] == 1
+    assert metrics["ocsr_usable_precision"] == 0.25
     assert compute_candidate_label_metrics(candidates, None) is None
+
+
+def test_candidate_label_metrics_exclude_bad_splits_from_ocsr_usable():
+    candidates = [
+        {"key": "doc:p1:a0"},
+        {"key": "doc:p1:a1"},
+        {"key": "doc:p1:a2"},
+    ]
+    labels = {
+        "candidates": {
+            "doc:p1:a0": {"is_chemical": True, "category": "chemical", "split": "good_split"},
+            "doc:p1:a1": {"is_chemical": True, "category": "chemical", "split": "bad_split"},
+            "doc:p1:a2": {"is_chemical": True, "category": "chemical", "split": "multi_panel"},
+        }
+    }
+    metrics = compute_candidate_label_metrics(candidates, labels)
+    assert metrics is not None
+    assert metrics["precision"] == 1.0
+    assert metrics["split_quality"] == {
+        "good_split": 1,
+        "bad_split": 1,
+        "multi_panel": 1,
+    }
+    # Only single + good_split crops are usable as-is by a single-molecule OCSR engine.
+    assert metrics["ocsr_usable"] == 1
+    assert metrics["ocsr_usable_precision"] == 0.3333
+    # Candidates without an explicit source default to raster.
+    assert metrics["by_source"]["raster"]["labeled"] == 3
 
 
 def test_aggregate_and_markdown_report_render():

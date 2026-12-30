@@ -57,6 +57,7 @@ class ParsedAsset:
     caption: str | None
     image_png: bytes
     source_block_id: str | None = None
+    source: str = "raster"
 
 
 @dataclass
@@ -150,11 +151,16 @@ def _detect_column_gutter(
     sparse = total < 200
     min_clean = 2 if sparse else 4
     min_ratio = 0.6 if sparse else 0.45
-    min_span = 0.04 if sparse else 0.15
+    # Dense pages use a looser span: columns are not always line-aligned (e.g.
+    # Nature Communications Methods pages), so clean bands can be sparse even
+    # though the gutter is unambiguous.
+    min_span = 0.04 if sparse else 0.07
     band_count = max(1, int(height / COLUMN_BAND_HEIGHT) + 1)
     best: tuple[float, float] | None = None
-    start_x = int(0.30 * width)
-    end_x = int(0.70 * width)
+    # A real two-column gutter sits near the horizontal centre; searching only
+    # the central band keeps table column gaps on the page edge from matching.
+    start_x = int(0.40 * width)
+    end_x = int(0.60 * width)
     for gutter in range(start_x, end_x + 1, 4):
         left = [w for w in words if w["x1"] <= gutter + 1.5]
         right = [w for w in words if w["x0"] >= gutter - 1.5]
@@ -753,6 +759,7 @@ def _extract_vector_assets(
                 bbox=bbox,
                 caption=_find_caption(bbox, blocks or []),
                 image_png=png,
+                source="vector",
             )
         )
     return assets

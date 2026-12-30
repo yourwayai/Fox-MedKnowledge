@@ -93,3 +93,24 @@ Measured in fresh subprocesses (render DPI 108, column-aware parser):
    split into separate molecule crops; captions can be shared).
 3. Only after candidate recall/precision is measured, evaluate the optional
    `--profile ocsr-decimer` sidecar and notes editing/export.
+
+## Follow-up (candidate label audit, same day)
+
+After labeling all 111 candidates and sampling residual pages (see
+[`candidate-label-audit.md`](candidate-label-audit.md)):
+
+- Interleave metric now ignores the normal "last left block → first right
+  block" column switch (143 → 113).
+- Dense-page gutter `min_span` lowered from 0.15 to 0.07 × height and gutter
+  search restricted to the central 0.40–0.60 × width band. This fixed 3
+  misclassified Nature Communications Methods pages (phd1 p13, oridonin p10,
+  ganoderma p10) and corrected 1 false two-column first page (osteoporosis p1);
+  4 Frontiers pages with two-column body text were newly detected correctly.
+- Final baseline: **116 / 210** two-column pages, **50** interleave pairs
+  (-96.9% vs legacy 1623), 7134 blocks, single-column MDPI block counts
+  unchanged (docking 716, curcumin 544, secondary metabolites 685). The
+  remaining 50 pairs are figure-panel/atom-label artefacts; body-text order was
+  verified correct on all sampled pages.
+- The earlier "remaining 143 pairs" and "110 / 210" figures above are kept as
+  the `a59e624` snapshot; use the numbers in this addendum for the current
+  baseline.

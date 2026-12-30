@@ -1,0 +1,518 @@
+# Manual labels for the 111 chemical-structure candidates in
+# docs/evaluation/reports/open-oa-candidates.jsonl (Fox-MedKnowledge v0.2.0,
+# parser a59e624 + `source` field; crops exported at 216 DPI for vector clusters
+# and page render DPI for raster images).
+#
+# Schema:
+#   is_chemical: the crop is a 2D small-molecule structure drawing (TP for the
+#     structure-region detector), not a chart/schematic/photo/etc.
+#   category: `chemical` for TP; FP categories are pathway (workflow/biological
+#     pathway), schematic (non-structural illustration), mixed_figure (protein/
+#     3D rendering plus structure), bar_chart, plot, photo, decorative,
+#     partial_molecule (clipped fragments), other.
+#   split: single (one complete molecule), good_split (one complete molecule
+#     isolated from a multi-compound scheme), multi_panel (several complete
+#     molecules in one crop), bad_split (truncated molecule/neighbour inside the
+#     crop), none (FP).
+#   note: free-text reviewer remark.
+#
+# `ocsr_usable` in the evaluation report = TP with split in {single, good_split}.
+candidates:
+  mdpi-docking-2015:p3:a0:
+    is_chemical: false
+    category: pathway
+    split: none
+    note: SBDD workflow diagram with docking renderings and a chart
+  mdpi-docking-2015:p13:a0:
+    is_chemical: false
+    category: pathway
+    split: none
+    note: SBVS/LBVS screening workflow flowchart
+  mdpi-docking-2015:p17:a0:
+    is_chemical: false
+    category: mixed_figure
+    split: none
+    note: protein tetramer (A) plus three inhibitor structures (B)
+  mdpi-docking-2015:p18:a0:
+    is_chemical: false
+    category: mixed_figure
+    split: none
+    note: carfilzomib/bortezomib structures plus 3D binding-site panels
+  mdpi-docking-2015:p19:a0:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: two complete sulfonamide analogues (A, B)
+  mdpi-docking-2015:p19:a1:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: two complete inhibitors G4 and G4-1 (A, B)
+  mdpi-docking-2015:p20:a0:
+    is_chemical: false
+    category: mixed_figure
+    split: none
+    note: STAT3beta-DNA complex (A) plus STX-611 structure (B)
+  mdpi-docking-2015:p21:a1:
+    is_chemical: false
+    category: mixed_figure
+    split: none
+    note: protein 3D structure (A) plus VX2 structure (B)
+  mdpi-docking-2015:p22:a0:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: three complete Pim-1 inhibitors (1-3) with IC50 labels
+  mdpi-docking-2015:p22:a1:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: two complete inhibitors (4, 5)
+  mdpi-docking-2015:p23:a0:
+    is_chemical: false
+    category: mixed_figure
+    split: none
+    note: protein 3D structure (A) plus IDD594 structure (B)
+  mdpi-docking-2015:p23:a1:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: three complete ALR2 inhibitors (6-8)
+  mdpi-docking-2015:p23:a2:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: three complete ALR2 inhibitors (9, 10, epalrestat)
+  mdpi-docking-2015:p24:a0:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: three complete COX inhibitors (11-13)
+  mdpi-docking-2015:p24:a1:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: three complete COX inhibitors (14-16)
+  mdpi-curcumin-2014:p4:a0:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: curcumin isolated from Scheme 1 (Pabon synthesis)
+  mdpi-curcumin-2014:p4:a2:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: acetylacetone isolated from Scheme 1
+  mdpi-curcumin-2014:p5:a1:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: curcumin keto-enol tautomer isolated from Scheme 2
+  mdpi-curcumin-2014:p5:a2:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: curcumin anion isolated from Scheme 2
+  mdpi-curcumin-2014:p5:a3:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: neutral curcumin tautomer isolated from Scheme 2
+  mdpi-curcumin-2014:p5:a4:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: curcumin dianion isolated from Scheme 2
+  mdpi-curcumin-2014:p5:a5:
+    is_chemical: false
+    category: partial_molecule
+    split: none
+    note: clipped Scheme 2 fragments and arrows; text cut at right and bottom edges
+  mdpi-curcumin-2014:p6:a0:
+    is_chemical: true
+    category: chemical
+    split: bad_split
+    note: complete curcumin radical plus clipped second structure at bottom edge
+  mdpi-curcumin-2014:p6:a1:
+    is_chemical: true
+    category: chemical
+    split: bad_split
+    note: complete curcumin radical plus clipped second structure at bottom edge
+  mdpi-curcumin-2014:p6:a2:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: neutral curcumin isolated from Scheme 3
+  mdpi-curcumin-2014:p6:a3:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: curcumin phenoxyl radical isolated from Scheme 3
+  mdpi-curcumin-2014:p8:a0:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: curcumin-protein Michael adduct (X = S/Se) isolated from Scheme 4
+  mdpi-curcumin-2014:p8:a1:
+    is_chemical: true
+    category: chemical
+    split: good_split
+    note: curcumin isolated from Scheme 4
+  mdpi-curcumin-2014:p10:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+    note: 2:1 curcumin:metal complex (a)
+  mdpi-curcumin-2014:p10:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+    note: mixed-ligand curcumin:metal complex (b)
+  mdpi-curcumin-2014:p12:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+    note: curcumin-bound mesoporous silicon nanoparticle conjugate
+  mdpi-curcumin-2014:p14:a0:
+    is_chemical: false
+    category: schematic
+    split: none
+    note: polymer-stabilised micelle/nanoparticle cartoon
+  mdpi-secondary-metabolites-2018:p1:a0:
+    is_chemical: false
+    category: decorative
+    split: none
+    note: MDPI publisher logo
+  mdpi-secondary-metabolites-2018:p2:a0:
+    is_chemical: false
+    category: pathway
+    split: none
+    note: biosynthetic pathway scheme with many small structures and arrows
+  mdpi-secondary-metabolites-2018:p3:a0:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: grid of ~20 complete terpenoid structures (Figure 2)
+  mdpi-secondary-metabolites-2018:p4:a0:
+    is_chemical: true
+    category: chemical
+    split: multi_panel
+    note: dense grid of many complete alkaloid structures (Figure 3)
+  mdpi-secondary-metabolites-2018:p5:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p6:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p6:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p6:a2:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p6:a3:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p6:a4:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p6:a5:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p6:a6:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p7:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p8:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p8:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p8:a2:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p8:a3:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p8:a4:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p8:a5:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p8:a6:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a2:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a3:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a4:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a5:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a6:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a7:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p10:a8:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p11:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p11:a3:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a2:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a3:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a4:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a5:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a6:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a7:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a8:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p13:a9:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p14:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p14:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p15:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a2:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a3:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a4:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a5:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a6:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a7:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a8:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a9:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p16:a10:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p17:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p17:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p17:a2:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p18:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p18:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+  mdpi-secondary-metabolites-2018:p18:a2:
+    is_chemical: true
+    category: chemical
+    split: single
+  frontiers-liposomes-2015:p1:a0:
+    is_chemical: false
+    category: decorative
+    split: none
+    note: CrossMark publisher logo
+  frontiers-liposomes-2015:p2:a0:
+    is_chemical: false
+    category: schematic
+    split: none
+    note: liposome classification schematic
+  frontiers-3d-models-2018:p3:a0:
+    is_chemical: false
+    category: schematic
+    split: none
+    note: tumour spheroid microenvironment schematic
+  frontiers-heavy-metals-2021:p9:a0:
+    is_chemical: false
+    category: pathway
+    split: none
+    note: heavy-metal toxicity mechanism flowchart
+  frontiers-heavy-metals-2021:p11:a0:
+    is_chemical: false
+    category: schematic
+    split: none
+    note: protein helix + metal ion binding schematic
+  frontiers-heavy-metals-2021:p11:a1:
+    is_chemical: false
+    category: schematic
+    split: none
+    note: PLD-related disease diagram
+  frontiers-osteoporosis-2026:p3:a0:
+    is_chemical: false
+    category: schematic
+    split: none
+    note: TCM osteoporosis infographic
+  natcomms-oridonin-2018:p3:a0:
+    is_chemical: true
+    category: chemical
+    split: single
+    note: oridonin structure
+  natcomms-oridonin-2018:p7:a1:
+    is_chemical: true
+    category: chemical
+    split: single
+    note: oridonin structure
+  natcomms-ganoderma-2015:p3:a0:
+    is_chemical: false
+    category: photo
+    split: none
+    note: H&E histology microscopy panels
+  natcomms-ganoderma-2015:p19:a4:
+    is_chemical: false
+    category: photo
+    split: none
+    note: H&E histology microscopy panels
+  natcomms-phd1-2020:p6:a6:
+    is_chemical: false
+    category: schematic
+    split: none
+    note: HSA-CreER^T2 gene construct diagram
+  natcomms-phd1-2020:p6:a8:
+    is_chemical: false
+    category: other
+    split: none
+    note: clipped significance-bar annotation fragment
+  natcomms-phd1-2020:p6:a9:
+    is_chemical: false
+    category: other
+    split: none
+    note: clipped significance-bar/legend fragment
+  natcomms-spike-2020:p3:a0:
+    is_chemical: false
+    category: photo
+    split: none
+    note: western blot panels
+  natcomms-spike-2020:p7:a0:
+    is_chemical: false
+    category: bar_chart
+    split: none
+    note: multi-panel figure with bar charts, microscopy and line plots
+  natcomms-spike-2020:p8:a0:
+    is_chemical: false
+    category: plot
+    split: none
+    note: flow-cytometry scatter panels
+  natcomms-spike-2020:p8:a1:
+    is_chemical: false
+    category: plot
+    split: none
+    note: flow-cytometry scatter panels

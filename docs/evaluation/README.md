@@ -31,53 +31,83 @@ Outputs:
 - `docs/evaluation/reports/open-oa-baseline.json` — full per-document/per-page signals
 - `docs/evaluation/reports/open-oa-baseline.md` — human-readable baseline report
 - `docs/evaluation/reports/open-oa-candidates.jsonl` — 111 candidate crops metadata
-  for manual labeling (`--crops-dir /tmp/crops` also exports PNG crops)
+  (with `source`: `raster` or `vector`) for manual labeling
+  (`--crops-dir /tmp/crops` also exports PNG crops)
+- `docs/evaluation/open-oa-candidate-labels.yaml` — manual labels for all 111
+  candidates; pass with `--labels` to compute precision, per-source precision,
+  split quality and OCSR-usable crops
+- `docs/evaluation/reports/candidate-label-audit.md` — label audit, recall spot
+  check and residual reading-order sampling
 
 Each document is parsed in a fresh subprocess with production parser settings
 (`pdfplumber` + `pypdfium2`, render DPI 108, timeout 120 s, max 300 pages,
 `page.flush_cache()`), so wall time and peak RSS are measured per document.
 
-## Current baseline (after column-aware order + vector extraction)
+## Current baseline (column-aware order + vector extraction + label audit)
 
 | Metric | Legacy (y/x order, raster only) | Current |
 | --- | --- | --- |
-| Parser-detected two-column pages | 0 / 210 | **110 / 210** |
-| Block-heuristic column-interleave pairs | 1623 | **143 (-91.2%)** |
-| Raster + vector assets extracted | 245 | **327** |
+| Parser-detected two-column pages | 0 / 210 | **116 / 210** |
+| Block-heuristic column-interleave pairs | 1623 | **50 (-96.9%)** |
+| Raster + vector assets extracted | 245 | **327 (245 raster + 82 vector)** |
 | Chemical candidates (heuristic) | 90 | **111** |
+| Candidate precision (111 labeled) | — | **75.7% (84 TP / 27 FP)** |
+| Precision by source | — | **raster 76.7% (69/90), vector 71.4% (15/21)** |
+| OCSR-usable crops (`single` + `good_split`) | — | **72 / 111 (64.9%)** |
 | `mdpi-curcumin-2014` assets / candidates | 0 / 0 | **21 / 17** |
 | Invalid/out-of-page bboxes | 0 | **0** |
 | Empty-text pages | 0 | **0** |
-| Parse time P50 / P95 / max | 1.44 / 1.98 / 2.14 s | **1.63 / 2.21 / 2.35 s** |
-| Peak RSS P50 / P95 / max | 217 / 258 / 264 MB | **249 / 278 / 280 MB** |
+| Parse time P50 / P95 / max | 1.44 / 1.98 / 2.14 s | **1.60 / 2.36 / 2.39 s** |
+| Peak RSS P50 / P95 / max | 217 / 258 / 264 MB | **249 / 277 / 280 MB** |
 
 `page.flush_cache()` reduced peak RSS by 10–22% on long reviews (e.g. 38-page
 MDPI review 320.7 → 251.4 MB). Full tables:
-[`reports/open-oa-baseline.md`](reports/open-oa-baseline.md) and
-[`reports/column-order-before-after.md`](reports/column-order-before-after.md).
+[`reports/open-oa-baseline.md`](reports/open-oa-baseline.md),
+[`reports/column-order-before-after.md`](reports/column-order-before-after.md)
+and the label audit
+[`reports/candidate-label-audit.md`](reports/candidate-label-audit.md).
 
 ## What the real-data evaluation changed in v0.2.0 priorities
 
-1. **Column-aware reading order (implemented).** `pdfplumber.extract_text_lines()`
+1. **Column-aware reading order (implemented, refined).** `pdfplumber.extract_text_lines()`
    merges left/right column words on the same baseline into wide lines, hiding
    gutters; word-level gutter detection + column-major ordering cut interleave
-   pairs by 91% while leaving single-column MDPI block counts unchanged.
-2. **Vector figure extraction (implemented, precision labeling pending).**
-   `pdfplumber.images` only yields raster XObjects, so vector-drawn chemical
-   structures (curcumin review 22 pages: 0 assets) were invisible. Clustering
-   vector primitives + atom-label expansion + 216 DPI crops raised curcumin to
-   21 assets / 17 candidates; manual labeling is needed to quantify precision.
-3. **Candidate false positives + table handling (next).** 111 candidates need
-   labels via `labels.example.yaml`; false-positive categories (bar chart /
-   pathway / table / photo) will guide thresholds and table handling. Residual
-   interleave pairs (143) need visual sampling of figure/table pages.
-4. **Optional OCSR profile / notes editing** stay behind candidate labeling and
-   vector recall validation.
+   pairs from 1623 to 50 (-96.9%) while leaving single-column MDPI block counts
+   unchanged. Follow-up sampling fixed 3 misclassified Methods pages (dense
+   `min_span` 0.07 + central gutter band) and excluded normal column switches
+   from the interleave metric.
+2. **Vector figure extraction (implemented, labeled).** `pdfplumber.images` only
+   yields raster XObjects, so vector-drawn chemical structures (curcumin review
+   22 pages: 0 assets) were invisible. Clustering vector primitives + atom-label
+   expansion + 216 DPI crops raised curcumin to 21 assets / 17 candidates; all
+   111 candidates are now manually labeled: vector precision 71.4% (15/21) vs
+   raster 76.7% (69/90), and 10 of 15 vector TPs are **good splits** of
+   multi-compound schemes into single molecules.
+3. **Candidate false positives (measured, thresholds kept).** FP categories:
+   schematic 7, mixed_figure 5, pathway 4, photo 3, decorative 2, plot 2,
+   other 2, bar_chart 1, partial_molecule 1. Most FPs come from biology figures
+   in papers with few structures. Recall spot check on curcumin scheme pages:
+   12/14 structures detected (85.7%), 10/14 OCSR-usable; both misses are vector
+   crops with square brackets rejected by `dominant_axis_or_table_lines`
+   (220 assets rejected by that rule, only 2 are structures → no global
+   loosening).
+4. **Optional OCSR profile (next) / notes editing.** Evaluate
+   `--profile ocsr-decimer` on the 72 OCSR-usable crops (59 raster + 13 vector)
+   to measure real-crop accuracy, vector-vs-raster gap, latency and RSS.
 
 ## Manual candidate labeling
 
 1. Export crops: `python scripts/evaluate_open_corpus.py --crops-dir /tmp/oa-crops`.
-2. Copy `labels.example.yaml` to `labels.yaml`, label candidates (`is_chemical`,
-   `category`) and optional per-document `expected_chemical_count` for recall.
-3. Re-run with `--labels docs/evaluation/labels.yaml` to compute precision,
-   recall and false-positive categories.
+2. Label candidates (`is_chemical`, `category`, `split`, optional `note`); the
+   completed labels live in `open-oa-candidate-labels.yaml`
+   (`labels.example.yaml` shows the schema). Per-document
+   `expected_chemical_count` is optional for structure-level recall.
+3. Re-run with `--labels docs/evaluation/open-oa-candidate-labels.yaml` to
+   compute precision, per-source precision, false-positive categories, split
+   quality and `ocsr_usable` (TP with `single`/`good_split`).
+
+```bash
+cd backend
+python scripts/evaluate_open_corpus.py \
+    --labels ../docs/evaluation/open-oa-candidate-labels.yaml
+```
