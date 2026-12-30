@@ -1,4 +1,4 @@
-# Fox-MedKnowledge API Reference (v0.1.0)
+# Fox-MedKnowledge API Reference (v0.1.1)
 
 The static OpenAPI 3.1 schema in this directory is generated from the FastAPI
 application and is intended for offline reference by contributors and
@@ -80,4 +80,4 @@ disabled in `infra/nginx/default.conf`).
   Manual SMILES entry/correction and RDKit validation remain fully available;
   see [ADR-0004](../decisions/ADR-0004-optional-ocsr-engines.md).
 - **OCR** (`OCR_ENGINE=disabled` by default) is a placeholder capability for
-  scanned PDFs in v0.1.0.
+  scanned PDFs in v0.1.1.

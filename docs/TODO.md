@@ -168,6 +168,14 @@
 
 ---
 
+## v0.1.1（2026-12-30）
+
+- [x] `compose-smoke` 删除级联补到存储层：`scripts/ci/compose_smoke.py` 使用 boto3 统计 Silo 桶内该文档前缀对象数，使用 Qdrant HTTP API 统计该 `document_id` 的 points；**删除前断言 S3 对象数 > 0 且 Qdrant points > 0，删除后两者均归零（桶内对象总数为 0）**；CI `compose-smoke` 通过 `scripts/ci/docker-compose.smoke.yml` 仅在 loopback 暴露 9000/6333 端口，不依赖 `mc`/`mcli` 外部 CLI 镜像
+- [x] `pillow` 安全补丁复核：截至 2026-12-30 PyPI 最新仍为 13.0.0，`CVE-2026-137940` 无修复版本；本应用未使用 `ImageMath`，继续在 `SECURITY.md` 跟踪，不阻塞 v0.1.1
+- [x] 版本统一升至 `0.1.1`（前后端与 Tauri 壳 manifest、`Cargo.lock` app 条目、`.env.example`、`docs/api/openapi.json`），新增 `docs/releases/v0.1.1.md`，创建 annotated tag `v0.1.1` 与 GitHub Release
+
+---
+
 ## v0.1.0 明确不做（范围保护）
 
 - 临床诊断、治疗建议或处方推荐

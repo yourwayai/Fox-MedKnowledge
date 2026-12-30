@@ -5,7 +5,7 @@
 [English](#english) | [简体中文](#简体中文)
 
 [![CI](https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml/badge.svg)](https://github.com/yourwayai/Fox-MedKnowledge/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-v0.1.0-orange.svg)](https://github.com/yourwayai/Fox-MedKnowledge/releases/tag/v0.1.0)
+[![Version](https://img.shields.io/badge/version-v0.1.1-orange.svg)](https://github.com/yourwayai/Fox-MedKnowledge/releases/tag/v0.1.1)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 > Learn from scientific documents. Understand molecular structures. Connect life-science knowledge.
@@ -26,7 +26,7 @@ Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourway
 
 The screenshots are produced by the manual `Screenshots (real Compose stack)` workflow, which starts the full 8-service stack with a deterministic mock OpenAI-compatible provider, uploads a synthetic PDF through the real UI, asks a RAG question and opens the chemistry drawer.
 
-### Core Features (v0.1.0)
+### Core Features (v0.1.1)
 
 - **Self-hosted full stack**: one `docker compose up -d --build` starts Nginx + Web, FastAPI API, Celery worker, PostgreSQL 16, Redis 7, Qdrant, and S3-compatible object storage (MinIO-compatible `pgsty/silo`), verified end-to-end by the CI `compose-smoke` job.
 - **PDF workspace**: streaming upload with size/MIME/magic validation, asynchronous parsing with progress and cancellation, lazy-loaded PDF.js reader with locally bundled worker, selectable text layer, page/zoom controls, parsed-block sidebar and toggleable `bbox` overlay (ADR-0002).
@@ -79,7 +79,7 @@ The default Compose stack is verified by CI (`compose-smoke`): health/system inf
 - Engineering plan & TODO: [docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md) · [docs/TODO.md](docs/TODO.md)
 - Security & audits: [SECURITY.md](SECURITY.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
-### Known Limitations (v0.1.0)
+### Known Limitations (v0.1.1)
 
 - Single-user local mode only (`AUTH_MODE=local_single_user`); multi-user `accounts` mode requires the SSRF and account controls listed in `SECURITY.md`.
 - OCR is a disabled placeholder: scanned PDFs without a text layer are not OCR'd; the reader shows an explicit notice and still provides page previews/structure candidates.
@@ -112,7 +112,7 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 
 截图由手动触发的 `Screenshots (real Compose stack)` 工作流采集：启动完整 8 服务栈与确定性 mock OpenAI 兼容服务，通过真实界面上传合成 PDF、提问并打开结构核验抽屉。
 
-### 核心功能（v0.1.0）
+### 核心功能（v0.1.1）
 
 - **完整自托管栈**：`docker compose up -d --build` 启动 Nginx + Web、FastAPI API、Celery Worker、PostgreSQL 16、Redis 7、Qdrant 与 S3 兼容对象存储（`pgsty/silo`，兼容 MinIO），并由 CI `compose-smoke` 真实全链路验证。
 - **PDF 文献工作台**：流式上传与大小/MIME/文件头校验、异步解析进度与取消、懒加载 PDF.js 阅读器（本地打包 Worker、文本层选择、翻页/缩放）、解析块侧栏与可开关 `bbox` 叠加层（ADR-0002）。
@@ -151,7 +151,7 @@ docker compose up -d --build
 - 工程实施方案与任务清单：[docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md) · [docs/TODO.md](docs/TODO.md)
 - 安全说明与审计记录：[SECURITY.md](SECURITY.md) · 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
 
-### 已知边界（v0.1.0）
+### 已知边界（v0.1.1）
 
 - 仅支持单用户本地模式（`AUTH_MODE=local_single_user`）；多用户 `accounts` 模式需先补齐 `SECURITY.md` 中列出的 SSRF 与账号控制。
 - OCR 为禁用占位能力：无文本层的扫描版 PDF 不会被 OCR，阅读器会给出明确提示，仍可查看页面预览与结构候选。

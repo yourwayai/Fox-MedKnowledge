@@ -3,7 +3,7 @@
   "info": {
     "title": "Fox-MedKnowledge API",
     "description": "Open-source, self-hosted AI learning workspace API for pharmacy, medicine, chemistry, and life sciences. For educational use only; not a clinical decision system.",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "paths": {
     "/health": {

@@ -1,0 +1,9 @@
+# CI-only override for compose_smoke.py: exposes Silo/MinIO and Qdrant on
+# loopback so the smoke script can assert storage/vector cleanup directly.
+services:
+  minio:
+    ports:
+      - "127.0.0.1:9000:9000"
+  qdrant:
+    ports:
+      - "127.0.0.1:6333:6333"

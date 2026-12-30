@@ -9,7 +9,9 @@ Uses only the Python standard library. Verifies:
 - manual SMILES correction (raw_smiles preserved, revisions recorded);
 - reparse preserves the user correction by page/bbox;
 - HTTP Range 206 on the original PDF;
-- document delete and cleanup of API-visible resources.
+- document delete and cleanup of API-visible resources, plus direct
+  storage/vector assertions: S3 objects under the document prefix and Qdrant
+  points for the document must be > 0 before deletion and 0 afterwards.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from typing import Any
 
 ASPIRIN = "CC(=O)Oc1ccccc1C(=O)O"
 ALANINE = "C[C@H](N)C(=O)O"
+LOCAL_USER_ID = "00000000-0000-0000-0000-000000000001"
 
 
 def request(
@@ -127,12 +130,129 @@ def wait_job(base_url: str, job_id: str, timeout: float = 90.0) -> dict[str, Any
     raise AssertionError(f"job {job_id} did not succeed within {timeout}s")
 
 
+def s3_client(args: argparse.Namespace):
+    import boto3
+    from botocore.config import Config
+
+    return boto3.client(
+        "s3",
+        endpoint_url=args.s3_endpoint,
+        aws_access_key_id=args.s3_access_key,
+        aws_secret_access_key=args.s3_secret_key,
+        region_name=args.s3_region,
+        config=Config(
+            s3={"addressing_style": "path"},
+            signature_version="s3v4",
+            retries={"max_attempts": 3, "mode": "standard"},
+        ),
+    )
+
+
+def list_bucket_keys(client, bucket: str, prefix: str = "") -> list[str]:
+    keys: list[str] = []
+    token: str | None = None
+    while True:
+        kwargs: dict[str, Any] = {"Bucket": bucket}
+        if prefix:
+            kwargs["Prefix"] = prefix
+        if token:
+            kwargs["ContinuationToken"] = token
+        response = client.list_objects_v2(**kwargs)
+        keys.extend(item["Key"] for item in response.get("Contents", []))
+        if not response.get("IsTruncated"):
+            return keys
+        token = response.get("NextContinuationToken")
+
+
+def count_document_objects(client, bucket: str, document_id: str) -> int:
+    prefix = f"{LOCAL_USER_ID}/{document_id}/"
+    return len(list_bucket_keys(client, bucket, prefix))
+
+
+def qdrant_call(url: str, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if data is not None else {}
+    status, _headers, body = request(
+        method, f"{url.rstrip('/')}{path}", data=data, headers=headers, timeout=20
+    )
+    expect(
+        status in (200, 201),
+        f"Qdrant {method} {path} failed: status={status} body={body[:200]!r}",
+    )
+    return json.loads(body.decode("utf-8")) if body else {}
+
+
+def qdrant_document_point_count(url: str, document_id: str, collection_prefix: str) -> int:
+    collections = qdrant_call(url, "GET", "/collections")["result"]["collections"]
+    total = 0
+    for item in collections:
+        name = item["name"]
+        if not name.startswith(f"{collection_prefix}_"):
+            continue
+        response = qdrant_call(
+            url,
+            "POST",
+            f"/collections/{name}/points/count",
+            {
+                "filter": {
+                    "must": [{"key": "document_id", "match": {"value": document_id}}]
+                },
+                "exact": True,
+            },
+        )
+        total += int(response["result"]["count"])
+    return total
+
+
+def seed_qdrant_smoke_point(
+    url: str, *, collection: str, document_id: str, user_id: str
+) -> None:
+    existing = {
+        item["name"]
+        for item in qdrant_call(url, "GET", "/collections")["result"]["collections"]
+    }
+    if collection in existing:
+        qdrant_call(url, "DELETE", f"/collections/{collection}")
+    qdrant_call(
+        url,
+        "PUT",
+        f"/collections/{collection}",
+        {"vectors": {"size": 4, "distance": "Cosine"}},
+    )
+    qdrant_call(
+        url,
+        "PUT",
+        f"/collections/{collection}/points?wait=true",
+        {
+            "points": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "vector": [1.0, 0.0, 0.0, 0.0],
+                    "payload": {
+                        "user_id": user_id,
+                        "document_id": document_id,
+                        "chunk_id": str(uuid.uuid4()),
+                        "embedding_model": "smoke",
+                    },
+                }
+            ]
+        },
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://localhost:3000")
     parser.add_argument("--pdf", required=True, type=Path)
     parser.add_argument("--worker-name", default="", help="Built pdf.worker.min-*.mjs asset filename")
     parser.add_argument("--timeout", type=float, default=180.0)
+    parser.add_argument("--s3-endpoint", default="http://127.0.0.1:9000")
+    parser.add_argument("--s3-bucket", default="medknowledge")
+    parser.add_argument("--s3-access-key", default="medknowledge")
+    parser.add_argument("--s3-secret-key", default="change-this-minio-password")
+    parser.add_argument("--s3-region", default="us-east-1")
+    parser.add_argument("--qdrant-url", default="http://127.0.0.1:6333")
+    parser.add_argument("--collection-prefix", default="fox_medknowledge")
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
 
@@ -296,6 +416,33 @@ def main() -> int:
     )
     print("✓ reparse preserved the user correction by page/bbox")
 
+    # Pre-delete storage/vector presence: the document prefix must hold objects
+    # in S3/Silo, and a Qdrant collection must hold points for this document.
+    s3 = s3_client(args)
+    pre_s3_objects = count_document_objects(s3, args.s3_bucket, document_id)
+    expect(
+        pre_s3_objects > 0,
+        f"expected stored objects under document prefix before delete, got {pre_s3_objects}",
+    )
+    smoke_collection = f"{args.collection_prefix}_smoke_cleanup"
+    seed_qdrant_smoke_point(
+        args.qdrant_url,
+        collection=smoke_collection,
+        document_id=document_id,
+        user_id=LOCAL_USER_ID,
+    )
+    pre_qdrant_points = qdrant_document_point_count(
+        args.qdrant_url, document_id, args.collection_prefix
+    )
+    expect(
+        pre_qdrant_points > 0,
+        f"expected Qdrant points for document before delete, got {pre_qdrant_points}",
+    )
+    print(
+        "✓ pre-delete storage/vector presence verified "
+        f"(s3_objects={pre_s3_objects}, qdrant_points={pre_qdrant_points})"
+    )
+
     status, _headers, body = request("DELETE", f"{base}/api/v1/documents/{document_id}")
     expect(status == 204, f"delete failed: status={status} body={body[:200]!r}")
     for path in (
@@ -309,6 +456,29 @@ def main() -> int:
     status, _headers, body = request("GET", f"{base}/api/v1/documents")
     expect(status == 200, "document list failed after delete")
     expect(json_body(body, "documents")["total"] == 0, "document list must be empty after delete")
+
+    # Post-delete storage/vector cleanup must be observable at the storage layer.
+    post_s3_doc_objects = count_document_objects(s3, args.s3_bucket, document_id)
+    post_s3_total = len(list_bucket_keys(s3, args.s3_bucket))
+    post_qdrant_points = qdrant_document_point_count(
+        args.qdrant_url, document_id, args.collection_prefix
+    )
+    expect(
+        post_s3_doc_objects == 0,
+        f"S3 objects remain under document prefix after delete: {post_s3_doc_objects}",
+    )
+    expect(
+        post_s3_total == 0,
+        f"S3 bucket is not empty after delete: {post_s3_total} object(s) remain",
+    )
+    expect(
+        post_qdrant_points == 0,
+        f"Qdrant points remain for document after delete: {post_qdrant_points}",
+    )
+    print(
+        "✓ post-delete storage/vector cleanup verified "
+        "(s3_objects=0, qdrant_points=0)"
+    )
     print("✓ document deleted and API resources cleaned up")
 
     print("\n✅ Compose smoke passed")

@@ -1,4 +1,4 @@
-# Production Deployment Guide (v0.1.0)
+# Production Deployment Guide (v0.1.1)
 
 This guide covers a hardened single-host self-hosted deployment of
 Fox-MedKnowledge with Docker Compose. The default `docker-compose.yml` is a
@@ -225,7 +225,7 @@ After restoring, run `docker compose start api worker` and verify
 
 ```bash
 # 1) Back up first (see above)
-git fetch --tags && git checkout v0.1.0   # or the desired release tag
+git fetch --tags && git checkout v0.1.1   # or the desired release tag
 # 2) Build and start; the API container runs `alembic upgrade head` automatically
 docker compose build
 docker compose up -d
