@@ -14,7 +14,7 @@ dependencies = [
     "alembic>=1.14.0,<2.0.0",
     "psycopg[binary]>=3.2.0,<4.0.0",
     "celery>=5.4.0,<6.0.0",
-    "redis>=5.2.0,<6.0.0",
+    "redis>=6.1.0,<7.0.0",
     # Required at runtime by kombu's Redis transport (not pulled by celery itself).
     "packaging>=24.0,<27.0",
     "httpx>=0.27.0,<1.0.0",
