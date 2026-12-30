@@ -1,0 +1,17 @@
+# Reference structures for real-crop OCSR evaluation.
+# Keys are candidate keys from docs/evaluation/reports/open-oa-candidates.jsonl.
+# Only compounds whose identity is unambiguous from the Scheme caption and the
+# crop itself are listed; matching is by InChIKey (exact = full 27-char key,
+# connectivity = first 14 chars). Standard InChI does NOT merge keto and enol
+# curcumin (keto = VFLDPWHFBUODDF-..., enol = ZIUSSTSXXLLKKK-...), so the
+# reference SMILES must match the tautomer actually drawn in the crop.
+references:
+  # Scheme 1: curcumin drawn as the enol form; 2,4-pentanedione reactant.
+  "mdpi-curcumin-2014:p4:a0": "COc1cc(/C=C/C(=O)/C=C(O)/C=C/c2cc(OC)c(O)cc2)ccc1O"
+  "mdpi-curcumin-2014:p4:a2": "CC(=O)CC(C)=O"
+  # Scheme 2: neutral keto-form curcumin (the enol-form crop was missed by the detector).
+  "mdpi-curcumin-2014:p5:a3": "COc1cc(/C=C/C(=O)CC(=O)/C=C/c2cc(OC)c(O)cc2)ccc1O"
+  # Scheme 3: neutral enol curcumin on the left of the radical scheme.
+  "mdpi-curcumin-2014:p6:a2": "COc1cc(/C=C/C(=O)/C=C(O)/C=C/c2cc(OC)c(O)cc2)ccc1O"
+  # Scheme 4: curcumin starting material (the other crop is the protein Michael adduct).
+  "mdpi-curcumin-2014:p8:a1": "COc1cc(/C=C/C(=O)/C=C(O)/C=C/c2cc(OC)c(O)cc2)ccc1O"

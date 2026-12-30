@@ -38,6 +38,10 @@ Outputs:
   split quality and OCSR-usable crops
 - `docs/evaluation/reports/candidate-label-audit.md` — label audit, recall spot
   check and residual reading-order sampling
+- `docs/evaluation/ocsr-references.yaml` + `backend/scripts/evaluate_ocsr_crops.py`
+  — real-crop OCSR evaluation (optional `ocsr-decimer` extra); outputs
+  `reports/ocsr-decimer-predictions.jsonl`, `reports/ocsr-decimer-summary.json`
+  and the analysis in `reports/ocsr-real-crops-decimer.md`
 
 Each document is parsed in a fresh subprocess with production parser settings
 (`pdfplumber` + `pypdfium2`, render DPI 108, timeout 120 s, max 300 pages,
@@ -91,9 +95,17 @@ and the label audit
    crops with square brackets rejected by `dominant_axis_or_table_lines`
    (220 assets rejected by that rule, only 2 are structures → no global
    loosening).
-4. **Optional OCSR profile (next) / notes editing.** Evaluate
-   `--profile ocsr-decimer` on the 72 OCSR-usable crops (59 raster + 13 vector)
-   to measure real-crop accuracy, vector-vs-raster gap, latency and RSS.
+4. **Real-crop OCSR evaluation (done, DECIMER 3.0.0).** On the 72 OCSR-usable
+   crops (59 raster + 13 vector): RDKit-valid 71/72 (98.6%), reference exact
+   4/5, latency mean 1.78 s / P50 1.01 s, peak RSS 1540 MB. Vector
+   `good_split` 8/10 correct (including 3 charge states and a protein adduct as
+   wildcard); raster visual sample 9/12 correct. 216 DPI vector crops are not
+   dramatically more accurate than 108 DPI raster crops on these samples — the
+   value of vector extraction is coverage (0 → 21 assets in the curcumin
+   review) and single-molecule isolation. Errors are chemistry-specific
+   (hallucinated `[Cu]`, lost radical, degenerate output on labelled metal
+   complexes) → next: optional `--profile ocsr-decimer` sidecar + post-OCSR
+   sanity check, then notes editing/export.
 
 ## Manual candidate labeling
 
@@ -111,3 +123,18 @@ cd backend
 python scripts/evaluate_open_corpus.py \
     --labels ../docs/evaluation/open-oa-candidate-labels.yaml
 ```
+
+## Real-crop OCSR evaluation (optional DECIMER extra)
+
+```bash
+cd backend
+# with a Python environment that has the optional extra installed
+pip install -e ".[ocsr-decimer]"
+python scripts/evaluate_ocsr_crops.py \
+    --references ../docs/evaluation/ocsr-references.yaml
+```
+
+The script skips non-chemical / `multi_panel` / `bad_split` crops, writes
+per-crop predictions (raw SMILES, canonical SMILES, formula, InChIKey,
+reference match, latency) and a summary by `source` and `split`. The core
+backend environment does not need DECIMER installed.

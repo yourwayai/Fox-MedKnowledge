@@ -196,9 +196,11 @@ phd1 p3, spike p3, curcumin p5)
 - **Adopted** the two low-risk fixes above (metric column-switch awareness;
   dense gutter `min_span` 0.07 + central gutter band), with the parser test
   suite and single-column regression green.
-- **Next:** run the optional `--profile ocsr-decimer` evaluation on the 72
-  OCSR-usable crops (59 raster + 13 vector, 10 of them `good_split` from
-  Schemes 1–4) and compare vector 216 DPI crops against raster crops
-  (RDKit-valid SMILES rate, exact InChIKey for known compounds such as
-  curcumin, latency, peak RSS). Remaining work: fix the 2 `bad_split` bbox
-  trims and the bracket-induced 2 FN if the OCSR results show they matter.
+- **Next (done, see [`ocsr-real-crops-decimer.md`](ocsr-real-crops-decimer.md)):**
+  DECIMER 3.0.0 was run on the 72 OCSR-usable crops (59 raster + 13 vector,
+  10 of them `good_split` from Schemes 1–4): RDKit-valid 71/72, reference exact
+  4/5, vector `good_split` 8/10 correct, raster visual sample 9/12 correct,
+  latency mean 1.78 s, peak RSS 1540 MB. Remaining work: fix the 2 `bad_split`
+  bbox trims and the bracket-induced 2 FN if a larger benchmark shows they
+  matter; add the optional `--profile ocsr-decimer` sidecar and a post-OCSR
+  sanity check.
