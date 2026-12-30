@@ -119,7 +119,7 @@ jobs:
           --worker-name "${{ steps.worker.outputs.name }}"
       - name: Show compose logs on failure
         if: failure()
-        run: docker compose logs --no-color api worker web | tail -n 250
+        run: docker compose logs --no-color | tail -n 400
       - name: Tear down stack
         if: always()
         run: docker compose down -v

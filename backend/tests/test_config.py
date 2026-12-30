@@ -99,3 +99,11 @@ def test_get_current_user_id_rejects_unimplemented_accounts_mode(db_session, mon
     with pytest.raises(HTTPException) as excinfo:
         deps.get_current_user_id(db_session)
     assert excinfo.value.status_code == 501
+
+
+def test_empty_optional_embedding_dimension_env_is_treated_as_none(monkeypatch):
+    monkeypatch.setenv("DEFAULT_EMBEDDING_DIMENSION", "")
+    settings = Settings()
+    assert settings.default_embedding_dimension is None
+    assert Settings(default_embedding_dimension="").default_embedding_dimension is None
+    assert Settings(default_embedding_dimension="1536").default_embedding_dimension == 1536

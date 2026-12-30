@@ -4,6 +4,7 @@ from functools import lru_cache
 from typing import Literal
 
 from cryptography.fernet import Fernet
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_SECRETS = frozenset(
@@ -81,6 +82,14 @@ class Settings(BaseSettings):
     ocsr_model_path: str = ""
     ocsr_device: str = "cpu"
     ocr_engine: Literal["disabled", "paddleocr"] = "disabled"
+
+    @field_validator("default_embedding_dimension", mode="before")
+    @classmethod
+    def _empty_int_to_none(cls, value: object) -> object:
+        # .env files often carry an empty placeholder (DEFAULT_EMBEDDING_DIMENSION=).
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @property
     def cors_origin_list(self) -> list[str]:
