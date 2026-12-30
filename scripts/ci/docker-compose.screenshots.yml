@@ -1,10 +1,17 @@
-# CI-only override: adds a mock OpenAI-compatible provider sharing the API
-# container's network namespace (so http://localhost:8080/v1 is reachable from
-# the backend and passes the loopback-HTTP provider URL policy).
+# CI-only override: adds mock OpenAI-compatible providers sharing the API and
+# worker network namespaces (so http://localhost:8080/v1 is reachable from both
+# containers and passes the loopback-HTTP provider URL policy).
 services:
   mock-llm:
     image: python:3.12-slim
     network_mode: "service:api"
+    volumes:
+      - ${PWD}/scripts/ci/mock_llm_server.py:/app/mock_llm_server.py:ro
+    command: ["python", "/app/mock_llm_server.py"]
+    restart: unless-stopped
+  mock-llm-worker:
+    image: python:3.12-slim
+    network_mode: "service:worker"
     volumes:
       - ${PWD}/scripts/ci/mock_llm_server.py:/app/mock_llm_server.py:ro
     command: ["python", "/app/mock_llm_server.py"]
