@@ -1,0 +1,129 @@
+# Open-access literature evaluation corpus for Fox-MedKnowledge (v0.2.0 baseline).
+#
+# Policy: only CC-BY articles; PDFs are NEVER committed to this repository.
+# Run `backend/scripts/evaluate_open_corpus.py` to download PDFs on demand into
+# `.cache/open-oa-corpus/` (git-ignored), verify SHA-256 and produce a baseline
+# report. Metadata was resolved via Europe PMC / OpenAlex on 2026-12-30.
+version: 1
+license_policy: "CC BY 4.0 only; PDFs are downloaded on demand and not committed"
+cache_dir: ".cache/open-oa-corpus"
+articles:
+  - id: mdpi-docking-2015
+    title: "Molecular Docking and Structure-Based Drug Design Strategies"
+    pmcid: PMC6332083
+    doi: 10.3390/molecules200713384
+    venue: Molecules
+    year: 2015
+    license: "CC BY 4.0"
+    pdf_url: "https://www.mdpi.com/1420-3049/20/7/13384/pdf?version=1437563670"
+    sha256: 4d9f97babe54206234eec2a2c34734bfc62e60de181255b34da02e16755ad42d
+    pages: 38
+    tags: [two-column, review, figures, tables, chemical-structures]
+
+  - id: mdpi-flavonoids-2021
+    title: "Plant Flavonoids: Chemical Characteristics and Biological Activity"
+    pmcid: PMC8434187
+    doi: 10.3390/molecules26175377
+    venue: Molecules
+    year: 2021
+    license: "CC BY 4.0"
+    pdf_url: "https://www.mdpi.com/1420-3049/26/17/5377/pdf"
+    sha256: 76756c0d4342a0243b38364f5c226b1c078ae10ed9e5dadec842609fe6c62352
+    pages: 16
+    tags: [two-column, review, figures, tables, chemical-structures]
+
+  - id: mdpi-nitrogen-2020
+    title: "A Review on Recent Advances in Nitrogen-Containing Molecules and Their Biological Applications"
+    pmcid: PMC7221918
+    doi: 10.3390/molecules25081909
+    venue: Molecules
+    year: 2020
+    license: "CC BY 4.0"
+    pdf_url: "https://www.mdpi.com/1420-3049/25/8/1909/pdf?version=1587883935"
+    sha256: adb6fcb176ba3d9c1128d51ab43dd662d1a34d42bcd0103b91d1008a09dbe2ae
+    pages: 42
+    tags: [two-column, review, figures, tables, chemical-structures, long]
+
+  - id: mdpi-flavonoids-2022
+    title: "Flavonoids as Potential Anti-Inflammatory Molecules: A Review"
+    pmcid: PMC9100260
+    doi: 10.3390/molecules27092901
+    venue: Molecules
+    year: 2022
+    license: "CC BY 4.0"
+    pdf_url: "https://www.mdpi.com/1420-3049/27/9/2901/pdf?version=1651485610"
+    sha256: 8b22f3e870fa6969e0651cd204d26dc74b2cdebf84d7440b6d78ed8bd310a972
+    pages: 24
+    tags: [two-column, review, figures, tables, chemical-structures]
+
+  - id: mdpi-curcumin-2014
+    title: "The Chemistry of Curcumin: From Extraction to Therapeutic Agent"
+    pmcid: PMC6270789
+    doi: 10.3390/molecules191220091
+    venue: Molecules
+    year: 2014
+    license: "CC BY 4.0"
+    pdf_url: "https://www.mdpi.com/1420-3049/19/12/20091/pdf?version=1417438087"
+    sha256: 8f37592084e9b167c94f9aa724c38c9905682cf20032028889b3fccdfca3a686
+    pages: 22
+    tags: [two-column, review, figures, chemical-structures]
+
+  - id: mdpi-antibiotics-2023
+    title: "Origin of Antibiotics and Antibiotic Resistance, and Their Impacts on Drug Development: A Narrative Review"
+    pmcid: PMC10675245
+    doi: 10.3390/ph16111615
+    venue: Pharmaceuticals
+    year: 2023
+    license: "CC BY 4.0"
+    pdf_url: "https://www.mdpi.com/1424-8247/16/11/1615/pdf?version=1700060051"
+    sha256: 3f6d8063068a48fb144fbd8f0158afdba5aa2c0afd860f531fc32ab672baabf2
+    pages: 54
+    tags: [two-column, review, figures, tables, chemical-structures, long]
+
+  - id: frontiers-liposomes-2015
+    title: "Advances and Challenges of Liposome Assisted Drug Delivery"
+    pmcid: PMC4664963
+    doi: 10.3389/fphar.2015.00286
+    venue: Frontiers in Pharmacology
+    year: 2015
+    license: "CC BY 4.0"
+    pdf_url: "https://www.frontiersin.org/articles/10.3389/fphar.2015.00286/pdf"
+    sha256: bec6e4aa8d273e9c3389b188bb4e9a51b7c0ba2e520a9317046693c858ca311f
+    pages: 13
+    tags: [single-column, review, figures, tables, schematics]
+
+  - id: frontiers-3d-models-2018
+    title: "Three-Dimensional in Vitro Cell Culture Models in Drug Discovery and Drug Repositioning"
+    pmcid: PMC5787088
+    doi: 10.3389/fphar.2018.00006
+    venue: Frontiers in Pharmacology
+    year: 2018
+    license: "CC BY 4.0"
+    pdf_url: "https://www.frontiersin.org/articles/10.3389/fphar.2018.00006/pdf"
+    sha256: 426662d53353137c7f4624baf1fd3167f7a65f1d2b8cfc87e2ed9660aeaf82ce
+    pages: 14
+    tags: [single-column, review, figures, tables, schematics]
+
+  - id: frontiers-heavy-metals-2021
+    title: "Toxic Mechanisms of Five Heavy Metals: Mercury, Lead, Chromium, Cadmium, and Arsenic"
+    pmcid: PMC8078867
+    doi: 10.3389/fphar.2021.643972
+    venue: Frontiers in Pharmacology
+    year: 2021
+    license: "CC BY 4.0"
+    pdf_url: "https://www.frontiersin.org/articles/10.3389/fphar.2021.643972/pdf"
+    sha256: 42aa97aef80de2045ea130f2f2c33fcf3c55441bd8be8b6aea051e5c7c904547
+    pages: 19
+    tags: [single-column, review, figures, tables, pathway-diagrams]
+
+  - id: frontiers-osteoporosis-2026
+    title: "Novel bioactive compounds in the treatment of osteoporosis: chemistry-driven discovery from preclinical validation to clinical translation"
+    pmcid: PMC13630783
+    doi: 10.3389/fchem.2026.1917991
+    venue: Frontiers in Chemistry
+    year: 2026
+    license: "CC BY 4.0"
+    pdf_url: "https://www.frontiersin.org/journals/chemistry/articles/10.3389/fchem.2026.1917991/pdf"
+    sha256: e558d391257d2967325f8b47ae93bf06d3224e0c101e927438d14fd33431fe56
+    pages: 15
+    tags: [single-column, review, figures, tables, chemical-structures]

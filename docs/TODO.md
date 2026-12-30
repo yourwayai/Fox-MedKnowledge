@@ -176,6 +176,16 @@
 
 ---
 
+## v0.2.0 规划输入：真实开放获取文献基线（2026-12-30）
+
+- [x] 开放许可文献清单 `docs/evaluation/open-oa-corpus.yaml`：10 篇 CC BY 4.0 药化/药理综述（6 篇 MDPI 双栏 + 4 篇 Frontiers 单栏，共 257 页），记录 PMC ID / DOI / URL / 许可证 / SHA-256 / 页数 / 特征标签；PDF 不入库，按需下载到 `.cache/open-oa-corpus/` 并校验 SHA-256
+- [x] 基线评估脚本 `backend/scripts/evaluate_open_corpus.py` + `app/services/parsing/corpus_eval.py`：独立子进程解析测耗时与峰值 RSS、双栏/列交错启发式信号、栅格资产与候选检测计数、bbox 合法性检查；支持人工标注文件计算候选 precision/recall 与误检类别；产出 `docs/evaluation/reports/open-oa-baseline.{json,md}` 与 `open-oa-candidates.jsonl`
+- [x] 基线结果（10 篇 / 257 页）：解析耗时 P50 1.92 s / P95 9.25 s / max 14.15 s；峰值 RSS P50 295.5 MB / P95 748.3 MB / max 906.8 MB；提取栅格资产 492、启发式候选 176；`mdpi-curcumin-2014`（22 页化学综述）0 资产 0 候选；多栏页 19/257，相邻列交错对 449；越界 bbox 0；空文本页 0
+- [x] 基线报告 `docs/evaluation/README.md` 给出 v0.2.0 优先级建议：① 矢量图/结构区域提取（`pdfplumber.images` 仅取栅格 XObject，真实综述大量化学结构/通路为矢量图，当前召回接近 0）；② 双栏阅读顺序（按 y/x 排序导致左右栏交替，直接影响分段与 RAG 质量）；③ 候选误检分类与人工标注（176 候选均通过线稿启发式，需标注量化 precision 与柱状图/通路/表格误检），并关注长综述内存/耗时离群（42 页 14.1 s / 907 MB）
+- [ ] 按基线结论实施 v0.2.0：列感知阅读顺序、矢量图/区域提取、候选标注与过滤阈值、可选 `ocsr-decimer` profile、笔记编辑/导出
+
+---
+
 ## v0.1.0 明确不做（范围保护）
 
 - 临床诊断、治疗建议或处方推荐

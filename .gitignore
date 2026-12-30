@@ -52,3 +52,6 @@ backend/data/
 .idea/
 *.sw?
 *.log
+
+# On-demand evaluation corpus cache (PDFs are not committed)
+/.cache/

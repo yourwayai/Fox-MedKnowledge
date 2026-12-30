@@ -1,0 +1,20 @@
+# Example manual labels for docs/evaluation/open-oa-candidates.jsonl keys.
+# Copy to labels.yaml and adjust; pass with `--labels`.
+candidates:
+  "mdpi-docking-2015:p3:a0":
+    is_chemical: true
+    category: chemical
+  "mdpi-docking-2015:p4:a1":
+    is_chemical: false
+    category: pathway
+  "mdpi-flavonoids-2021:p2:a0":
+    is_chemical: true
+    category: chemical
+  "mdpi-flavonoids-2021:p5:a3":
+    is_chemical: false
+    category: bar_chart
+documents:
+  mdpi-docking-2015:
+    expected_chemical_count: 8
+  mdpi-flavonoids-2021:
+    expected_chemical_count: 12

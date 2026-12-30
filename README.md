@@ -78,6 +78,7 @@ The default Compose stack is verified by CI (`compose-smoke`): health/system inf
 - Architecture decisions: [ADR-0001](docs/decisions/ADR-0001-architecture.md) · [ADR-0002](docs/decisions/ADR-0002-bbox-coordinate-system.md) · [ADR-0003](docs/decisions/ADR-0003-pdf-parsing-license.md) · [ADR-0004](docs/decisions/ADR-0004-optional-ocsr-engines.md)
 - Engineering plan & TODO: [docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md) · [docs/TODO.md](docs/TODO.md)
 - Security & audits: [SECURITY.md](SECURITY.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Open-access literature baseline (v0.2.0 planning): [docs/evaluation/README.md](docs/evaluation/README.md)
 
 ### Known Limitations (v0.1.1)
 
@@ -150,6 +151,7 @@ docker compose up -d --build
 - 架构决策记录：[ADR-0001](docs/decisions/ADR-0001-architecture.md) · [ADR-0002](docs/decisions/ADR-0002-bbox-coordinate-system.md) · [ADR-0003](docs/decisions/ADR-0003-pdf-parsing-license.md) · [ADR-0004](docs/decisions/ADR-0004-optional-ocsr-engines.md)
 - 工程实施方案与任务清单：[docs/architecture/medknowledge-ai-engineering-plan.md](docs/architecture/medknowledge-ai-engineering-plan.md) · [docs/TODO.md](docs/TODO.md)
 - 安全说明与审计记录：[SECURITY.md](SECURITY.md) · 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 开放获取文献基线评估（v0.2.0 规划输入）：[docs/evaluation/README.md](docs/evaluation/README.md)
 
 ### 已知边界（v0.1.1）
 

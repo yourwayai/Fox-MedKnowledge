@@ -1,0 +1,3457 @@
+{
+  "generated_at": "2026-12-30T05:25:44.156097+00:00",
+  "manifest": "docs/evaluation/open-oa-corpus.yaml",
+  "environment": {
+    "python": "3.13.12",
+    "platform": "macOS-26.7.5-arm64-arm-64bit-Mach-O",
+    "render_dpi": 108,
+    "parser_version": "pdfplumber-0.11.11"
+  },
+  "aggregates": {
+    "documents": 10,
+    "failed_documents": 0,
+    "total_pages": 257,
+    "parse_time_seconds": {
+      "p50": 1.9177,
+      "p95": 9.2475,
+      "max": 14.149,
+      "mean": 3.1738
+    },
+    "peak_rss_mb": {
+      "p50": 295.5,
+      "p95": 748.31,
+      "max": 906.8
+    },
+    "total_assets": 492,
+    "documents_with_zero_assets": [
+      "mdpi-curcumin-2014"
+    ],
+    "total_candidates": 176,
+    "documents_with_zero_candidates": [
+      "mdpi-curcumin-2014"
+    ],
+    "multi_column_pages": 19,
+    "multi_column_page_ratio": 0.0739,
+    "column_interleave_pairs": 449,
+    "bbox_invalid_count": 0,
+    "empty_text_pages": 0,
+    "total_chars": 1145554
+  },
+  "documents": [
+    {
+      "article_id": "mdpi-docking-2015",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "Molecular Docking and Structure-Based Drug Design Strategies",
+      "language": "en",
+      "page_count": 38,
+      "total_blocks": 716,
+      "total_chars": 105134,
+      "total_assets": 22,
+      "candidate_count": 15,
+      "multi_column_pages": 0,
+      "multi_column_page_ratio": 0.0,
+      "column_interleave_pairs": 0,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 14,
+          "chars": 2135,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 2,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 11,
+          "chars": 3620,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 3,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 10,
+          "chars": 2361,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p3:a0"
+          ]
+        },
+        {
+          "page_number": 4,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 10,
+          "chars": 2500,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 13,
+          "chars": 2209,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 5,
+          "chars": 2413,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 22,
+          "chars": 2985,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 20,
+          "chars": 3072,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 8,
+          "chars": 3976,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 10,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 15,
+          "chars": 3645,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 5,
+          "chars": 3839,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 12,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 9,
+          "chars": 3997,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 10,
+          "chars": 2399,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p13:a0"
+          ]
+        },
+        {
+          "page_number": 14,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 24,
+          "chars": 2350,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 15,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 16,
+          "chars": 2684,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 16,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 15,
+          "chars": 1938,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 17,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 14,
+          "chars": 2673,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p17:a0"
+          ]
+        },
+        {
+          "page_number": 18,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 9,
+          "chars": 2157,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p18:a0"
+          ]
+        },
+        {
+          "page_number": 19,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 9,
+          "chars": 2332,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p19:a0",
+            "mdpi-docking-2015:p19:a1"
+          ]
+        },
+        {
+          "page_number": 20,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 9,
+          "chars": 2591,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p20:a0"
+          ]
+        },
+        {
+          "page_number": 21,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 5,
+          "chars": 1288,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p21:a1"
+          ]
+        },
+        {
+          "page_number": 22,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 9,
+          "chars": 2337,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p22:a0",
+            "mdpi-docking-2015:p22:a1"
+          ]
+        },
+        {
+          "page_number": 23,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 12,
+          "chars": 1386,
+          "assets": 3,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p23:a0",
+            "mdpi-docking-2015:p23:a1",
+            "mdpi-docking-2015:p23:a2"
+          ]
+        },
+        {
+          "page_number": 24,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 14,
+          "chars": 2305,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-docking-2015:p24:a0",
+            "mdpi-docking-2015:p24:a1"
+          ]
+        },
+        {
+          "page_number": 25,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 5,
+          "chars": 2171,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 26,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 31,
+          "chars": 2497,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 27,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 41,
+          "chars": 3184,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 28,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 35,
+          "chars": 3200,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 29,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 35,
+          "chars": 3488,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 30,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 37,
+          "chars": 3471,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 31,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 35,
+          "chars": 3032,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 32,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 33,
+          "chars": 3173,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 33,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 35,
+          "chars": 3054,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 34,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 33,
+          "chars": 3468,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 35,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 32,
+          "chars": 3204,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 36,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 31,
+          "chars": 3079,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 37,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 31,
+          "chars": 3357,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 38,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 14,
+          "chars": 1564,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 1.8463,
+      "peak_rss_mb": 324.6,
+      "pdf_bytes": 4675014,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-docking-2015.pdf",
+      "pmcid": "PMC6332083",
+      "doi": "10.3390/molecules200713384",
+      "venue": "Molecules",
+      "year": 2015,
+      "license": "CC BY 4.0",
+      "tags": [
+        "two-column",
+        "review",
+        "figures",
+        "tables",
+        "chemical-structures"
+      ],
+      "sha256": "4d9f97babe54206234eec2a2c34734bfc62e60de181255b34da02e16755ad42d"
+    },
+    {
+      "article_id": "mdpi-flavonoids-2021",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "Plant Flavonoids: Chemical Characteristics and Biological Activity",
+      "language": "en",
+      "page_count": 16,
+      "total_blocks": 462,
+      "total_chars": 61725,
+      "total_assets": 120,
+      "candidate_count": 11,
+      "multi_column_pages": 0,
+      "multi_column_page_ratio": 0.0,
+      "column_interleave_pairs": 0,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 45,
+          "chars": 4283,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2021:p1:a0"
+          ]
+        },
+        {
+          "page_number": 2,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 16,
+          "chars": 2806,
+          "assets": 3,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2021:p2:a0",
+            "mdpi-flavonoids-2021:p2:a2"
+          ]
+        },
+        {
+          "page_number": 3,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 39,
+          "chars": 3162,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 4,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 31,
+          "chars": 4388,
+          "assets": 30,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2021:p4:a4",
+            "mdpi-flavonoids-2021:p4:a8",
+            "mdpi-flavonoids-2021:p4:a14",
+            "mdpi-flavonoids-2021:p4:a23",
+            "mdpi-flavonoids-2021:p4:a26"
+          ]
+        },
+        {
+          "page_number": 5,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 20,
+          "chars": 3740,
+          "assets": 53,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2021:p5:a7",
+            "mdpi-flavonoids-2021:p5:a46"
+          ]
+        },
+        {
+          "page_number": 6,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 29,
+          "chars": 2284,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 17,
+          "chars": 4005,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 16,
+          "chars": 4121,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 42,
+          "chars": 4684,
+          "assets": 30,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 10,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 14,
+          "chars": 3195,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 12,
+          "chars": 2612,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2021:p11:a0"
+          ]
+        },
+        {
+          "page_number": 12,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 13,
+          "chars": 3840,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 19,
+          "chars": 3686,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 14,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 48,
+          "chars": 5185,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 15,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 58,
+          "chars": 5430,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 16,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 43,
+          "chars": 4304,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 1.9891,
+      "peak_rss_mb": 232.5,
+      "pdf_bytes": 2088928,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-flavonoids-2021.pdf",
+      "pmcid": "PMC8434187",
+      "doi": "10.3390/molecules26175377",
+      "venue": "Molecules",
+      "year": 2021,
+      "license": "CC BY 4.0",
+      "tags": [
+        "two-column",
+        "review",
+        "figures",
+        "tables",
+        "chemical-structures"
+      ],
+      "sha256": "76756c0d4342a0243b38364f5c226b1c078ae10ed9e5dadec842609fe6c62352"
+    },
+    {
+      "article_id": "mdpi-nitrogen-2020",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": null,
+      "language": "en",
+      "page_count": 42,
+      "total_blocks": 5204,
+      "total_chars": 219564,
+      "total_assets": 266,
+      "candidate_count": 90,
+      "multi_column_pages": 5,
+      "multi_column_page_ratio": 0.119,
+      "column_interleave_pairs": 50,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 11,
+          "chars": 3481,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p1:a0"
+          ]
+        },
+        {
+          "page_number": 2,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 51,
+          "chars": 5283,
+          "assets": 6,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 3,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 539,
+          "chars": 5032,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 19,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 4,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 432,
+          "chars": 4728,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 13,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 53,
+          "chars": 9113,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 299,
+          "chars": 5272,
+          "assets": 6,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p6:a0",
+            "mdpi-nitrogen-2020:p6:a1",
+            "mdpi-nitrogen-2020:p6:a3",
+            "mdpi-nitrogen-2020:p6:a4"
+          ]
+        },
+        {
+          "page_number": 7,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 41,
+          "chars": 6022,
+          "assets": 10,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p7:a0",
+            "mdpi-nitrogen-2020:p7:a7",
+            "mdpi-nitrogen-2020:p7:a8"
+          ]
+        },
+        {
+          "page_number": 8,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 32,
+          "chars": 4152,
+          "assets": 4,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p8:a1",
+            "mdpi-nitrogen-2020:p8:a2"
+          ]
+        },
+        {
+          "page_number": 9,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 163,
+          "chars": 5352,
+          "assets": 9,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p9:a1",
+            "mdpi-nitrogen-2020:p9:a5",
+            "mdpi-nitrogen-2020:p9:a6",
+            "mdpi-nitrogen-2020:p9:a7"
+          ]
+        },
+        {
+          "page_number": 10,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 399,
+          "chars": 5619,
+          "assets": 8,
+          "multi_column": true,
+          "interleave_pairs": 12,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p10:a0",
+            "mdpi-nitrogen-2020:p10:a1",
+            "mdpi-nitrogen-2020:p10:a2",
+            "mdpi-nitrogen-2020:p10:a4"
+          ]
+        },
+        {
+          "page_number": 11,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 172,
+          "chars": 5372,
+          "assets": 13,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p11:a0",
+            "mdpi-nitrogen-2020:p11:a4"
+          ]
+        },
+        {
+          "page_number": 12,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 547,
+          "chars": 7092,
+          "assets": 8,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p12:a0",
+            "mdpi-nitrogen-2020:p12:a1",
+            "mdpi-nitrogen-2020:p12:a3",
+            "mdpi-nitrogen-2020:p12:a4"
+          ]
+        },
+        {
+          "page_number": 13,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 35,
+          "chars": 8656,
+          "assets": 6,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p13:a0"
+          ]
+        },
+        {
+          "page_number": 14,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 27,
+          "chars": 5447,
+          "assets": 4,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p14:a0"
+          ]
+        },
+        {
+          "page_number": 15,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 34,
+          "chars": 5931,
+          "assets": 7,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p15:a0",
+            "mdpi-nitrogen-2020:p15:a4"
+          ]
+        },
+        {
+          "page_number": 16,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 43,
+          "chars": 4757,
+          "assets": 10,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p16:a0",
+            "mdpi-nitrogen-2020:p16:a4",
+            "mdpi-nitrogen-2020:p16:a5",
+            "mdpi-nitrogen-2020:p16:a6"
+          ]
+        },
+        {
+          "page_number": 17,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 159,
+          "chars": 4631,
+          "assets": 8,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p17:a0",
+            "mdpi-nitrogen-2020:p17:a1"
+          ]
+        },
+        {
+          "page_number": 18,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 28,
+          "chars": 4038,
+          "assets": 9,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p18:a3",
+            "mdpi-nitrogen-2020:p18:a4",
+            "mdpi-nitrogen-2020:p18:a6",
+            "mdpi-nitrogen-2020:p18:a7"
+          ]
+        },
+        {
+          "page_number": 19,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 44,
+          "chars": 6106,
+          "assets": 7,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p19:a0",
+            "mdpi-nitrogen-2020:p19:a1",
+            "mdpi-nitrogen-2020:p19:a2",
+            "mdpi-nitrogen-2020:p19:a4"
+          ]
+        },
+        {
+          "page_number": 20,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 21,
+          "chars": 3394,
+          "assets": 7,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p20:a0"
+          ]
+        },
+        {
+          "page_number": 21,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 44,
+          "chars": 4831,
+          "assets": 8,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p21:a0",
+            "mdpi-nitrogen-2020:p21:a3"
+          ]
+        },
+        {
+          "page_number": 22,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 16,
+          "chars": 5071,
+          "assets": 6,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p22:a0",
+            "mdpi-nitrogen-2020:p22:a1"
+          ]
+        },
+        {
+          "page_number": 23,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 130,
+          "chars": 3341,
+          "assets": 7,
+          "multi_column": true,
+          "interleave_pairs": 3,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p23:a4",
+            "mdpi-nitrogen-2020:p23:a5",
+            "mdpi-nitrogen-2020:p23:a6"
+          ]
+        },
+        {
+          "page_number": 24,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 55,
+          "chars": 4687,
+          "assets": 12,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p24:a0",
+            "mdpi-nitrogen-2020:p24:a1",
+            "mdpi-nitrogen-2020:p24:a2",
+            "mdpi-nitrogen-2020:p24:a4",
+            "mdpi-nitrogen-2020:p24:a8",
+            "mdpi-nitrogen-2020:p24:a9"
+          ]
+        },
+        {
+          "page_number": 25,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 32,
+          "chars": 5360,
+          "assets": 12,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p25:a0",
+            "mdpi-nitrogen-2020:p25:a6",
+            "mdpi-nitrogen-2020:p25:a9"
+          ]
+        },
+        {
+          "page_number": 26,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 299,
+          "chars": 6969,
+          "assets": 8,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p26:a0",
+            "mdpi-nitrogen-2020:p26:a6"
+          ]
+        },
+        {
+          "page_number": 27,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 163,
+          "chars": 6606,
+          "assets": 10,
+          "multi_column": true,
+          "interleave_pairs": 3,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p27:a0",
+            "mdpi-nitrogen-2020:p27:a3",
+            "mdpi-nitrogen-2020:p27:a4"
+          ]
+        },
+        {
+          "page_number": 28,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 159,
+          "chars": 5552,
+          "assets": 10,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p28:a5",
+            "mdpi-nitrogen-2020:p28:a7"
+          ]
+        },
+        {
+          "page_number": 29,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 36,
+          "chars": 5625,
+          "assets": 11,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p29:a0",
+            "mdpi-nitrogen-2020:p29:a1",
+            "mdpi-nitrogen-2020:p29:a2",
+            "mdpi-nitrogen-2020:p29:a4",
+            "mdpi-nitrogen-2020:p29:a5",
+            "mdpi-nitrogen-2020:p29:a6",
+            "mdpi-nitrogen-2020:p29:a8"
+          ]
+        },
+        {
+          "page_number": 30,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 183,
+          "chars": 5788,
+          "assets": 12,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p30:a0",
+            "mdpi-nitrogen-2020:p30:a8"
+          ]
+        },
+        {
+          "page_number": 31,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 25,
+          "chars": 4460,
+          "assets": 4,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 32,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 30,
+          "chars": 5756,
+          "assets": 7,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p32:a0",
+            "mdpi-nitrogen-2020:p32:a1",
+            "mdpi-nitrogen-2020:p32:a3"
+          ]
+        },
+        {
+          "page_number": 33,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 188,
+          "chars": 5491,
+          "assets": 14,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p33:a0",
+            "mdpi-nitrogen-2020:p33:a3",
+            "mdpi-nitrogen-2020:p33:a4",
+            "mdpi-nitrogen-2020:p33:a5",
+            "mdpi-nitrogen-2020:p33:a10",
+            "mdpi-nitrogen-2020:p33:a11",
+            "mdpi-nitrogen-2020:p33:a12"
+          ]
+        },
+        {
+          "page_number": 34,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 454,
+          "chars": 6125,
+          "assets": 13,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p34:a0"
+          ]
+        },
+        {
+          "page_number": 35,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 33,
+          "chars": 5042,
+          "assets": 3,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p35:a0",
+            "mdpi-nitrogen-2020:p35:a1",
+            "mdpi-nitrogen-2020:p35:a2"
+          ]
+        },
+        {
+          "page_number": 36,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 7,
+          "chars": 5050,
+          "assets": 5,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-nitrogen-2020:p36:a0"
+          ]
+        },
+        {
+          "page_number": 37,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 36,
+          "chars": 3803,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 38,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 45,
+          "chars": 4163,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 39,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 39,
+          "chars": 4033,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 40,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 31,
+          "chars": 4283,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 41,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 35,
+          "chars": 4076,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 42,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 34,
+          "chars": 3974,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 14.149,
+      "peak_rss_mb": 906.8,
+      "pdf_bytes": 17293866,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-nitrogen-2020.pdf",
+      "pmcid": "PMC7221918",
+      "doi": "10.3390/molecules25081909",
+      "venue": "Molecules",
+      "year": 2020,
+      "license": "CC BY 4.0",
+      "tags": [
+        "two-column",
+        "review",
+        "figures",
+        "tables",
+        "chemical-structures",
+        "long"
+      ],
+      "sha256": "adb6fcb176ba3d9c1128d51ab43dd662d1a34d42bcd0103b91d1008a09dbe2ae"
+    },
+    {
+      "article_id": "mdpi-flavonoids-2022",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "Flavonoids as Potential Anti-Inflammatory Molecules: A Review",
+      "language": "en",
+      "page_count": 24,
+      "total_blocks": 989,
+      "total_chars": 98338,
+      "total_assets": 70,
+      "candidate_count": 53,
+      "multi_column_pages": 4,
+      "multi_column_page_ratio": 0.1667,
+      "column_interleave_pairs": 69,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 39,
+          "chars": 4178,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p1:a1"
+          ]
+        },
+        {
+          "page_number": 2,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 26,
+          "chars": 4747,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p2:a0",
+            "mdpi-flavonoids-2022:p2:a1"
+          ]
+        },
+        {
+          "page_number": 3,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 63,
+          "chars": 6107,
+          "assets": 16,
+          "multi_column": true,
+          "interleave_pairs": 4,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p3:a1",
+            "mdpi-flavonoids-2022:p3:a2",
+            "mdpi-flavonoids-2022:p3:a3",
+            "mdpi-flavonoids-2022:p3:a5",
+            "mdpi-flavonoids-2022:p3:a7",
+            "mdpi-flavonoids-2022:p3:a8",
+            "mdpi-flavonoids-2022:p3:a9",
+            "mdpi-flavonoids-2022:p3:a10",
+            "mdpi-flavonoids-2022:p3:a13",
+            "mdpi-flavonoids-2022:p3:a15"
+          ]
+        },
+        {
+          "page_number": 4,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 105,
+          "chars": 2800,
+          "assets": 13,
+          "multi_column": true,
+          "interleave_pairs": 10,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p4:a2",
+            "mdpi-flavonoids-2022:p4:a3",
+            "mdpi-flavonoids-2022:p4:a4",
+            "mdpi-flavonoids-2022:p4:a5",
+            "mdpi-flavonoids-2022:p4:a6",
+            "mdpi-flavonoids-2022:p4:a7",
+            "mdpi-flavonoids-2022:p4:a8",
+            "mdpi-flavonoids-2022:p4:a9",
+            "mdpi-flavonoids-2022:p4:a11",
+            "mdpi-flavonoids-2022:p4:a12"
+          ]
+        },
+        {
+          "page_number": 5,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 159,
+          "chars": 1982,
+          "assets": 16,
+          "multi_column": true,
+          "interleave_pairs": 43,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p5:a1",
+            "mdpi-flavonoids-2022:p5:a2",
+            "mdpi-flavonoids-2022:p5:a3",
+            "mdpi-flavonoids-2022:p5:a4",
+            "mdpi-flavonoids-2022:p5:a5",
+            "mdpi-flavonoids-2022:p5:a6",
+            "mdpi-flavonoids-2022:p5:a7",
+            "mdpi-flavonoids-2022:p5:a8",
+            "mdpi-flavonoids-2022:p5:a9",
+            "mdpi-flavonoids-2022:p5:a10",
+            "mdpi-flavonoids-2022:p5:a13",
+            "mdpi-flavonoids-2022:p5:a14",
+            "mdpi-flavonoids-2022:p5:a15"
+          ]
+        },
+        {
+          "page_number": 6,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 121,
+          "chars": 3641,
+          "assets": 19,
+          "multi_column": true,
+          "interleave_pairs": 12,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p6:a2",
+            "mdpi-flavonoids-2022:p6:a3",
+            "mdpi-flavonoids-2022:p6:a4",
+            "mdpi-flavonoids-2022:p6:a5",
+            "mdpi-flavonoids-2022:p6:a7",
+            "mdpi-flavonoids-2022:p6:a8",
+            "mdpi-flavonoids-2022:p6:a9",
+            "mdpi-flavonoids-2022:p6:a10",
+            "mdpi-flavonoids-2022:p6:a11",
+            "mdpi-flavonoids-2022:p6:a12",
+            "mdpi-flavonoids-2022:p6:a13",
+            "mdpi-flavonoids-2022:p6:a14",
+            "mdpi-flavonoids-2022:p6:a16",
+            "mdpi-flavonoids-2022:p6:a17",
+            "mdpi-flavonoids-2022:p6:a18"
+          ]
+        },
+        {
+          "page_number": 7,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 33,
+          "chars": 2301,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 13,
+          "chars": 3276,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 22,
+          "chars": 4586,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p9:a0"
+          ]
+        },
+        {
+          "page_number": 10,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 50,
+          "chars": 3135,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 51,
+          "chars": 5093,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-flavonoids-2022:p11:a0"
+          ]
+        },
+        {
+          "page_number": 12,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 13,
+          "chars": 3850,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 12,
+          "chars": 3959,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 14,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 11,
+          "chars": 4123,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 15,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 14,
+          "chars": 3981,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 16,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 12,
+          "chars": 3909,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 17,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 13,
+          "chars": 4108,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 18,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 5,
+          "chars": 4136,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 19,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 12,
+          "chars": 3877,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 20,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 37,
+          "chars": 4316,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 21,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 47,
+          "chars": 5165,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 22,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 49,
+          "chars": 5591,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 23,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 49,
+          "chars": 5394,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 24,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 33,
+          "chars": 4083,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 3.2568,
+      "peak_rss_mb": 349.1,
+      "pdf_bytes": 12508607,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-flavonoids-2022.pdf",
+      "pmcid": "PMC9100260",
+      "doi": "10.3390/molecules27092901",
+      "venue": "Molecules",
+      "year": 2022,
+      "license": "CC BY 4.0",
+      "tags": [
+        "two-column",
+        "review",
+        "figures",
+        "tables",
+        "chemical-structures"
+      ],
+      "sha256": "8b22f3e870fa6969e0651cd204d26dc74b2cdebf84d7440b6d78ed8bd310a972"
+    },
+    {
+      "article_id": "mdpi-curcumin-2014",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "The Chemistry of Curcumin: From Extraction to Therapeutic Agent",
+      "language": "en",
+      "page_count": 22,
+      "total_blocks": 544,
+      "total_chars": 69672,
+      "total_assets": 0,
+      "candidate_count": 0,
+      "multi_column_pages": 1,
+      "multi_column_page_ratio": 0.0455,
+      "column_interleave_pairs": 8,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 15,
+          "chars": 2130,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 2,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 7,
+          "chars": 3916,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 3,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 11,
+          "chars": 3830,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 4,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 24,
+          "chars": 2901,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 71,
+          "chars": 2724,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 8,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 31,
+          "chars": 2400,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 12,
+          "chars": 3855,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 14,
+          "chars": 3401,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 8,
+          "chars": 3232,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 10,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 22,
+          "chars": 3319,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 13,
+          "chars": 3731,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 12,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 26,
+          "chars": 2790,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 23,
+          "chars": 2849,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 14,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 12,
+          "chars": 3157,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 15,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 32,
+          "chars": 2519,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 16,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 36,
+          "chars": 3317,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 17,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 35,
+          "chars": 3033,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 18,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 35,
+          "chars": 3524,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 19,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 29,
+          "chars": 3319,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 20,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 29,
+          "chars": 3305,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 21,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 31,
+          "chars": 3190,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 22,
+          "width": 595.22,
+          "height": 842.0,
+          "blocks": 28,
+          "chars": 3230,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 1.019,
+      "peak_rss_mb": 231.9,
+      "pdf_bytes": 464681,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-curcumin-2014.pdf",
+      "pmcid": "PMC6270789",
+      "doi": "10.3390/molecules191220091",
+      "venue": "Molecules",
+      "year": 2014,
+      "license": "CC BY 4.0",
+      "tags": [
+        "two-column",
+        "review",
+        "figures",
+        "chemical-structures"
+      ],
+      "sha256": "8f37592084e9b167c94f9aa724c38c9905682cf20032028889b3fccdfca3a686"
+    },
+    {
+      "article_id": "mdpi-antibiotics-2023",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "Origin of Antibiotics and Antibiotic Resistance, and Their Impacts on Drug Development: A Narrative Review",
+      "language": "en",
+      "page_count": 54,
+      "total_blocks": 1238,
+      "total_chars": 222387,
+      "total_assets": 6,
+      "candidate_count": 1,
+      "multi_column_pages": 0,
+      "multi_column_page_ratio": 0.0,
+      "column_interleave_pairs": 0,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 37,
+          "chars": 3902,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "mdpi-antibiotics-2023:p1:a1"
+          ]
+        },
+        {
+          "page_number": 2,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 6,
+          "chars": 4232,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 3,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 12,
+          "chars": 4186,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 4,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 34,
+          "chars": 4344,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 9,
+          "chars": 4322,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 26,
+          "chars": 3685,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 9,
+          "chars": 4322,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 10,
+          "chars": 4165,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 24,
+          "chars": 3623,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 10,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 10,
+          "chars": 4075,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 10,
+          "chars": 4153,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 12,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 11,
+          "chars": 3603,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 80,
+          "chars": 1967,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 14,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 7,
+          "chars": 4240,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 15,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 6,
+          "chars": 4104,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 16,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 5,
+          "chars": 4115,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 17,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 5,
+          "chars": 4342,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 18,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 6,
+          "chars": 4152,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 19,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 6,
+          "chars": 4120,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 20,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 7,
+          "chars": 4126,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 21,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 39,
+          "chars": 2978,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 22,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 40,
+          "chars": 2901,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 23,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 17,
+          "chars": 3674,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 24,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 25,
+          "chars": 3728,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 25,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 15,
+          "chars": 4033,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 26,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 8,
+          "chars": 4227,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 27,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 20,
+          "chars": 3695,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 28,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 7,
+          "chars": 4210,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 29,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 19,
+          "chars": 3877,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 30,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 42,
+          "chars": 4795,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 31,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 9,
+          "chars": 4270,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 32,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 9,
+          "chars": 4287,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 33,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 24,
+          "chars": 3723,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 34,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 25,
+          "chars": 3796,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 35,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 14,
+          "chars": 3602,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 36,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 13,
+          "chars": 3811,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 37,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 9,
+          "chars": 4228,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 38,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 7,
+          "chars": 4263,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 39,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 15,
+          "chars": 4001,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 40,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 15,
+          "chars": 3906,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 41,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 12,
+          "chars": 3954,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 42,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 9,
+          "chars": 3960,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 43,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 22,
+          "chars": 3811,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 44,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 33,
+          "chars": 4097,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 45,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 47,
+          "chars": 5164,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 46,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 47,
+          "chars": 5327,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 47,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 49,
+          "chars": 4822,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 48,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 54,
+          "chars": 5369,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 49,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 51,
+          "chars": 5449,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 50,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 53,
+          "chars": 5088,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 51,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 47,
+          "chars": 5016,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 52,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 49,
+          "chars": 5131,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 53,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 53,
+          "chars": 5029,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 54,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 20,
+          "chars": 2387,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 3.1679,
+      "peak_rss_mb": 554.6,
+      "pdf_bytes": 1811328,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/mdpi-antibiotics-2023.pdf",
+      "pmcid": "PMC10675245",
+      "doi": "10.3390/ph16111615",
+      "venue": "Pharmaceuticals",
+      "year": 2023,
+      "license": "CC BY 4.0",
+      "tags": [
+        "two-column",
+        "review",
+        "figures",
+        "tables",
+        "chemical-structures",
+        "long"
+      ],
+      "sha256": "3f6d8063068a48fb144fbd8f0158afdba5aa2c0afd860f531fc32ab672baabf2"
+    },
+    {
+      "article_id": "frontiers-liposomes-2015",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "Advances and Challenges of Liposome Assisted Drug Delivery",
+      "language": "en",
+      "page_count": 13,
+      "total_blocks": 291,
+      "total_chars": 79174,
+      "total_assets": 1,
+      "candidate_count": 1,
+      "multi_column_pages": 1,
+      "multi_column_page_ratio": 0.0769,
+      "column_interleave_pairs": 4,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 39,
+          "chars": 3932,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 2,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 8,
+          "chars": 3671,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "frontiers-liposomes-2015:p2:a0"
+          ]
+        },
+        {
+          "page_number": 3,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 11,
+          "chars": 6424,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 4,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 13,
+          "chars": 6402,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 4,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 15,
+          "chars": 6348,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 7,
+          "chars": 6928,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 5,
+          "chars": 6545,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 9,
+          "chars": 6565,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 39,
+          "chars": 3670,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 10,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 41,
+          "chars": 7551,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 40,
+          "chars": 8536,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 12,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 38,
+          "chars": 8097,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 26,
+          "chars": 4505,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 1.356,
+      "peak_rss_mb": 245.7,
+      "pdf_bytes": 1028144,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-liposomes-2015.pdf",
+      "pmcid": "PMC4664963",
+      "doi": "10.3389/fphar.2015.00286",
+      "venue": "Frontiers in Pharmacology",
+      "year": 2015,
+      "license": "CC BY 4.0",
+      "tags": [
+        "single-column",
+        "review",
+        "figures",
+        "tables",
+        "schematics"
+      ],
+      "sha256": "bec6e4aa8d273e9c3389b188bb4e9a51b7c0ba2e520a9317046693c858ca311f"
+    },
+    {
+      "article_id": "frontiers-3d-models-2018",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "Three-Dimensional in Vitro Cell Culture Models in Drug Discovery and Drug Repositioning",
+      "language": "en",
+      "page_count": 14,
+      "total_blocks": 383,
+      "total_chars": 87871,
+      "total_assets": 2,
+      "candidate_count": 1,
+      "multi_column_pages": 1,
+      "multi_column_page_ratio": 0.0714,
+      "column_interleave_pairs": 79,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 45,
+          "chars": 3627,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 2,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 88,
+          "chars": 6432,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 79,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 3,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 4,
+          "chars": 3123,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "frontiers-3d-models-2018:p3:a0"
+          ]
+        },
+        {
+          "page_number": 4,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 5,
+          "chars": 6588,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 6,
+          "chars": 3167,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 11,
+          "chars": 6500,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 3,
+          "chars": 6788,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 9,
+          "chars": 6473,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 9,
+          "chars": 6407,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 10,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 34,
+          "chars": 6903,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 43,
+          "chars": 8317,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 12,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 44,
+          "chars": 8467,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 44,
+          "chars": 8403,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 14,
+          "width": 595.26,
+          "height": 779.52,
+          "blocks": 38,
+          "chars": 6676,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 1.487,
+      "peak_rss_mb": 256.5,
+      "pdf_bytes": 1392686,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-3d-models-2018.pdf",
+      "pmcid": "PMC5787088",
+      "doi": "10.3389/fphar.2018.00006",
+      "venue": "Frontiers in Pharmacology",
+      "year": 2018,
+      "license": "CC BY 4.0",
+      "tags": [
+        "single-column",
+        "review",
+        "figures",
+        "tables",
+        "schematics"
+      ],
+      "sha256": "426662d53353137c7f4624baf1fd3167f7a65f1d2b8cfc87e2ed9660aeaf82ce"
+    },
+    {
+      "article_id": "frontiers-heavy-metals-2021",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": "fphar-2021-643972 1..19",
+      "language": "en",
+      "page_count": 19,
+      "total_blocks": 411,
+      "total_chars": 109453,
+      "total_assets": 4,
+      "candidate_count": 3,
+      "multi_column_pages": 0,
+      "multi_column_page_ratio": 0.0,
+      "column_interleave_pairs": 0,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 50,
+          "chars": 3669,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 2,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 22,
+          "chars": 6148,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 3,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 33,
+          "chars": 4287,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 4,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 5,
+          "chars": 6394,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 12,
+          "chars": 5491,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 7,
+          "chars": 6397,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 5,
+          "chars": 6593,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 5,
+          "chars": 6651,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 12,
+          "chars": 4427,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "frontiers-heavy-metals-2021:p9:a0"
+          ]
+        },
+        {
+          "page_number": 10,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 29,
+          "chars": 6132,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 7,
+          "chars": 3594,
+          "assets": 2,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "frontiers-heavy-metals-2021:p11:a0",
+            "frontiers-heavy-metals-2021:p11:a1"
+          ]
+        },
+        {
+          "page_number": 12,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 7,
+          "chars": 6188,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 29,
+          "chars": 7034,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 14,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 40,
+          "chars": 8121,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 15,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 42,
+          "chars": 8332,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 16,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 45,
+          "chars": 8289,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 17,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 42,
+          "chars": 8431,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 18,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 14,
+          "chars": 1849,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 19,
+          "width": 595.28,
+          "height": 779.53,
+          "blocks": 5,
+          "chars": 1426,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 1.408,
+      "peak_rss_mb": 294.2,
+      "pdf_bytes": 1218757,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-heavy-metals-2021.pdf",
+      "pmcid": "PMC8078867",
+      "doi": "10.3389/fphar.2021.643972",
+      "venue": "Frontiers in Pharmacology",
+      "year": 2021,
+      "license": "CC BY 4.0",
+      "tags": [
+        "single-column",
+        "review",
+        "figures",
+        "tables",
+        "pathway-diagrams"
+      ],
+      "sha256": "42aa97aef80de2045ea130f2f2c33fcf3c55441bd8be8b6aea051e5c7c904547"
+    },
+    {
+      "article_id": "frontiers-osteoporosis-2026",
+      "parser_version": "pdfplumber-0.11.11",
+      "title": null,
+      "language": "en",
+      "page_count": 15,
+      "total_blocks": 591,
+      "total_chars": 92236,
+      "total_assets": 1,
+      "candidate_count": 1,
+      "multi_column_pages": 7,
+      "multi_column_page_ratio": 0.4667,
+      "column_interleave_pairs": 239,
+      "bbox_invalid_count": 0,
+      "empty_text_pages": 0,
+      "pages": [
+        {
+          "page_number": 1,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 33,
+          "chars": 3829,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 2,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 13,
+          "chars": 6528,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 3,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 4,
+          "chars": 1639,
+          "assets": 1,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": [
+            "frontiers-osteoporosis-2026:p3:a0"
+          ]
+        },
+        {
+          "page_number": 4,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 27,
+          "chars": 5015,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 5,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 37,
+          "chars": 2834,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 6,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 25,
+          "chars": 4687,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 7,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 23,
+          "chars": 5705,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 8,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 22,
+          "chars": 5800,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 8,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 9,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 26,
+          "chars": 5165,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 7,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 10,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 26,
+          "chars": 6328,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 7,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 11,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 25,
+          "chars": 5131,
+          "assets": 0,
+          "multi_column": false,
+          "interleave_pairs": 0,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 12,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 42,
+          "chars": 6412,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 17,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 13,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 78,
+          "chars": 11282,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 46,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 14,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 93,
+          "chars": 11061,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 55,
+          "candidate_keys": []
+        },
+        {
+          "page_number": 15,
+          "width": 595.28,
+          "height": 841.89,
+          "blocks": 117,
+          "chars": 10820,
+          "assets": 0,
+          "multi_column": true,
+          "interleave_pairs": 99,
+          "candidate_keys": []
+        }
+      ],
+      "parse_time_seconds": 2.0591,
+      "peak_rss_mb": 296.8,
+      "pdf_bytes": 2682229,
+      "source_path": "/Users/milong/Google Drive/My Macbook Air/Fox-MedKnowledge/.cache/open-oa-corpus/frontiers-osteoporosis-2026.pdf",
+      "pmcid": "PMC13630783",
+      "doi": "10.3389/fchem.2026.1917991",
+      "venue": "Frontiers in Chemistry",
+      "year": 2026,
+      "license": "CC BY 4.0",
+      "tags": [
+        "single-column",
+        "review",
+        "figures",
+        "tables",
+        "chemical-structures"
+      ],
+      "sha256": "e558d391257d2967325f8b47ae93bf06d3224e0c101e927438d14fd33431fe56"
+    }
+  ],
+  "candidate_labels": null
+}

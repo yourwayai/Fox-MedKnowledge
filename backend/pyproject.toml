@@ -31,6 +31,7 @@ dev = [
     "pytest>=9.0.3,<10.0.0",
     "pytest-asyncio>=1.5.0,<2.0.0",
     "ruff>=0.8.0,<1.0.0",
+    "pyyaml>=6.0,<7.0",
 ]
 # Optional OCSR engines. These pull heavy ML frameworks and their own model
 # weights/licenses; the core image installs neither (see ADR-0004).
