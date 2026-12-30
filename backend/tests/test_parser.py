@@ -46,7 +46,7 @@ def test_parse_unrotated_pdf_extracts_text_blocks_and_preview():
     assert page.page_number == 1
     assert (page.width, page.height) == (300.0, 400.0)
     assert "Hello Fox" in page.text
-    assert page.metadata == {"parser": PARSER_VERSION, "rotation": 0}
+    assert page.metadata == {"parser": PARSER_VERSION, "rotation": 0, "layout": "single_column"}
 
     assert len(page.blocks) == 1
     block = page.blocks[0]
@@ -262,3 +262,92 @@ def test_parse_maps_password_protected_pdf_to_encrypted_error(monkeypatch):
     assert excinfo.value.code == "pdf_encrypted"
     assert "password" in excinfo.value.message.lower()
     assert "traceback" not in excinfo.value.message.lower()
+
+
+def test_parse_orders_two_column_blocks_column_major_with_spanning_title():
+    left_lines = [
+        "Left column first line has words for testing.",
+        "Left column second line has words for testing.",
+        "Left column third line has words for testing.",
+        "Left column fourth line has words for testing.",
+        "Left column fifth line has words for testing.",
+    ]
+    right_lines = [
+        "Right column first line has words for testing.",
+        "Right column second line has words for testing.",
+        "Right column third line has words for testing.",
+        "Right column fourth line has words for testing.",
+        "Right column fifth line has words for testing.",
+    ]
+    lines = [
+        {
+            "text": "A spanning full width title across both columns for detection",
+            "x": 20,
+            "y": 370,
+            "font_size": 11,
+        }
+    ]
+    for index, text in enumerate(left_lines):
+        lines.append({"text": text, "x": 20, "y": 330 - index * 22, "font_size": 8})
+    for index, text in enumerate(right_lines):
+        lines.append({"text": text, "x": 280, "y": 330 - index * 22, "font_size": 8})
+    data = build_pdf(pages=[{"page_size": (520, 400), "lines": lines}])
+    parsed = parse_pdf_bytes(data, max_pages=10)
+    page = parsed.pages[0]
+    assert page.metadata["layout"] == "two_column"
+    assert page.metadata["column_gutter"] is not None
+    texts = [block.text_content for block in page.blocks]
+    assert texts[0].startswith("A spanning full width title")
+    left_index = next(i for i, text in enumerate(texts) if "Left column first line" in text)
+    right_index = next(i for i, text in enumerate(texts) if "Right column first line" in text)
+    left_last = next(i for i, text in enumerate(texts) if "Left column fifth line" in text)
+    assert left_index < left_last < right_index
+
+
+def test_parse_extracts_vector_structure_cluster_and_ignores_long_rules():
+    # Hexagon + two bonds drawn as separate vector paths (PDF bottom-left coords)
+    # with chemistry labels nearby, plus long table rules that must be ignored.
+    vector_ops = "\n".join(
+        [
+            "0 0 0 RG 1.5 w",
+            "60 220 m 100 245 l S",
+            "100 245 m 140 220 l S",
+            "140 220 m 140 170 l S",
+            "140 170 m 100 145 l S",
+            "100 145 m 60 170 l S",
+            "60 170 m 60 220 l S",
+            "140 220 m 175 240 l S",
+            "100 145 m 70 120 l S",
+            "10 300 m 290 300 l S",
+            "10 280 m 290 280 l S",
+            "10 300 m 10 280 l S",
+            "290 300 m 290 280 l S",
+        ]
+    )
+    lines = [
+        {"text": "OH", "x": 170, "y": 232, "font_size": 9},
+        {"text": "CH3", "x": 52, "y": 108, "font_size": 9},
+        {"text": "A figure caption near the vector drawing.", "x": 50, "y": 60, "font_size": 9},
+    ]
+    data = build_pdf(
+        pages=[
+            {
+                "page_size": (300, 400),
+                "lines": lines,
+                "extra_content": vector_ops,
+            }
+        ]
+    )
+    parsed = parse_pdf_bytes(data, max_pages=10)
+    page = parsed.pages[0]
+    vector_assets = [asset for asset in page.assets if asset.bbox and asset.bbox[1] < 330]
+    assert vector_assets, "expected at least one vector structure crop"
+    crop = max(
+        vector_assets,
+        key=lambda asset: (asset.bbox[2] - asset.bbox[0]) * (asset.bbox[3] - asset.bbox[1]),
+    )
+    assert crop.bbox[0] <= 60.0 and crop.bbox[2] >= 140.0
+    assert crop.bbox[1] <= 155.0 and crop.bbox[3] >= 280.0
+    # Long table rules (top of page) are not clustered into a vector asset.
+    assert all(asset.bbox[3] > 280.0 or asset.bbox[1] < 270.0 for asset in vector_assets)
+    assert crop.image_png.startswith(PNG_MAGIC)

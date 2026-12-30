@@ -187,6 +187,9 @@ def analyze_parsed(
         "candidates": candidates,
         "multi_column_pages": multi_column_pages,
         "multi_column_page_ratio": round(multi_column_pages / max(parsed.page_count, 1), 4),
+        "parser_two_column_pages": sum(
+            1 for page in parsed.pages if page.metadata.get("layout") == "two_column"
+        ),
         "column_interleave_pairs": column_interleave_pairs,
         "bbox_invalid_count": bbox_invalid,
         "empty_text_pages": empty_text_pages,
@@ -227,6 +230,9 @@ def aggregate_metrics(documents: list[dict[str, Any]]) -> dict[str, Any]:
         ],
         "multi_column_pages": multi_pages,
         "multi_column_page_ratio": round(multi_pages / max(total_pages, 1), 4),
+        "parser_two_column_pages": sum(
+            int(doc.get("parser_two_column_pages", 0)) for doc in documents
+        ),
         "column_interleave_pairs": sum(
             int(doc.get("column_interleave_pairs", 0)) for doc in documents
         ),
@@ -307,8 +313,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"{agg['parse_time_seconds']['p95']} / {agg['parse_time_seconds']['max']} |",
         f"| Peak RSS P50 / P95 / max (MB) | {agg['peak_rss_mb']['p50']} / "
         f"{agg['peak_rss_mb']['p95']} / {agg['peak_rss_mb']['max']} |",
-        f"| Multi-column pages | {agg['multi_column_pages']} / {agg['total_pages']} "
-        f"({round(agg['multi_column_page_ratio'] * 100, 1)}%) |",
+        f"| Parser-detected two-column pages | {agg.get('parser_two_column_pages', 0)} / "
+        f"{agg['total_pages']} |",
+        f"| Block-heuristic multi-column pages | {agg['multi_column_pages']} / "
+        f"{agg['total_pages']} ({round(agg['multi_column_page_ratio'] * 100, 1)}%) |",
         f"| Adjacent column-interleave pairs | {agg['column_interleave_pairs']} |",
         f"| Raster assets extracted | {agg['total_assets']} |",
         f"| Chemical candidates detected | {agg['total_candidates']} |",

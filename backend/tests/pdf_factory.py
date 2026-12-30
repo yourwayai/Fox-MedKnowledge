@@ -23,7 +23,8 @@ def build_pdf(
     Each page spec supports ``page_size`` (w, h), ``rotate`` (0/90/180/270),
     ``lines`` (list of {text, x, y, font_size}) or shortcut keys ``text``, ``x``,
     ``y``, ``font_size``, plus an optional JPEG ``image`` (bytes) placed at
-    ``image_rect`` = [x, y, width, height] in PDF points (bottom-left origin).
+    ``image_rect`` = [x, y, width, height] in PDF points (bottom-left origin),
+    and optional raw ``extra_content`` PDF operators (e.g. vector paths).
     Content coordinates use PDF bottom-left origin.
     """
     if pages is None:
@@ -81,6 +82,9 @@ def build_pdf(
                 f"/Filter /DCTDecode /Length {len(image_bytes)} >>\nstream\n"
             ).encode("latin-1") + image_bytes + b"\nendstream"
 
+        extra_content = spec.get("extra_content")
+        if extra_content:
+            parts.append(str(extra_content))
         stream = "\n".join(parts).encode("latin-1")
         objects[page_no] = (
             f"<< /Type /Page /Parent {pages_no} 0 R /MediaBox [0 0 {width} {height}] "

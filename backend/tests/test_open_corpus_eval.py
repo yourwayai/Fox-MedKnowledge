@@ -20,7 +20,7 @@ MANIFEST = REPO_ROOT / "docs" / "evaluation" / "open-oa-corpus.yaml"
 def test_open_access_manifest_is_cc_by_and_has_verifiable_hashes():
     payload = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     articles = payload["articles"]
-    assert len(articles) == 10
+    assert len(articles) == 12
     assert "CC BY" in payload["license_policy"]
     ids = [article["id"] for article in articles]
     assert len(set(ids)) == len(ids)

@@ -182,7 +182,11 @@
 - [x] 基线评估脚本 `backend/scripts/evaluate_open_corpus.py` + `app/services/parsing/corpus_eval.py`：独立子进程解析测耗时与峰值 RSS、双栏/列交错启发式信号、栅格资产与候选检测计数、bbox 合法性检查；支持人工标注文件计算候选 precision/recall 与误检类别；产出 `docs/evaluation/reports/open-oa-baseline.{json,md}` 与 `open-oa-candidates.jsonl`
 - [x] 基线结果（10 篇 / 257 页）：解析耗时 P50 1.92 s / P95 9.25 s / max 14.15 s；峰值 RSS P50 295.5 MB / P95 748.3 MB / max 906.8 MB；提取栅格资产 492、启发式候选 176；`mdpi-curcumin-2014`（22 页化学综述）0 资产 0 候选；多栏页 19/257，相邻列交错对 449；越界 bbox 0；空文本页 0
 - [x] 基线报告 `docs/evaluation/README.md` 给出 v0.2.0 优先级建议：① 矢量图/结构区域提取（`pdfplumber.images` 仅取栅格 XObject，真实综述大量化学结构/通路为矢量图，当前召回接近 0）；② 双栏阅读顺序（按 y/x 排序导致左右栏交替，直接影响分段与 RAG 质量）；③ 候选误检分类与人工标注（176 候选均通过线稿启发式，需标注量化 precision 与柱状图/通路/表格误检），并关注长综述内存/耗时离群（42 页 14.1 s / 907 MB）
-- [ ] 按基线结论实施 v0.2.0：列感知阅读顺序、矢量图/区域提取、候选标注与过滤阈值、可选 `ocsr-decimer` profile、笔记编辑/导出
+- [x] **列感知阅读顺序**（`pdf_parser.py`）：基于词框检测双栏空白栏沟（≥6pt 持久空白 + 干净水平带阈值，稀疏页放宽），支持通栏标题/图注/大幅位图作为分隔带与页眉页脚通栏；栏内左栏→右栏排序后再做段落合并；单栏页面保持原 `extract_text_lines` 路径。基线对比（12 篇 / 210 页）：解析器识别双栏页 0→110，列交错对 1623→143（-91.2%）；单栏 `mdpi-docking-2015`/`mdpi-curcumin-2014` block 数完全不变（716/544）零误切；bbox 越界 0
+- [x] **`page.flush_cache()` 内存优化**：每页解析后释放页面缓存；实测峰值 RSS：38 页 MDPI 320.7→251.4 MB（-21.6%）、26 页 288.1→259.2 MB、19 页 265.5→221.3 MB
+- [x] **矢量图/化学结构区域提取**（`pdf_parser.py`）：收集 lines/rects/curves（保留零宽/高线段），过滤长表格线/坐标轴/大填充块，按邻近聚类并扩展邻近原子标签（O/N/OH/CH3/Cl/R1 等），以 216 DPI 裁剪渲染后送入现有候选检测；`mdpi-curcumin-2014` 从 0 资产/0 候选提升到 21 资产/17 候选；全语料资产 245→327、候选 90→111；均值耗时 1.49→1.64 s，峰值 RSS 262→280 MB；新增合成双栏/矢量测试与对照报告 `docs/evaluation/reports/column-order-before-after.md`
+- [x] **基线语料清洗**：剔除 4 篇 MDPI "FOR PEER REVIEW" 重复文本层样稿，修正 MDPI 单栏/Frontiers 双栏标签，加入 PLOS ONE + 4 篇 Nature Communications 真正双栏样本（12 篇 / 210 页）
+- [ ] 按基线结论实施 v0.2.0 剩余项：候选人工标注与过滤阈值、残余列交错/表格页抽检、可选 `ocsr-decimer` profile、笔记编辑/导出
 
 ---
 

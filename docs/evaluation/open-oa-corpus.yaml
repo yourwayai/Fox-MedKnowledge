@@ -4,6 +4,13 @@
 # Run `backend/scripts/evaluate_open_corpus.py` to download PDFs on demand into
 # `.cache/open-oa-corpus/` (git-ignored), verify SHA-256 and produce a baseline
 # report. Metadata was resolved via Europe PMC / OpenAlex on 2026-12-30.
+#
+# Curation note (2026-12-30): several MDPI URLs resolved to peer-review /
+# accepted-manuscript PDFs with duplicated overlapping text layers (e.g.
+# "FOR PEER REVIEW" headers, negative coordinates). They were replaced with
+# clean published PDFs; the corpus now has 9 two-column articles (4 Frontiers,
+# 1 PLOS ONE, 4 Nature Communications) and 3 single-column MDPI reviews so
+# column-aware reading order can be measured before/after.
 version: 1
 license_policy: "CC BY 4.0 only; PDFs are downloaded on demand and not committed"
 cache_dir: ".cache/open-oa-corpus"
@@ -18,43 +25,7 @@ articles:
     pdf_url: "https://www.mdpi.com/1420-3049/20/7/13384/pdf?version=1437563670"
     sha256: 4d9f97babe54206234eec2a2c34734bfc62e60de181255b34da02e16755ad42d
     pages: 38
-    tags: [two-column, review, figures, tables, chemical-structures]
-
-  - id: mdpi-flavonoids-2021
-    title: "Plant Flavonoids: Chemical Characteristics and Biological Activity"
-    pmcid: PMC8434187
-    doi: 10.3390/molecules26175377
-    venue: Molecules
-    year: 2021
-    license: "CC BY 4.0"
-    pdf_url: "https://www.mdpi.com/1420-3049/26/17/5377/pdf"
-    sha256: 76756c0d4342a0243b38364f5c226b1c078ae10ed9e5dadec842609fe6c62352
-    pages: 16
-    tags: [two-column, review, figures, tables, chemical-structures]
-
-  - id: mdpi-nitrogen-2020
-    title: "A Review on Recent Advances in Nitrogen-Containing Molecules and Their Biological Applications"
-    pmcid: PMC7221918
-    doi: 10.3390/molecules25081909
-    venue: Molecules
-    year: 2020
-    license: "CC BY 4.0"
-    pdf_url: "https://www.mdpi.com/1420-3049/25/8/1909/pdf?version=1587883935"
-    sha256: adb6fcb176ba3d9c1128d51ab43dd662d1a34d42bcd0103b91d1008a09dbe2ae
-    pages: 42
-    tags: [two-column, review, figures, tables, chemical-structures, long]
-
-  - id: mdpi-flavonoids-2022
-    title: "Flavonoids as Potential Anti-Inflammatory Molecules: A Review"
-    pmcid: PMC9100260
-    doi: 10.3390/molecules27092901
-    venue: Molecules
-    year: 2022
-    license: "CC BY 4.0"
-    pdf_url: "https://www.mdpi.com/1420-3049/27/9/2901/pdf?version=1651485610"
-    sha256: 8b22f3e870fa6969e0651cd204d26dc74b2cdebf84d7440b6d78ed8bd310a972
-    pages: 24
-    tags: [two-column, review, figures, tables, chemical-structures]
+    tags: [single-column, review, figures, tables, chemical-structures]
 
   - id: mdpi-curcumin-2014
     title: "The Chemistry of Curcumin: From Extraction to Therapeutic Agent"
@@ -66,19 +37,19 @@ articles:
     pdf_url: "https://www.mdpi.com/1420-3049/19/12/20091/pdf?version=1417438087"
     sha256: 8f37592084e9b167c94f9aa724c38c9905682cf20032028889b3fccdfca3a686
     pages: 22
-    tags: [two-column, review, figures, chemical-structures]
+    tags: [single-column, review, figures, chemical-structures, vector-figures]
 
-  - id: mdpi-antibiotics-2023
-    title: "Origin of Antibiotics and Antibiotic Resistance, and Their Impacts on Drug Development: A Narrative Review"
-    pmcid: PMC10675245
-    doi: 10.3390/ph16111615
-    venue: Pharmaceuticals
-    year: 2023
+  - id: mdpi-secondary-metabolites-2018
+    title: "Response of Plant Secondary Metabolites to Environmental Factors"
+    pmcid: PMC6017249
+    doi: 10.3390/molecules23040762
+    venue: Molecules
+    year: 2018
     license: "CC BY 4.0"
-    pdf_url: "https://www.mdpi.com/1424-8247/16/11/1615/pdf?version=1700060051"
-    sha256: 3f6d8063068a48fb144fbd8f0158afdba5aa2c0afd860f531fc32ab672baabf2
-    pages: 54
-    tags: [two-column, review, figures, tables, chemical-structures, long]
+    pdf_url: "https://www.mdpi.com/1420-3049/23/4/762/pdf?version=1525345345"
+    sha256: 6c452321524bfe4300ec7884a1c72c036d3439a669e3304fd4d30519b754105a
+    pages: 26
+    tags: [single-column, review, figures, tables, chemical-structures]
 
   - id: frontiers-liposomes-2015
     title: "Advances and Challenges of Liposome Assisted Drug Delivery"
@@ -90,7 +61,7 @@ articles:
     pdf_url: "https://www.frontiersin.org/articles/10.3389/fphar.2015.00286/pdf"
     sha256: bec6e4aa8d273e9c3389b188bb4e9a51b7c0ba2e520a9317046693c858ca311f
     pages: 13
-    tags: [single-column, review, figures, tables, schematics]
+    tags: [two-column, review, figures, tables, schematics]
 
   - id: frontiers-3d-models-2018
     title: "Three-Dimensional in Vitro Cell Culture Models in Drug Discovery and Drug Repositioning"
@@ -102,7 +73,7 @@ articles:
     pdf_url: "https://www.frontiersin.org/articles/10.3389/fphar.2018.00006/pdf"
     sha256: 426662d53353137c7f4624baf1fd3167f7a65f1d2b8cfc87e2ed9660aeaf82ce
     pages: 14
-    tags: [single-column, review, figures, tables, schematics]
+    tags: [two-column, review, figures, tables, schematics]
 
   - id: frontiers-heavy-metals-2021
     title: "Toxic Mechanisms of Five Heavy Metals: Mercury, Lead, Chromium, Cadmium, and Arsenic"
@@ -114,7 +85,7 @@ articles:
     pdf_url: "https://www.frontiersin.org/articles/10.3389/fphar.2021.643972/pdf"
     sha256: 42aa97aef80de2045ea130f2f2c33fcf3c55441bd8be8b6aea051e5c7c904547
     pages: 19
-    tags: [single-column, review, figures, tables, pathway-diagrams]
+    tags: [two-column, review, figures, tables, pathway-diagrams]
 
   - id: frontiers-osteoporosis-2026
     title: "Novel bioactive compounds in the treatment of osteoporosis: chemistry-driven discovery from preclinical validation to clinical translation"
@@ -126,4 +97,64 @@ articles:
     pdf_url: "https://www.frontiersin.org/journals/chemistry/articles/10.3389/fchem.2026.1917991/pdf"
     sha256: e558d391257d2967325f8b47ae93bf06d3224e0c101e927438d14fd33431fe56
     pages: 15
-    tags: [single-column, review, figures, tables, chemical-structures]
+    tags: [two-column, review, figures, tables, chemical-structures]
+
+  - id: plosone-tcm-database-2011
+    title: "TCM Database@Taiwan: The World's Largest Traditional Chinese Medicine Database for Drug Screening In Silico"
+    pmcid: PMC3017089
+    doi: 10.1371/journal.pone.0015939
+    venue: PLoS ONE
+    year: 2011
+    license: "CC BY 4.0"
+    pdf_url: "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0015939&type=printable"
+    sha256: c7708622817af77735264f222bab8ab149dff4219805b53879992cf316afe3dc
+    pages: 5
+    tags: [two-column, research-article, figures, tables, chemical-structures]
+
+  - id: natcomms-oridonin-2018
+    title: "Oridonin is a covalent NLRP3 inhibitor with strong anti-inflammasome activity"
+    pmcid: PMC6026158
+    doi: 10.1038/s41467-018-04947-6
+    venue: Nature Communications
+    year: 2018
+    license: "CC BY 4.0"
+    pdf_url: "https://www.nature.com/articles/s41467-018-04947-6.pdf"
+    sha256: 14c3fdfc158d4a32ac6eee5c435d9f2154977f2561192fda7bf0a3506f952af4
+    pages: 12
+    tags: [two-column, research-article, figures, chemical-structures]
+
+  - id: natcomms-ganoderma-2015
+    title: "Ganoderma lucidum reduces obesity in mice by modulating the composition of the gut microbiota"
+    pmcid: PMC4557287
+    doi: 10.1038/ncomms8489
+    venue: Nature Communications
+    year: 2015
+    license: "CC BY 4.0"
+    pdf_url: "https://www.nature.com/articles/ncomms8489.pdf"
+    sha256: f9a54536febee982b719b458b617fbd7d663d066efea9e02097334a80d00810f
+    pages: 19
+    tags: [two-column, research-article, figures, tables]
+
+  - id: natcomms-phd1-2020
+    title: "PHD1 controls muscle mTORC1 in a hydroxylation-independent manner by stabilizing leucyl tRNA synthetase"
+    pmcid: PMC6954236
+    doi: 10.1038/s41467-019-13889-6
+    venue: Nature Communications
+    year: 2020
+    license: "CC BY 4.0"
+    pdf_url: "https://www.nature.com/articles/s41467-019-13889-6.pdf"
+    sha256: 82b53a0595418565d13680232d1487826dc98bf85907d4651870dfe5a67956d1
+    pages: 15
+    tags: [two-column, research-article, figures, tables]
+
+  - id: natcomms-spike-2020
+    title: "Characterization of spike glycoprotein of SARS-CoV-2 on virus entry and its immune cross-reactivity with SARS-CoV"
+    pmcid: PMC7100515
+    doi: 10.1038/s41467-020-15562-9
+    venue: Nature Communications
+    year: 2020
+    license: "CC BY 4.0"
+    pdf_url: "https://www.nature.com/articles/s41467-020-15562-9.pdf"
+    sha256: d706fd6eaf344c7e40d6142723f8814cbcf7fd2b905a23fc0718c115fb86e314
+    pages: 12
+    tags: [two-column, research-article, figures]

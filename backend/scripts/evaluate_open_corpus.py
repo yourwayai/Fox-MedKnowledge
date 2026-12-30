@@ -47,6 +47,16 @@ def parse_one(args: argparse.Namespace) -> int:
 
     pdf_path = Path(args.parse_one)
     data = pdf_path.read_bytes()
+    if getattr(args, "legacy_order", False):
+        from app.services.parsing import pdf_parser
+
+        pdf_parser._detect_column_gutter = lambda *_args, **_kwargs: None  # type: ignore[assignment]
+    if getattr(args, "legacy_vectors", False):
+        from app.services.parsing import pdf_parser
+
+        pdf_parser._extract_vector_assets = (  # type: ignore[assignment]
+            lambda *_args, **_kwargs: []
+        )
     started = time.perf_counter()
     parsed = parse_pdf_bytes(
         data,
@@ -118,6 +128,8 @@ def evaluate_document(
     timeout: int,
     max_pages: int,
     crops_dir: str | None,
+    legacy_order: bool = False,
+    legacy_vectors: bool = False,
 ) -> dict[str, Any]:
     command = [
         sys.executable,
@@ -135,6 +147,10 @@ def evaluate_document(
     ]
     if crops_dir:
         command += ["--crops-dir", crops_dir]
+    if legacy_order:
+        command += ["--legacy-order"]
+    if legacy_vectors:
+        command += ["--legacy-vectors"]
     completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout + 60)
     if completed.returncode != 0:
         raise RuntimeError(
@@ -176,6 +192,16 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--max-pages", type=int, default=300)
     parser.add_argument("--only", action="append", default=None, help="Limit to article id(s)")
+    parser.add_argument(
+        "--legacy-order",
+        action="store_true",
+        help="Disable column-aware reading order (for before/after comparisons)",
+    )
+    parser.add_argument(
+        "--legacy-vectors",
+        action="store_true",
+        help="Disable vector figure extraction (for before/after comparisons)",
+    )
     parser.add_argument("--parse-one", default=None, help=argparse.SUPPRESS)
     parser.add_argument("--article-id", default="", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -211,6 +237,8 @@ def main() -> int:
                 timeout=args.timeout,
                 max_pages=args.max_pages,
                 crops_dir=str(args.crops_dir) if args.crops_dir else None,
+                legacy_order=args.legacy_order,
+                legacy_vectors=args.legacy_vectors,
             )
             candidates.extend(stats.pop("candidates", []))
             documents.append(stats)
