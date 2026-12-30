@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
+  Download,
   ExternalLink,
   Loader2,
+  Pencil,
+  Save,
   Search,
   StickyNote,
   Trash2,
@@ -11,7 +14,13 @@ import {
 } from 'lucide-react';
 
 import { useI18n } from '../i18n/useI18n';
-import { deleteNote, listNotes } from '../services/api/client';
+import {
+  deleteNote,
+  exportNotes,
+  listNotes,
+  updateNote,
+  type NoteExportFormat,
+} from '../services/api/client';
 import { describeApiError } from '../services/api/errors';
 import type { NoteInfo } from '../services/api/types';
 import { formatNoteDate, noteCitationCount } from '../utils/notes';
@@ -31,6 +40,11 @@ const NotesModal: React.FC<NotesModalProps> = ({ isOpen, onClose, onOpenNote }) 
   const [query, setQuery] = useState('');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<NoteExportFormat | null>(null);
 
   const loadNotes = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -49,6 +63,7 @@ const NotesModal: React.FC<NotesModalProps> = ({ isOpen, onClose, onOpenNote }) 
     if (!isOpen) {
       setQuery('');
       setConfirmingId(null);
+      setEditingId(null);
       setActionError(null);
       return;
     }
@@ -92,6 +107,54 @@ const NotesModal: React.FC<NotesModalProps> = ({ isOpen, onClose, onOpenNote }) 
     }
   };
 
+  const startEdit = (note: NoteInfo) => {
+    setActionError(null);
+    setConfirmingId(null);
+    setEditingId(note.id);
+    setEditTitle(note.title);
+    setEditContent(note.content_md);
+  };
+
+  const handleSaveEdit = async (noteId: string) => {
+    const title = editTitle.trim();
+    if (!title || !editContent.trim()) {
+      setActionError(t('笔记标题和内容不能为空'));
+      return;
+    }
+    setSavingEdit(true);
+    setActionError(null);
+    try {
+      const updated = await updateNote(noteId, { title, content_md: editContent });
+      setNotes((prev) => prev.map((note) => (note.id === noteId ? updated : note)));
+      setEditingId(null);
+    } catch (error) {
+      setActionError(describeApiError(error, t));
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleExport = async (format: NoteExportFormat) => {
+    setExportingFormat(format);
+    setActionError(null);
+    try {
+      const file = await exportNotes(format);
+      const url = URL.createObjectURL(file.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.filename;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setActionError(describeApiError(error, t));
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6"
@@ -112,15 +175,47 @@ const NotesModal: React.FC<NotesModalProps> = ({ isOpen, onClose, onOpenNote }) 
           <span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] tabular-nums text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
             {notes.length}
           </span>
-          <button
-            type="button"
-            data-notes-close="true"
-            onClick={onClose}
-            title={t('关闭')}
-            className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              data-export-notes-markdown="true"
+              onClick={() => void handleExport('markdown')}
+              disabled={exportingFormat !== null || notes.length === 0}
+              title={t('导出 Markdown')}
+              className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-600 hover:border-fox-orange hover:text-fox-darkOrange disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-300"
+            >
+              {exportingFormat === 'markdown' ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Download className="h-3 w-3" />
+              )}
+              {t('导出 Markdown')}
+            </button>
+            <button
+              type="button"
+              data-export-notes-anki="true"
+              onClick={() => void handleExport('anki')}
+              disabled={exportingFormat !== null || notes.length === 0}
+              title={t('导出 Anki TSV')}
+              className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-600 hover:border-fox-orange hover:text-fox-darkOrange disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-300"
+            >
+              {exportingFormat === 'anki' ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Download className="h-3 w-3" />
+              )}
+              {t('导出 Anki TSV')}
+            </button>
+            <button
+              type="button"
+              data-notes-close="true"
+              onClick={onClose}
+              title={t('关闭')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-shrink-0 border-b border-neutral-200 px-4 py-2.5 dark:border-neutral-800">
@@ -184,6 +279,60 @@ const NotesModal: React.FC<NotesModalProps> = ({ isOpen, onClose, onOpenNote }) 
             {filtered.map((note) => {
               const citations = noteCitationCount(note);
               const confirming = confirmingId === note.id;
+              const editing = editingId === note.id;
+              if (editing) {
+                return (
+                  <li
+                    key={note.id}
+                    data-note-id={note.id}
+                    data-note-editing="true"
+                    className="space-y-2 rounded-xl border border-fox-orange/50 bg-white p-3 dark:border-fox-orange/40 dark:bg-[#1B1B1F]"
+                  >
+                    <input
+                      data-note-title-input="true"
+                      value={editTitle}
+                      onChange={(event) => setEditTitle(event.target.value)}
+                      placeholder={t('笔记标题')}
+                      aria-label={t('笔记标题')}
+                      className="w-full rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-xs font-medium text-neutral-800 outline-none focus:border-fox-orange dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                    />
+                    <textarea
+                      data-note-content-input="true"
+                      value={editContent}
+                      onChange={(event) => setEditContent(event.target.value)}
+                      placeholder={t('笔记内容（Markdown）')}
+                      aria-label={t('笔记内容（Markdown）')}
+                      rows={6}
+                      className="w-full resize-y rounded-md border border-neutral-200 bg-white px-2 py-1.5 font-mono text-[11px] leading-snug text-neutral-800 outline-none focus:border-fox-orange dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-save-note-edit={note.id}
+                        onClick={() => void handleSaveEdit(note.id)}
+                        disabled={savingEdit}
+                        className="inline-flex items-center gap-1 rounded-md bg-fox-orange px-2.5 py-1 text-[11px] font-medium text-white hover:bg-fox-darkOrange disabled:opacity-50"
+                      >
+                        {savingEdit ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Save className="h-3 w-3" />
+                        )}
+                        {t('保存笔记')}
+                      </button>
+                      <button
+                        type="button"
+                        data-cancel-note-edit="true"
+                        onClick={() => setEditingId(null)}
+                        disabled={savingEdit}
+                        className="rounded-md border border-neutral-200 px-2.5 py-1 text-[11px] font-medium text-neutral-600 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-300"
+                      >
+                        {t('取消')}
+                      </button>
+                    </div>
+                  </li>
+                );
+              }
               return (
                 <li
                   key={note.id}
@@ -234,6 +383,15 @@ const NotesModal: React.FC<NotesModalProps> = ({ isOpen, onClose, onOpenNote }) 
                           >
                             <BookOpen className="h-3 w-3" />
                             {t('在伴读中打开')}
+                          </button>
+                          <button
+                            type="button"
+                            data-edit-note={note.id}
+                            onClick={() => startEdit(note)}
+                            title={t('编辑笔记')}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-orange-50 hover:text-fox-darkOrange dark:hover:bg-orange-950/40"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"

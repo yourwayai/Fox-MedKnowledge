@@ -36,7 +36,7 @@ and `/redoc`.
 | Jobs | `GET /api/v1/jobs/{id}`, `POST /api/v1/jobs/{id}/cancel` | Celery parse/index job progress (`queued/running/succeeded/failed/cancelled`) |
 | Structures | `/api/v1/documents/{id}/structures`, `/api/v1/structures*` | `GET /{id}/image` returns RDKit SVG with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'` |
 | Chat / RAG | `/api/v1/chat/sessions*`, `/api/v1/chat/markdown/stream` | See SSE notes below |
-| Notes | `/api/v1/notes*` | Minimal Markdown notes CRUD saved from Q&A answers |
+| Notes | `/api/v1/notes*` | Markdown notes CRUD saved from Q&A answers; `GET /api/v1/notes/export?format=markdown\|anki[&document_id=]` and `GET /api/v1/notes/{id}/export?format=markdown\|anki` return downloadable Markdown or Anki TSV (`front<TAB>back<TAB>tags`) |
 
 ## Streaming (SSE) endpoints
 

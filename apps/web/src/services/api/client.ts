@@ -21,8 +21,10 @@ import type {
   JobInfo,
   MarkdownChatMessage,
   NoteCreateInput,
+  NoteExportFile,
   NoteInfo,
   NoteListResponse,
+  NoteUpdateInput,
   PageInfo,
   ProviderConfigCreateInput,
   ProviderConfigInfo,
@@ -305,8 +307,36 @@ export function listNotes(params: { limit?: number; offset?: number; signal?: Ab
   return request<NoteListResponse>(`/notes${suffix}`, { signal: params.signal });
 }
 
+export function updateNote(noteId: string, input: NoteUpdateInput): Promise<NoteInfo> {
+  return jsonRequest<NoteInfo>(`/notes/${encodeURIComponent(noteId)}`, 'PATCH', input);
+}
+
 export function deleteNote(noteId: string): Promise<void> {
   return request<void>(`/notes/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+}
+
+export type NoteExportFormat = 'markdown' | 'anki';
+
+export async function exportNotes(
+  format: NoteExportFormat,
+  params: { documentId?: string | null } = {}
+): Promise<NoteExportFile> {
+  const query = new URLSearchParams({ format });
+  if (params.documentId) query.set('document_id', params.documentId);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/notes/export?${query.toString()}`);
+  } catch {
+    throw new ApiError(0, 'Unable to reach the backend service.');
+  }
+  if (!response.ok) {
+    throw await apiErrorFromResponse(response);
+  }
+  const disposition = response.headers.get('content-disposition') || '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  const fallback =
+    format === 'anki' ? 'fox-medknowledge-notes-anki.tsv' : 'fox-medknowledge-notes.md';
+  return { filename: match?.[1] || fallback, blob: await response.blob() };
 }
 
 // ── Chemical structures ───────────────────────────────────────────────────

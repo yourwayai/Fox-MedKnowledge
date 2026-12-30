@@ -787,6 +787,17 @@ export const en: Record<string, string> = {
   '超长 SMILES': 'Unusually long SMILES',
   结构提示: 'Structure note',
 
+  // ── Fox-MedKnowledge: notes editing and export ──
+  编辑笔记: 'Edit note',
+  保存笔记: 'Save note',
+  笔记标题: 'Note title',
+  '笔记内容（Markdown）': 'Note content (Markdown)',
+  笔记标题和内容不能为空: 'Note title and content must not be empty',
+  '导出 Markdown': 'Export Markdown',
+  '导出 Anki TSV': 'Export Anki TSV',
+  '导出中…': 'Exporting…',
+  笔记已更新: 'Note updated',
+
   // ── Fox-MedKnowledge: scanned PDF notice ──
   '未提取到文本块：若该 PDF 为扫描件，当前 OCR 引擎未启用（仅支持页面预览与结构候选）。': 'No text blocks were extracted. If this PDF is a scanned document, OCR is disabled in this deployment (page previews and structure candidates are still available).',
 };

@@ -2118,7 +2118,10 @@ ${'后续内容 '.repeat(100)}
         await api.askQuestion('s 1', { question: 'hi', page_scope: [1] });
         await api.createNote({ title: 't', content_md: '# t' });
         await api.listNotes({ limit: 10 });
+        await api.updateNote('n/1', { title: 't2', content_md: '# t2' });
         await api.deleteNote('n/1');
+        const exportedAnki = await api.exportNotes('anki');
+        const exportedMd = await api.exportNotes('markdown', { documentId: 'doc-1' });
 
         const find = (method, suffix) =>
           calls.find((c) => (c.init?.method || 'GET') === method && c.url.endsWith(suffix));
@@ -2133,6 +2136,12 @@ ${'后续内容 '.repeat(100)}
         assert.equal(JSON.parse(askCall.init.body).question, 'hi');
         assert.ok(find('POST', '/api/v1/notes'));
         assert.ok(find('GET', '/api/v1/notes?limit=10'));
+        assert.ok(find('PATCH', '/api/v1/notes/n%2F1'));
+        assert.ok(find('GET', '/api/v1/notes/export?format=anki'));
+        assert.ok(find('GET', '/api/v1/notes/export?format=markdown&document_id=doc-1'));
+        assert.equal(exportedAnki.filename, 'fox-medknowledge-notes-anki.tsv');
+        assert.equal(exportedMd.filename, 'fox-medknowledge-notes.md');
+        assert.ok(exportedAnki.blob instanceof Blob);
         assert.ok(find('DELETE', '/api/v1/notes/n%2F1'));
         assert.equal(api.markdownChatUrl(), '/api/v1/chat/markdown/stream');
         assert.equal(api.ragStreamUrl('s 1'), '/api/v1/chat/sessions/s%201/stream');
@@ -2541,6 +2550,7 @@ ${'后续内容 '.repeat(100)}
       const client = read('src/services/api/client.ts');
       assert.ok(client.includes('/structures/parse') && client.includes('/validate'));
       assert.ok(client.includes('listDocumentStructures') && client.includes('correctStructure'));
+      assert.ok(client.includes('/notes/export') && client.includes('updateNote'));
     });
 
     await test('Chat options: page scope parsing and capability state resolution', async () => {
@@ -2671,6 +2681,16 @@ ${'后续内容 '.repeat(100)}
         'data-confirm-delete-note',
         'listNotes',
         'deleteNote',
+        'updateNote',
+        'exportNotes',
+        'data-export-notes-markdown',
+        'data-export-notes-anki',
+        'data-edit-note',
+        'data-note-title-input',
+        'data-note-content-input',
+        'data-save-note-edit',
+        'data-cancel-note-edit',
+        '导出 Anki TSV',
         '还没有保存的笔记',
       ]) {
         assert.ok(notes.includes(marker), `NotesModal missing ${marker}`);

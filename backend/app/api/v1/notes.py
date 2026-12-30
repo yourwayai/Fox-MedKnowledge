@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
@@ -18,6 +18,11 @@ from app.schemas.note import (
     NoteListResponse,
     NoteResponse,
     NoteUpdate,
+)
+from app.services.notes_export import (
+    render_anki_tsv,
+    render_note_markdown,
+    render_notes_markdown,
 )
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -47,6 +52,51 @@ def _validate_document(
     )
     if exists is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+
+
+def _export_response(
+    notes: list[Note], *, format: str, base_name: str, single: bool = False
+) -> Response:
+    if format == "anki":
+        content = render_anki_tsv(notes)
+        media_type = "text/tab-separated-values; charset=utf-8"
+        filename = f"{base_name}-anki.tsv"
+    else:
+        if single and len(notes) == 1:
+            content = render_note_markdown(notes[0])
+        else:
+            exported_at = datetime.now(UTC).isoformat(timespec="seconds")
+            content = render_notes_markdown(notes, exported_at=exported_at)
+        media_type = "text/markdown; charset=utf-8"
+        filename = f"{base_name}.md"
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/export")
+def export_notes(
+    db: DbSession,
+    user_id: CurrentUserId,
+    format: Literal["markdown", "anki"] = "markdown",
+    document_id: uuid.UUID | None = None,
+) -> Response:
+    """Export all of the user's notes (optionally for one document)."""
+    _validate_document(db, user_id, document_id)
+    query = select(Note).where(Note.user_id == user_id)
+    if document_id is not None:
+        query = query.where(Note.document_id == document_id)
+    notes = list(
+        db.scalars(
+            query.order_by(Note.updated_at.desc(), Note.created_at.desc(), Note.id)
+        ).all()
+    )
+    return _export_response(notes, format=format, base_name="fox-medknowledge-notes")
 
 
 @router.post("", response_model=NoteResponse, status_code=status.HTTP_201_CREATED)
@@ -93,6 +143,20 @@ def list_notes(
 @router.get("/{note_id}", response_model=NoteResponse)
 def get_note(note_id: uuid.UUID, db: DbSession, user_id: CurrentUserId) -> NoteResponse:
     return NoteResponse.model_validate(_get_owned_note(db, user_id, note_id))
+
+
+@router.get("/{note_id}/export")
+def export_note(
+    note_id: uuid.UUID,
+    db: DbSession,
+    user_id: CurrentUserId,
+    format: Literal["markdown", "anki"] = "markdown",
+) -> Response:
+    """Export a single note as Markdown or an Anki TSV row."""
+    note = _get_owned_note(db, user_id, note_id)
+    return _export_response(
+        [note], format=format, base_name=f"note-{note.id}", single=True
+    )
 
 
 @router.patch("/{note_id}", response_model=NoteResponse)

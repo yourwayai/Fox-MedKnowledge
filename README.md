@@ -34,7 +34,7 @@ The screenshots are produced by the manual `Screenshots (real Compose stack)` wo
 - **Document-grounded RAG Q&A**: deterministic chunking, Qdrant indexing scoped by user/document/model+dimension, SSE streaming (`message_start`, `citation`, `token`, `message_end`, `error`), answer level (`beginner`/`undergraduate`/`graduate`/`expert`), page scope (full document / current page / custom pages), clickable citations that jump the PDF reader to the cited page and highlight its `bbox`, prompt-injection boundaries and no-evidence fallback.
 - **Chemistry loop**: heuristic chemical candidate detection (no heavy ML in the core image), RDKit validation (canonical/isomeric SMILES, InChI/InChIKey, formula, molecular weight, validation layers) and pure-SVG 2D rendering; structure pins + verification drawer with provenance labels (`Machine recognition (OCSR)` / `RDKit computed` / `User corrected`), manual SMILES correction with immutable `raw_smiles` + revision history, quick SMILES check, and “Ask AI” hand-off.
 - **Optional OCSR**: DECIMER 3.0.0 (ONNX CPU, MIT code/weights) and MolScribe (PyTorch, MIT code/weights) live in optional extras and are disabled by default; an optional `ocsr-decimer` Compose profile runs DECIMER as an internal HTTP sidecar (`OCSR_ENGINE=http`, 3–4 GB RAM) so the default images stay ML-free. Failures, timeouts and low confidence degrade to `needs_review` and never break PDF parsing; post-OCSR sanity checks (unexpected metals, wildcard `*`, radicals, high charge, long SMILES) surface as structured findings in the structure drawer (ADR-0004).
-- **Study notes**: save Q&A answers (with citations/limitations) as Markdown notes; a lazy Study Notes modal lists, searches, deletes and opens them in the Markdown reader.
+- **Study notes**: save Q&A answers (with citations/limitations) as Markdown notes; a lazy Study Notes modal lists, searches, edits (title + Markdown body via PATCH), deletes and opens them in the Markdown reader; export all notes (or one document's notes) as a Markdown bundle or an Anki-importable TSV (`front<TAB>back<TAB>tags` with HTML line breaks).
 - **Bilingual UI**: complete Chinese/English interface with a persistent non-clinical disclaimer; local single-user mode with `user_id` ownership on every resource.
 - **Quality gates**: Web tests/build, backend lint + PostgreSQL migration/upgrade/downgrade + pytest, Docker image Linux dependency check, and real Compose smoke — all in CI.
 
@@ -85,7 +85,7 @@ The default Compose stack is verified by CI (`compose-smoke`): health/system inf
 - Single-user local mode only (`AUTH_MODE=local_single_user`); multi-user `accounts` mode requires the SSRF and account controls listed in `SECURITY.md`.
 - OCR is a disabled placeholder: scanned PDFs without a text layer are not OCR'd; the reader shows an explicit notice and still provides page previews/structure candidates.
 - Real OCSR engines are optional and disabled by default; the core image supports manual SMILES entry/correction + RDKit. DECIMER 3.0.0 CPU benchmark is recorded in ADR-0004; MolScribe weight benchmarking is pending.
-- Notes support list/search/view/delete and opening in the Markdown reader; a dedicated note editor is not included.
+- Notes support list/search/edit (title + Markdown body)/delete, opening in the Markdown reader, and Markdown / Anki TSV export; notes have no tags field yet (Anki tags are `fox-medknowledge` + `doc-<id>`).
 - Complex reaction schemes, Markush/R-group, polymers, salts/mixtures and stereo-uncertain structures are outside the v0.1 accuracy promise; RDKit parsing success does not guarantee agreement with the source figure.
 - Real Compose screenshots use a deterministic mock provider sidecar; no external model service is called.
 
@@ -121,7 +121,7 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 - **带引用文献问答（RAG）**：确定性分块、按用户/文档/模型+维度隔离的 Qdrant 索引、SSE 流式输出（`message_start`、`citation`、`token`、`message_end`、`error`）、回答深度（入门/本科/研究生/专家）、检索范围（全文/当前页/指定页码）、点击引用卡片跳转 PDF 页面并高亮 `bbox`、Prompt Injection 边界与无依据兜底。
 - **核心化学闭环**：启发式化学结构候选检测（核心镜像不引入重 ML 模型）、RDKit 校验（规范化/立体化学 SMILES、InChI/InChIKey、分子式、分子量、校验分层）与纯矢量 SVG 渲染；结构 Pins + 核验抽屉明确区分 `机器识别 (OCSR)` / `RDKit 计算` / `用户已修正`，人工修正保留不可变 `raw_smiles` 与修订历史，支持快速 SMILES 校验与「询问 AI 解释该结构」。
 - **可选 OCSR 引擎**：DECIMER 3.0.0（ONNX CPU，代码/默认权重 MIT）与 MolScribe（PyTorch，代码/权重 MIT）位于可选 extra 且默认禁用；可选 `ocsr-decimer` Compose profile 将 DECIMER 作为内网 HTTP sidecar 常驻（`OCSR_ENGINE=http`，建议 3–4 GB 内存），默认镜像保持零 ML；引擎缺失、失败、超时或低置信度只标记 `needs_review`，不影响 PDF 解析；OCSR 后置合理性检查（未提及的金属、占位 `*`、自由基、高电荷、超长 SMILES）以结构化提示展示在结构抽屉（ADR-0004）。
-- **学习笔记**：将问答（含引用与局限说明）保存为 Markdown 笔记；懒加载「学习笔记」弹窗支持列表、搜索、删除，并在 Markdown 伴读中复用 `MarkdownReader` 查看。
+- **学习笔记**：将问答（含引用与局限说明）保存为 Markdown 笔记；懒加载「学习笔记」弹窗支持列表、搜索、编辑（标题 + Markdown 正文，PATCH 保存）、删除，并在 Markdown 伴读中复用 `MarkdownReader` 查看；支持导出全部笔记（或按文档筛选）为 Markdown 合集或可直接导入 Anki 的 TSV（`正面<TAB>背面<TAB>标签`，换行转 `<br>`，标签 `fox-medknowledge` / `doc-<id>`）。
 - **双语与安全**：完整中英文界面与常驻非临床提示条；默认单用户模式，所有资源均按 `user_id` 校验归属。
 - **质量门禁**：Web 测试/构建、后端 lint + PostgreSQL 迁移升降级 + pytest、Docker 镜像 Linux 依赖检查、真实 Compose 冒烟全部纳入 CI。
 
@@ -158,7 +158,7 @@ docker compose up -d --build
 - 仅支持单用户本地模式（`AUTH_MODE=local_single_user`）；多用户 `accounts` 模式需先补齐 `SECURITY.md` 中列出的 SSRF 与账号控制。
 - OCR 为禁用占位能力：无文本层的扫描版 PDF 不会被 OCR，阅读器会给出明确提示，仍可查看页面预览与结构候选。
 - 真实 OCSR 引擎为可选且默认禁用；核心镜像支持手动输入/修正 SMILES + RDKit。DECIMER 3.0.0 CPU 实测已记录在 ADR-0004，MolScribe 权重实测待后续补充。
-- 笔记支持列表、搜索、查看、删除与在伴读中打开；暂未提供独立笔记编辑器。
+- 笔记支持列表、搜索、编辑（标题 + Markdown 正文）、删除、在伴读中打开，以及 Markdown / Anki TSV 导出；笔记暂无独立标签字段（Anki 标签固定为 `fox-medknowledge` + `doc-<id>`）。
 - 复杂反应路线、Markush/R-group、聚合物、盐/混合物与立体化学不确定结构不在 v0.1 准确性承诺内；RDKit 解析成功不代表与原图完全一致。
 - 真实 Compose 截图使用确定性 mock 模型 sidecar，不调用外部模型服务。
 

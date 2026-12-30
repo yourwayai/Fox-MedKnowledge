@@ -260,6 +260,17 @@ export interface NoteCreateInput {
   source_refs?: Array<Record<string, unknown>>;
 }
 
+export interface NoteUpdateInput {
+  title?: string;
+  content_md?: string;
+  source_refs?: Array<Record<string, unknown>>;
+}
+
+export interface NoteExportFile {
+  filename: string;
+  blob: Blob;
+}
+
 export interface NoteListResponse {
   items: NoteInfo[];
   total: number;
