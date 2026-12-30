@@ -166,7 +166,7 @@ async function newScenarioContext(browser, baseUrl, label, viewport = VIEWPORT) 
   // Scenarios run without a backend; bootstrap provider/API calls hit the Vite
   // proxy and log generic resource errors, which are expected noise here.
   page.__allowConsoleErrors = [
-    /Failed to load resource: the server responded with a status of (404|409|500|503) /,
+    /Failed to load resource: the server responded with a status of (404|409|500|503)/,
   ];
   // All scenarios in this suite are pure client-side; never let a stray
   // request escape to a real external host.
@@ -311,7 +311,10 @@ async function scenarioRemoteImageGate(browser, baseUrl) {
   // "Failed to load resource" once the user opts in. The gate card renders
   // phrasing content (spans) inside the <p> react-markdown wraps images in,
   // so no validateDOMNesting warning is allowed here anymore.
-  page.__allowConsoleErrors = [/Failed to load resource: net::ERR_FAILED/];
+  page.__allowConsoleErrors = [
+    /Failed to load resource: net::ERR_FAILED/,
+    /Failed to load resource: the server responded with a status of (404|409|500|503)/,
+  ];
   const imageRequests = [];
   page.on('request', (req) => {
     if (/tracker\.example/i.test(req.url())) imageRequests.push(req.url());
@@ -1294,6 +1297,8 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     listCalls: 0,
     jobDone: false,
     noteBodies: [],
+    chatPayload: null,
+    providersAvailable: true,
     structure: makeStructure(),
     structurePatches: [],
     parseBodies: [],
@@ -1402,6 +1407,44 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
         offset: 0,
       });
     }
+    if (method === 'GET' && path === '/api/v1/system/info') {
+      return fulfillJson({
+        name: 'Fox-MedKnowledge',
+        version: '0.1.0',
+        environment: 'test',
+        auth_mode: 'local_single_user',
+        educational_only: true,
+        clinical_decision_support: false,
+        capabilities: {
+          pdf_parsing: true,
+          rag_chat: true,
+          chemistry: true,
+          ocr: 'disabled',
+          ocsr: 'decimer',
+          ocsr_available: true,
+        },
+        limits: { max_upload_size_mb: 50, max_pdf_pages: 300 },
+      });
+    }
+    if (method === 'GET' && path === '/api/v1/settings/providers') {
+      if (!state.providersAvailable) return fulfillJson([]);
+      return fulfillJson([
+        {
+          id: 'prov-chat-1',
+          provider: 'openai-compatible',
+          display_name: 'Chat',
+          base_url: 'https://api.example.com/v1',
+          model_name: 'chat-model',
+          capabilities: ['chat', 'embedding'],
+          has_api_key: true,
+          api_key_masked: 'sk-••••••••1234',
+          is_default: true,
+          is_default_embedding: true,
+          embedding_dimension: 4,
+          created_at: nowIso,
+        },
+      ]);
+    }
     if (method === 'POST' && path === '/api/v1/chat/sessions') {
       const now = new Date().toISOString();
       return fulfillJson({
@@ -1415,6 +1458,7 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     if (method === 'POST' && path === '/api/v1/chat/sessions/chat-e2e-1/stream') {
       const body = JSON.parse(request.postData() || '{}');
       state.chatQuestion = body.question;
+      state.chatPayload = body;
       const citation = {
         index: 1,
         document_id: baseDoc.id,
@@ -1689,10 +1733,21 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     // cited block, and the Q&A can be saved as a Markdown note.
     const questionInput = page.getByPlaceholder('就这篇文档提问…');
     await questionInput.waitFor({ timeout: 10_000 });
+    assert.equal(
+      await page.locator('[data-chat-capability-banner]').count(),
+      0,
+      'configured chat + embedding providers must not show a capability warning'
+    );
+    await page.locator('[data-answer-level]').selectOption('graduate');
+    await page.locator('[data-page-scope]').selectOption('custom');
+    await page.locator('[data-page-scope-input]').fill('1-3');
     await questionInput.fill('How does aspirin work?');
     await questionInput.press('Enter');
     await page.getByText('COX enzymes are inhibited [1].').waitFor({ timeout: 10_000 });
     assert.equal(state.chatQuestion, 'How does aspirin work?');
+    assert.equal(state.chatPayload.answer_level, 'graduate');
+    assert.deepEqual(state.chatPayload.page_scope, [1, 2, 3]);
+    assert.equal(state.chatPayload.document_id, baseDoc.id);
     await page.locator('[data-pdf-citation="1"]').click();
     await page
       .locator('[data-bbox-block="block-e2e-2"][data-bbox-selected="true"]')
@@ -1723,13 +1778,110 @@ async function scenarioPdfWorkspace(browser, baseUrl) {
     assert.ok(state.noteBodies[0].content_md.includes('[1] Page 1'));
     assert.equal(state.noteBodies[0].source_refs[0].block_id, 'block-e2e-2');
 
+    // 4c) Capability hint: backend supports RAG, but no provider is configured.
+    state.providersAvailable = false;
+    await page.getByRole('button', { name: 'Markdown 伴读' }).click();
+    await page.getByRole('button', { name: 'PDF 文献库' }).click();
+    await page
+      .locator('[data-chat-capability-banner="missing_both"]')
+      .waitFor({ timeout: 10_000 });
+    const bannerText = await page.locator('[data-chat-capability-banner]').innerText();
+    assert.ok(bannerText.includes('尚未配置对话模型'), 'banner must distinguish missing chat provider');
+    assert.ok(bannerText.includes('向量模型'), 'banner must distinguish missing embedding provider');
+    assert.equal(await questionInput.isDisabled(), true, 'chat input must be disabled without providers');
+
     // 5) Overlay toggle hides/restores boxes; back returns to the library list.
+    await page.locator('[data-bbox-block]').first().waitFor({ timeout: 10_000 });
     await page.locator('button[title="高亮框"]').click();
     assert.equal(await page.locator('[data-bbox-block]').count(), 0, 'overlay toggle must hide boxes');
     await page.locator('button[title="高亮框"]').click();
     assert.equal(await page.locator('[data-bbox-block]').count(), 2, 'overlay toggle must restore boxes');
     await page.locator('button[title="返回文献库"]').click();
     await page.getByRole('button', { name: '打开阅读' }).waitFor({ timeout: 5000 });
+  } finally {
+    await context.close();
+  }
+}
+
+async function scenarioNotes(browser, baseUrl) {
+  const { context, page } = await newScenarioContext(browser, baseUrl, 'notes', {
+    width: 1280,
+    height: 800,
+  });
+  const nowIso = new Date().toISOString();
+  const note = {
+    id: 'note-e2e-1',
+    document_id: null,
+    title: 'How does aspirin work?',
+    content_md:
+      '# How does aspirin work?\n\nAspirin inhibits COX enzymes [1].\n\n## Limitations\n\n- Study reference only.',
+    source_refs: [{ page_number: 1, block_id: 'block-1', quote: 'COX enzymes' }],
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+  let notes = [note];
+  let deleteCalls = 0;
+  await page.route('**/api/v1/notes**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    if (method === 'GET' && url.pathname === '/api/v1/notes') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: notes, total: notes.length, limit: 100, offset: 0 }),
+      });
+    }
+    if (method === 'DELETE' && url.pathname === '/api/v1/notes/note-e2e-1') {
+      deleteCalls += 1;
+      notes = [];
+      return route.fulfill({ status: 204, body: '' });
+    }
+    return route.fulfill({
+      status: 404,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: 'unmocked notes endpoint' }),
+    });
+  });
+  await page.route('**/api/v1/settings/providers*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+  );
+
+  try {
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.locator('.fox-chat-header').waitFor({ timeout: 20_000 });
+
+    // 1) Open the notes modal from the top bar; list renders the saved note.
+    await page.locator('[data-notes-open]').click();
+    await page.locator('[data-notes-modal]').waitFor({ timeout: 5000 });
+    await page
+      .locator('[data-notes-modal]')
+      .getByText('How does aspirin work?')
+      .first()
+      .waitFor({ timeout: 5000 });
+    const modalText = await page.locator('[data-notes-modal]').innerText();
+    assert.ok(modalText.includes('How does aspirin work?'), 'note title must render');
+    assert.ok(modalText.includes('引用 1 处'), 'note citation count must render');
+
+    // 2) Open the note in the Markdown workspace (reuses MarkdownReader).
+    await page.locator('[data-open-note-button="note-e2e-1"]').click();
+    await page.locator('[data-notes-modal]').waitFor({ state: 'hidden', timeout: 5000 });
+    await page.getByText('Aspirin inhibits COX enzymes [1].').waitFor({ timeout: 10_000 });
+    const readerText = await page.locator('.fox-reader-header').innerText();
+    assert.ok(readerText.includes('How does aspirin work?'), 'reader header must show note title');
+
+    // 3) Reopen notes, filter, delete with confirmation and see the empty state.
+    await page.locator('[data-notes-open]').click();
+    await page.locator('[data-notes-modal]').waitFor({ timeout: 5000 });
+    await page.locator('[data-notes-search]').fill('nothing-matches');
+    await page.getByText('没有匹配的笔记').waitFor({ timeout: 5000 });
+    await page.locator('[data-notes-search]').fill('');
+    await page.locator('[data-delete-note="note-e2e-1"]').click();
+    await page.locator('[data-confirm-delete-note="note-e2e-1"]').click();
+    await page.getByText('还没有保存的笔记').waitFor({ timeout: 5000 });
+    assert.equal(deleteCalls, 1, 'delete must call DELETE /api/v1/notes/{id}');
+    await page.locator('[data-notes-close]').click();
+    await page.locator('[data-notes-modal]').waitFor({ state: 'hidden', timeout: 5000 });
   } finally {
     await context.close();
   }
@@ -1775,6 +1927,7 @@ async function main() {
     ['Spec alignment: HTTPS rule, fee hint, trimmed history notice and stop marker', scenarioSpecAlignment],
     ['English switch: whole UI, modals, notices and presets render in English', scenarioLanguageSwitch],
     ['PDF workspace: upload, poll until ready, lazy PDF.js reader and ADR-0002 bbox overlay', scenarioPdfWorkspace],
+    ['Notes: saved notes list, open in MarkdownReader, search and delete', scenarioNotes],
   ];
 
   let passed = 0;

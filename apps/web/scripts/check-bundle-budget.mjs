@@ -95,6 +95,7 @@ export const BUNDLE_BUDGET = {
     'SettingsModal-',
     'DiffPatchModal-',
     'PromptPreviewModal-',
+    'NotesModal-',
   ],
 };
 

@@ -9,7 +9,7 @@ dependencies = [
     "uvicorn[standard]>=0.32.0,<1.0.0",
     "pydantic>=2.9.0,<3.0.0",
     "pydantic-settings>=2.6.0,<3.0.0",
-    "cryptography>=43.0.0,<45.0.0",
+    "cryptography>=50.0.0,<52.0.0",
     "sqlalchemy>=2.0.36,<3.0.0",
     "alembic>=1.14.0,<2.0.0",
     "psycopg[binary]>=3.2.0,<4.0.0",
@@ -28,8 +28,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.3.0,<9.0.0",
-    "pytest-asyncio>=0.24.0,<1.0.0",
+    "pytest>=9.0.3,<10.0.0",
+    "pytest-asyncio>=1.5.0,<2.0.0",
     "ruff>=0.8.0,<1.0.0",
 ]
 # Optional OCSR engines. These pull heavy ML frameworks and their own model
@@ -56,6 +56,7 @@ packages = ["app"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

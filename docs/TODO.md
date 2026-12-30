@@ -17,7 +17,7 @@
 - [x] **S0-7** 搭建 GitHub Actions CI（前端 `npm ci`/`test`/`build`，后端 `ruff`/`pytest`）并修复 `.gitignore` 导致 CI 通过（`7c202b3`）
 - [ ] **S0-8** 补充 `docs/decisions/` 其余 ADR：存储与对象键设计、模型接入与加密策略、OCSR 可插拔适配器策略（已补 [ADR-0002](decisions/ADR-0002-bbox-coordinate-system.md) 坐标约定；其余待相应适配器实现时同步落盘）
 - [x] **S0-9** 在 `infra/` 补充 MinIO bucket 自动初始化脚本（init job），确保 API 接受上传前 bucket 已存在（`backend/app/adapters/storage/init_bucket.py` + Compose `minio-init` 服务，API 等待其成功完成）
-- [ ] **S0-10**（可选）升级 GitHub Actions 中的 `actions/checkout` / `setup-node` / `setup-python` 版本，消除 Node 20 弃用提示
+- [x] **S0-10** 升级根 CI 的 GitHub Actions 版本消除 Node 20 弃用提示：`actions/checkout@v7`、`actions/setup-node@v7`、`actions/setup-python@v7`、`docker/setup-buildx-action@v4`、`docker/build-push-action@v7`；`apps/web/.github/workflows/` 下的遗留 Tauri 工作流保持 SHA 固定并与 `src-tauri/` 一并冻结
 - [x] **S0-11** 生产环境启动自检：`APP_ENV=production` 时拒绝占位/过短 `APP_SECRET_KEY`、空或无效 Fernet `APP_ENCRYPTION_KEY`、以及 S3 占位凭据，API 与 Worker 均 fail fast
 
 ---
@@ -93,7 +93,7 @@
 > 产品拍板：Web 自托管模式统一收口到后端单套 Provider 配置（Chat / Embedding 两个默认槽位）；经典 Markdown 模式不把文档入库，走极薄的后端非 RAG 流式问答。`aiService.ts` 保留以维持契约单测，但默认 Web UI 不再直接调用浏览器直连模型。
 
 - [x] **S2-7** 改造 `SettingsModal.tsx`（已改为 `React.lazy` 懒加载）：对接后端 `/api/v1/settings/providers` 的列表 / 新增 / 编辑 / 删除 / 测试连接 / 设为默认 / 重建向量索引；Chat 与 Embedding 两个默认槽位独立展示；API Key 只显示后端返回的掩码提示，明文不回显；显著提示“调用外部模型时相关文档内容或选区会发送至你配置的模型服务”；后端 Provider 列表同步到 Chat 状态镜像（`syncBackendProviders`）
-- [x] **S2-8** 改造 `AIService` 与 `ChatPanel.tsx`：
+- [x] **S2-8** 改造 `AIService` 与 `ChatPanel.tsx`（Sprint 4 收口：`PdfChatPanel` 已暴露 `answer_level` 与 `page_scope` 全文/当前页/指定页码选择，并区分“后端能力未启用”与“用户尚未配置 Chat/Embedding Provider”）：
   - 新增极薄后端接口 `POST /api/v1/chat/markdown/stream`（不落库、不检索，仅解析默认 Chat Provider 并转发 SSE：`start` / `token` / `done` / `error`），经典 Markdown 模式改为调用该接口流式输出（`streamMarkdownAnswer`）
   - 保留 Fox 的流式停止、未完成标记、换模型重答、Prompt 预算预览（`PromptPreviewModal` 改为 `React.lazy` 首次打开时加载）与历史裁剪提示；默认 Web 路径不再触发浏览器直连域名的确认弹窗
   - PDF 模式左侧新增 `PdfChatPanel`（懒加载）：会话绑定当前 PDF，消费 `/api/v1/chat/sessions/{id}/stream` 的 `message_start` / `citation` / `token` / `message_end` / `error`，展示回答、引用卡片与 `limitations`
@@ -105,7 +105,7 @@
   - `加入提问` / `Add to Prompt`（不直接发送：把选区挂为引用并聚焦提问框）
 - [x] **S2-10** 打通引用反向定位：`PdfChatPanel` 点击引用卡片 → `pdfWorkspaceStore.focusCitation` → `PdfReader` 跳转对应页并高亮 `block_id` 对应的 `bbox`（无 `block_id` 时按 `bbox` 兜底高亮 `data-citation-bbox`）；浏览器 E2E 在真实 PDF.js 渲染上校验点击引用后的高亮几何位置
 - [x] **S2-11** 完善中英文 i18n 字典覆盖（`src/i18n/en.ts` 共 536 条，新增词条全部有英文且无 CJK，覆盖率单测通过）；领域预设/系统提示保留药理学、医学、化学专业术语
-- [x] **S2-12** 实现最小学习笔记保存入口：后端新增 `/api/v1/notes` CRUD（归属校验、文档归属校验、分页列表，`tests/test_notes_api.py`）；前端 `utils/noteMarkdown.ts` 将问答与引用（页码、短摘录、`bbox`、`source_refs`）组装为 Markdown 笔记；PDF 问答与 Markdown 问答的助手消息均提供“保存为笔记”按钮（含“已保存为笔记”状态与失败提示）；笔记列表/编辑界面暂不在最小范围
+- [x] **S2-12** 实现最小学习笔记保存入口（Sprint 4 收口补齐笔记列表/查看/搜索/删除：顶栏“学习笔记”入口 + 懒加载 `NotesModal`，点击笔记写入 `activeDocument` 并在 `MarkdownReader` 中渲染问答与引用）：后端新增 `/api/v1/notes` CRUD（归属校验、文档归属校验、分页列表，`tests/test_notes_api.py`）；前端 `utils/noteMarkdown.ts` 将问答与引用（页码、短摘录、`bbox`、`source_refs`）组装为 Markdown 笔记；PDF 问答与 Markdown 问答的助手消息均提供“保存为笔记”按钮（含“已保存为笔记”状态与失败提示）；笔记编辑界面暂不在最小范围
 
 ---
 
@@ -140,8 +140,8 @@
 ## Sprint 4：稳定性、安全与 `v0.1.0` 发布（第 9–12 周）
 
 - [x] **S4-1** 完善 E2E 测试：Playwright 覆盖上传 → 解析 → 阅读 → 提问 → 点击引用定位 → 化学结构 Pins/核验抽屉/人工修正/快速 SMILES 校验/询问 AI；新增 CI `compose-smoke` job 在 GitHub Actions 真实启动 `web/nginx + api + worker + postgres + redis + qdrant + minio + minio-init` 全栈，校验 `/health`、`system/info`、`.mjs` MIME、上传合成 PDF → worker 解析就绪 → blocks/assets/structures → RDKit SVG 响应头 → 人工修正 → 重解析保留修正 → Range 206 → 删除清理；该 job 在首次真实联调中发现并修复：上游 MinIO 镜像下架（改用维护中的 S3 兼容分支 `pgsty/silo`）、API 容器未自动执行迁移与镜像缺少 `alembic` 文件、空 `DEFAULT_EMBEDDING_DIMENSION=` 导致配置解析失败、生产镜像缺少 `packaging` 与 `redis-py>=6.1`
-- [ ] **S4-2** 安全测试专项：越权访问（`user_id` 隔离）、恶意/畸形 PDF、超大文件/超页数、Prompt Injection 回归、日志与响应零密钥泄漏（已完成：SVG `nosniff` + CSP、`/chat/markdown/stream` 输入上限与安全边界、结构归属与删除级联测试、`SECURITY.md` 记录未来 `accounts` 模式 SSRF 策略；待：独立安全审计与依赖漏洞扫描）
-- [ ] **S4-3** 压测与回归：删除级联（PG + MinIO + Qdrant）、任务重试/取消/幂等、固定样本解析回归基线
+- [x] **S4-2** 安全测试与审计：越权访问（文档/任务/结构/笔记/Provider 均按 `user_id` 隔离并返回 404）、畸形/加密/超大/超页数 PDF（`pdf_encrypted` 映射、413 流式截断、页数上限）、Prompt Injection 回归（RAG `<document_excerpt>` 与 `/chat/markdown/stream` 服务端 `SECURITY_BOUNDARY`、输入长度/条数/`system` 位置限制）、日志与响应零密钥泄漏（`caplog` + 响应体断言）、结构 SVG `nosniff` + CSP、`SECURITY.md` 记录未来 `accounts` 模式 SSRF 策略；依赖审计：`npm audit --omit=dev` 0 漏洞，`pip-audit` 修复 `cryptography`（升至 `>=50`）与 `pytest`（升至 `>=9.0.3`），`pillow CVE-2026-137940` 暂无修复版本且本应用未使用 `ImageMath`（已记录在 `SECURITY.md`）
+- [x] **S4-3** 压测与回归：真实 Compose 冒烟覆盖 PG + MinIO(Silo) + Qdrant 全栈上传/解析/修正/重解析/删除；PG 集成测试覆盖 JSONB/TEXT[]/级联删除；Qdrant 删除清理与按模型/维度隔离测试；任务取消、失败回退、重复投递幂等测试；新增 `tests/test_regression_baseline.py` 固定合成 PDF 解析/候选检测/阿司匹林 RDKit 描述符与合成评估基线（未做长时间高并发压测，留待有负载环境时补充）
 - [ ] **S4-4** 补齐文档与部署指南：
   - Docker Compose 生产化加固建议（TLS/Caddy、资源限制、端口不暴露公网、备份策略、日志轮转）
   - 可选 OCR / OCSR 引擎独立安装、硬件要求（CPU 默认 / GPU 可选）与第三方许可证清单

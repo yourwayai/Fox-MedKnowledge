@@ -11,6 +11,8 @@ import { useAppStore } from './store/useAppStore';
 import { isTauriApp, readMarkdownFileFromPath } from './utils/tauriBridge';
 import { computeContentHash, buildDocumentId } from './utils/contextExtractor';
 import { bootstrapBackendProviders } from './services/backendProviders';
+import { noteToActiveDocument } from './utils/notes';
+import type { NoteInfo } from './services/api/types';
 
 // The PDF workspace (library + PDF.js reader) is lazy-loaded so the Markdown
 // reading experience keeps its lean first-load bundle.
@@ -23,6 +25,7 @@ const SettingsModal = React.lazy(() =>
 const DiffPatchModal = React.lazy(() =>
   import('./components/DiffPatchModal').then((m) => ({ default: m.DiffPatchModal }))
 );
+const NotesModal = React.lazy(() => import('./components/NotesModal'));
 
 const WORKSPACE_MODE_STORAGE_KEY = 'fox_medknowledge_workspace_mode';
 
@@ -56,6 +59,7 @@ export const App: React.FC = () => {
   const setIsWorkspaceOpen = useAppStore((s) => s.setIsWorkspaceOpen);
   const triggerFocusInput = useAppStore((s) => s.triggerFocusInput);
   const [isDragging, setIsDragging] = useState(false);
+  const [isNotesOpen, setIsNotesOpen] = useState(false);
   // Below the md breakpoint the split panes are replaced by a single active
   // pane + tab bar so neither column is squeezed to ~150px on phones.
   const [mobilePane, setMobilePane] = useState<'chat' | 'reader'>('reader');
@@ -202,6 +206,16 @@ export const App: React.FC = () => {
     };
   }, [setActiveDocument]);
 
+  const handleOpenNote = useCallback(
+    (note: NoteInfo) => {
+      setActiveDocument(noteToActiveDocument(note), false);
+      handleWorkspaceModeChange('markdown');
+      setMobilePane('reader');
+      setIsNotesOpen(false);
+    },
+    [handleWorkspaceModeChange, setActiveDocument]
+  );
+
   const handleMouseDown = useCallback(() => {
     setIsDragging(true);
   }, []);
@@ -242,7 +256,7 @@ export const App: React.FC = () => {
         isDragging ? 'select-none cursor-col-resize' : ''
       }`}
     >
-      <TopBar mode={workspaceMode} onModeChange={handleWorkspaceModeChange} />
+      <TopBar mode={workspaceMode} onModeChange={handleWorkspaceModeChange} onOpenNotes={() => setIsNotesOpen(true)} />
 
       <div className="flex flex-1 min-h-0">
         {/* Collapsible Left Workspace Folder Sidebar (desktop only — on phones
@@ -346,6 +360,11 @@ export const App: React.FC = () => {
       <Suspense fallback={null}>
         <SettingsModal />
         <DiffPatchModal />
+        <NotesModal
+          isOpen={isNotesOpen}
+          onClose={() => setIsNotesOpen(false)}
+          onOpenNote={handleOpenNote}
+        />
       </Suspense>
       <DomainConfirmModal />
       <UpdatePrompt />

@@ -51,7 +51,7 @@ def _create(client, **overrides):
 
 
 def test_create_provider_encrypts_key_and_never_returns_plaintext(
-    api_ctx, settings_override, fernet_key
+    api_ctx, settings_override, fernet_key, caplog
 ):
     settings_override()
 
@@ -85,6 +85,7 @@ def test_create_provider_encrypts_key_and_never_returns_plaintext(
     assert listing.status_code == 200
     assert SECRET not in listing.text
     assert listing.json()[0]["api_key_masked"] == MASKED
+    assert SECRET not in caplog.text
 
 
 def test_provider_defaults_chat_and_embedding_independently(api_ctx, settings_override):

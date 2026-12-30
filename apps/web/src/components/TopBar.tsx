@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, FileText, ShieldAlert } from 'lucide-react';
+import { BookOpen, FileText, ShieldAlert, StickyNote } from 'lucide-react';
 import { useI18n } from '../i18n/useI18n';
 
 export type WorkspaceMode = 'markdown' | 'pdf';
@@ -7,13 +7,14 @@ export type WorkspaceMode = 'markdown' | 'pdf';
 interface TopBarProps {
   mode: WorkspaceMode;
   onModeChange: (mode: WorkspaceMode) => void;
+  onOpenNotes: () => void;
 }
 
 /**
  * Slim application bar: product brand, the Markdown/PDF workspace switch and
  * the persistent educational-use disclaimer in the corner (never a modal).
  */
-export const TopBar: React.FC<TopBarProps> = ({ mode, onModeChange }) => {
+export const TopBar: React.FC<TopBarProps> = ({ mode, onModeChange, onOpenNotes }) => {
   const { t } = useI18n();
 
   const tabClass = (active: boolean) =>
@@ -52,6 +53,17 @@ export const TopBar: React.FC<TopBarProps> = ({ mode, onModeChange }) => {
           <span>{t('PDF 文献库')}</span>
         </button>
       </nav>
+
+      <button
+        type="button"
+        data-notes-open="true"
+        onClick={onOpenNotes}
+        title={t('学习笔记')}
+        className="ml-1 flex items-center gap-1 h-7 px-2 rounded-md text-xs font-medium whitespace-nowrap text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100 shrink-0"
+      >
+        <StickyNote className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">{t('学习笔记')}</span>
+      </button>
 
       <div
         className="ml-auto hidden md:flex items-center gap-1 min-w-0 text-[11px] leading-none text-neutral-500 dark:text-neutral-400"

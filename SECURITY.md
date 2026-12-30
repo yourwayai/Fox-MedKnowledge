@@ -37,3 +37,13 @@ Please include:
   disable or re-validate redirects, and route outbound model calls through a
   controlled egress path with timeouts. Until those controls exist,
   `AUTH_MODE=accounts` is not supported.
+
+
+## Dependency Audit (2026-12-30)
+
+- **Frontend production dependencies (`npm audit --omit=dev`)**: 0 vulnerabilities.
+- **Backend (`pip-audit` against the backend venv)**:
+  - `cryptography` 44.0.3 had advisories fixed in 46.0.5/46.0.6/48.0.1/49.0.0/50.0.0; dependency constraint raised to `cryptography>=50.0.0,<52.0.0` (tested with 51.0.1).
+  - `pytest` 8.4.2 advisory fixed in 9.0.3; dev constraint raised to `pytest>=9.0.3,<10.0.0` (tested with 9.2.0).
+  - `pillow` 13.0.0: `CVE-2026-137940` (ImageMath integer divide/modulo crash on crafted mode-I TIFF with a `-1` operand) has **no fixed release** at the audit date. Fox-MedKnowledge does not call `ImageMath`; images are decoded with `Image.open` for PDF crop/preview generation. Track upstream for a patched Pillow and upgrade when available.
+- **GitHub Actions**: root CI workflows upgraded to Node 24-capable action releases (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-python@v7`, `docker/setup-buildx-action@v4`, `docker/build-push-action@v7`) to remove the Node 20 deprecation warnings. Legacy Tauri workflows under `apps/web/.github/workflows/` remain SHA-pinned and frozen with `src-tauri/`.

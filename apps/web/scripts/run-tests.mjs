@@ -2526,6 +2526,164 @@ ${'后续内容 '.repeat(100)}
       assert.ok(client.includes('listDocumentStructures') && client.includes('correctStructure'));
     });
 
+    await test('Chat options: page scope parsing and capability state resolution', async () => {
+      const opts = await server.ssrLoadModule('./src/utils/chatOptions.ts');
+      assert.deepEqual(opts.parsePageScopeInput(''), { error: false });
+      assert.deepEqual(opts.parsePageScopeInput('1-3, 5'), {
+        error: false,
+        page_scope: [1, 2, 3, 5],
+      });
+      assert.deepEqual(opts.parsePageScopeInput('3，1、2-2; 3'), {
+        error: false,
+        page_scope: [1, 2, 3],
+      });
+      assert.equal(opts.parsePageScopeInput('0').error, true);
+      assert.equal(opts.parsePageScopeInput('4-2').error, true);
+      assert.equal(opts.parsePageScopeInput('abc').error, true);
+      assert.equal(opts.parsePageScopeInput('1-300').error, true);
+
+      assert.deepEqual(opts.resolvePageScope('full', 7, 'bad'), { error: false });
+      assert.deepEqual(opts.resolvePageScope('current', 7, ''), {
+        error: false,
+        page_scope: [7],
+      });
+      assert.equal(opts.resolvePageScope('custom', 7, '').error, true);
+      assert.deepEqual(opts.resolvePageScope('custom', 7, '2-3, 5'), {
+        error: false,
+        page_scope: [2, 3, 5],
+      });
+
+      assert.equal(
+        opts.resolveChatCapability({
+          ragSupported: false,
+          providersKnown: true,
+          hasChatProvider: true,
+          hasEmbeddingProvider: true,
+        }),
+        'rag_unavailable'
+      );
+      assert.equal(
+        opts.resolveChatCapability({
+          ragSupported: true,
+          providersKnown: false,
+          hasChatProvider: false,
+          hasEmbeddingProvider: false,
+        }),
+        'ready'
+      );
+      assert.equal(
+        opts.resolveChatCapability({
+          ragSupported: true,
+          providersKnown: true,
+          hasChatProvider: false,
+          hasEmbeddingProvider: false,
+        }),
+        'missing_both'
+      );
+      assert.equal(
+        opts.resolveChatCapability({
+          ragSupported: true,
+          providersKnown: true,
+          hasChatProvider: true,
+          hasEmbeddingProvider: false,
+        }),
+        'missing_embedding'
+      );
+      assert.equal(
+        opts.resolveChatCapability({
+          ragSupported: true,
+          providersKnown: true,
+          hasChatProvider: false,
+          hasEmbeddingProvider: true,
+        }),
+        'missing_chat'
+      );
+      assert.equal(
+        opts.resolveChatCapability({
+          ragSupported: true,
+          providersKnown: true,
+          hasChatProvider: true,
+          hasEmbeddingProvider: true,
+        }),
+        'ready'
+      );
+      const levels = opts.ANSWER_LEVEL_OPTIONS.map((item) => item.value);
+      assert.deepEqual(levels, ['beginner', 'undergraduate', 'graduate', 'expert']);
+    });
+
+    await test('Notes helpers: saved note becomes a read-only MarkdownReader document', async () => {
+      const notesUtil = await server.ssrLoadModule('./src/utils/notes.ts');
+      const note = {
+        id: 'note-1',
+        document_id: null,
+        title: 'How does aspirin work?',
+        content_md: '# How does aspirin work?\n\nCOX inhibition [1].',
+        source_refs: [{ page_number: 1, block_id: 'b1', quote: 'COX' }],
+        created_at: '2026-12-30T00:00:00Z',
+        updated_at: '2026-12-30T01:00:00Z',
+      };
+      const doc = notesUtil.noteToActiveDocument(note);
+      assert.equal(doc.id, 'note:note-1');
+      assert.equal(doc.name, 'How does aspirin work?.md');
+      assert.equal(doc.content, note.content_md);
+      assert.ok(doc.contentHash && doc.contentHash.length > 0);
+      assert.equal(doc.filePath, undefined);
+      assert.equal(doc.scrollProgress, 0);
+      assert.equal(notesUtil.noteCitationCount(note), 1);
+      assert.equal(notesUtil.noteCitationCount({ ...note, source_refs: [] }), 0);
+      assert.equal(notesUtil.formatNoteDate(''), '');
+      assert.equal(notesUtil.formatNoteDate('not-a-date'), '');
+      assert.ok(notesUtil.formatNoteDate('2026-12-30T01:00:00Z').length > 0);
+    });
+
+    await test('S4 UI: notes modal, Q&A scope/level and capability hints are wired', async () => {
+      const root = process.cwd();
+      const read = (p) => fs.readFileSync(path.join(root, p), 'utf-8');
+      const app = read('src/App.tsx');
+      assert.ok(app.includes("import('./components/NotesModal')"), 'NotesModal must be lazy-loaded');
+      assert.ok(app.includes('noteToActiveDocument') && app.includes('handleOpenNote'));
+      assert.ok(app.includes("handleWorkspaceModeChange('markdown')"), 'opening a note switches to Markdown mode');
+      const topbar = read('src/components/TopBar.tsx');
+      assert.ok(topbar.includes('data-notes-open') && topbar.includes('onOpenNotes'));
+      const notes = read('src/components/NotesModal.tsx');
+      for (const marker of [
+        'data-notes-modal',
+        'data-notes-search',
+        'data-open-note',
+        'data-delete-note',
+        'data-confirm-delete-note',
+        'listNotes',
+        'deleteNote',
+        '还没有保存的笔记',
+      ]) {
+        assert.ok(notes.includes(marker), `NotesModal missing ${marker}`);
+      }
+      const chat = read('src/components/pdf/PdfChatPanel.tsx');
+      for (const marker of [
+        'data-answer-level',
+        'data-page-scope',
+        'data-page-scope-input',
+        'data-chat-capability-banner',
+        'resolveChatCapability',
+        'resolvePageScope',
+        'answer_level: answerLevel',
+        'page_scope',
+        '后端已支持文献问答，但尚未配置对话模型',
+      ]) {
+        assert.ok(chat.includes(marker), `PdfChatPanel missing ${marker}`);
+      }
+      const drawer = read('src/components/chemistry/StructureDrawer.tsx');
+      assert.ok(drawer.includes('data-ocsr-disabled-hint') && drawer.includes('useSystemInfo'));
+      const queries = read('src/services/api/queries.ts');
+      for (const hook of ['useSystemInfo', 'useProviders']) {
+        assert.ok(queries.includes(hook), `queries missing ${hook}`);
+      }
+      const store = read('src/store/pdfWorkspaceStore.ts');
+      assert.ok(store.includes('currentPage') && store.includes('setCurrentPage'));
+      const reader = read('src/components/pdf/PdfReader.tsx');
+      assert.ok(reader.includes('setCurrentPage(pageNumber)'));
+    });
+
     // --- I18n: full English coverage + runtime language switch ---
     await test('I18n: English dictionary covers every UI string and switches runtime output', async () => {
       const { setI18nLanguage, getI18nLanguage, t, hasEnglishTranslation } = await server.ssrLoadModule(

@@ -94,6 +94,7 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
   const selectedStructureId = usePdfWorkspaceStore((s) => s.selectedStructureId);
   const focusStructure = usePdfWorkspaceStore((s) => s.focusStructure);
   const clearSelectedStructure = usePdfWorkspaceStore((s) => s.clearSelectedStructure);
+  const setCurrentPage = usePdfWorkspaceStore((s) => s.setCurrentPage);
 
   const structures = useMemo(
     () => structuresQuery.data?.items ?? [],
@@ -152,6 +153,10 @@ const PdfReader: React.FC<PdfReaderProps> = ({ documentId, onBack }) => {
     }
     setSelectedBlockId(null);
   }, [citation, citationNonce, documentId, pageCount, blocks]);
+
+  useEffect(() => {
+    setCurrentPage(pageNumber);
+  }, [pageNumber, setCurrentPage]);
 
   // Load the PDF document (lazy chunk already imported PDF.js).
   useEffect(() => {

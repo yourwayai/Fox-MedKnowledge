@@ -246,3 +246,19 @@ def test_build_pdf_with_embedded_jpeg_extracts_image_caption_and_text():
     assert asset.bbox == pytest.approx([40.0, 120.0, 260.0, 270.0], abs=0.6)
     assert asset.caption == "Figure 1. Synthetic figure caption."
     assert asset.image_png.startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_parse_maps_password_protected_pdf_to_encrypted_error(monkeypatch):
+    from pdfminer.pdfdocument import PDFPasswordIncorrect
+
+    from app.services.parsing import pdf_parser
+
+    def fake_open(*_args, **_kwargs):
+        raise PDFPasswordIncorrect("password required")
+
+    monkeypatch.setattr(pdf_parser.pdfplumber, "open", fake_open)
+    with pytest.raises(PdfParseError) as excinfo:
+        parse_pdf_bytes(b"%PDF-1.7\nencrypted", max_pages=10)
+    assert excinfo.value.code == "pdf_encrypted"
+    assert "password" in excinfo.value.message.lower()
+    assert "traceback" not in excinfo.value.message.lower()

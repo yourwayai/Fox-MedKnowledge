@@ -19,6 +19,7 @@ import {
 import { describeApiError } from '../../services/api/errors';
 import {
   useCorrectStructure,
+  useSystemInfo,
   useValidateStructure,
 } from '../../services/api/queries';
 import type { StructureInfo, StructureParseResult } from '../../services/api/types';
@@ -102,6 +103,10 @@ function Field({
 const StructureDrawer: React.FC<StructureDrawerProps> = ({ structure, onClose }) => {
   const { t } = useI18n();
   const askAboutStructure = usePdfWorkspaceStore((s) => s.askAboutStructure);
+  const systemInfoQuery = useSystemInfo();
+  const ocsrDisabled =
+    structure.ocsr_engine === 'disabled' ||
+    (systemInfoQuery.isSuccess && systemInfoQuery.data?.capabilities.ocsr_available === false);
   const correctMutation = useCorrectStructure(structure.document_id);
   const validateMutation = useValidateStructure(structure.document_id);
 
@@ -209,6 +214,15 @@ const StructureDrawer: React.FC<StructureDrawerProps> = ({ structure, onClose })
           {t('SMILES 解析成功不代表与原图完全一致，请结合原始裁剪图核对。')}
         </p>
 
+        {ocsrDisabled && (
+          <p
+            data-ocsr-disabled-hint="true"
+            className="rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-2 text-[11px] leading-snug text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900/50 dark:text-neutral-300"
+          >
+            {t('当前部署未启用 OCSR 引擎（默认关闭）：请手动输入或修正 SMILES，RDKit 校验与 2D 渲染仍可正常使用。')}
+          </p>
+        )}
+
         <div className="grid grid-cols-2 gap-2">
           <figure className="space-y-1">
             <figcaption className="text-[10px] font-medium uppercase tracking-wide text-neutral-400">
@@ -268,9 +282,13 @@ const StructureDrawer: React.FC<StructureDrawerProps> = ({ structure, onClose })
           <dl className="space-y-1.5">
             <Field
               label={t('引擎')}
-              value={`${structure.ocsr_engine || t('未知引擎')}${
-                structure.engine_version ? ` · ${structure.engine_version}` : ''
-              }`}
+              value={
+                structure.ocsr_engine === 'disabled'
+                  ? t('未启用（默认）')
+                  : `${structure.ocsr_engine || t('未知引擎')}${
+                      structure.engine_version ? ` · ${structure.engine_version}` : ''
+                    }`
+              }
             />
             <Field
               label={t('原始 SMILES')}

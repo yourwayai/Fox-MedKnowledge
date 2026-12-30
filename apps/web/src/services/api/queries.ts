@@ -10,9 +10,11 @@ import {
   listAllDocumentBlocks,
   listDocumentStructures,
   listDocuments,
+  listProviders,
   reprocessDocument,
   uploadDocument,
   validateStructure,
+  getSystemInfo,
 } from './client';
 import { isDocumentActive, isJobActive } from './types';
 
@@ -25,6 +27,9 @@ export const documentKeys = {
   job: (jobId: string) => ['jobs', jobId] as const,
   structures: (documentId: string) => ['documents', documentId, 'structures'] as const,
   structure: (structureId: string) => ['structures', structureId] as const,
+  notes: ['notes'] as const,
+  system: ['system'] as const,
+  providers: ['providers'] as const,
 };
 
 /**
@@ -151,5 +156,23 @@ export function useCorrectStructure(documentId: string) {
       void queryClient.invalidateQueries({ queryKey: documentKeys.structures(documentId) });
       queryClient.setQueryData(documentKeys.structure(structure.id), structure);
     },
+  });
+}
+
+
+
+export function useSystemInfo() {
+  return useQuery({
+    queryKey: documentKeys.system,
+    queryFn: ({ signal }) => getSystemInfo(signal),
+    staleTime: 60_000,
+  });
+}
+
+export function useProviders() {
+  return useQuery({
+    queryKey: documentKeys.providers,
+    queryFn: ({ signal }) => listProviders(signal),
+    staleTime: 30_000,
   });
 }

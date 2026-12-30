@@ -16,13 +16,27 @@ import {
 
 import { useI18n } from '../../i18n/useI18n';
 import { MarkdownPre, InlineCode, isSafeLinkHref } from '../CodeBlock';
-import { ApiError, createChatSession, createNote, getDocument } from '../../services/api/client';
+import {
+  ApiError,
+  createChatSession,
+  createNote,
+  getDocument,
+  getSystemInfo,
+  listProviders,
+} from '../../services/api/client';
 import { describeApiError } from '../../services/api/errors';
 import { streamRagAnswer } from '../../services/api/sse';
-import type { CitationInfo } from '../../services/api/types';
+import type { CitationInfo, ProviderConfigInfo, SystemInfo } from '../../services/api/types';
 import { usePdfWorkspaceStore } from '../../store/pdfWorkspaceStore';
 import { useAppStore } from '../../store/useAppStore';
 import { buildNoteSourceRefs, buildQaNoteMarkdown } from '../../utils/noteMarkdown';
+import {
+  ANSWER_LEVEL_OPTIONS,
+  resolveChatCapability,
+  resolvePageScope,
+  type AnswerLevel,
+  type PageScopeMode,
+} from '../../utils/chatOptions';
 import type { Components } from 'react-markdown';
 
 const CHAT_MD_COMPONENTS: Components = {
@@ -81,7 +95,10 @@ const PdfChatPanel: React.FC = () => {
   const focusCitation = usePdfWorkspaceStore((s) => s.focusCitation);
   const pendingQuestion = usePdfWorkspaceStore((s) => s.pendingQuestion);
   const clearPendingQuestion = usePdfWorkspaceStore((s) => s.clearPendingQuestion);
+  const currentPage = usePdfWorkspaceStore((s) => s.currentPage);
   const setIsSettingsOpen = useAppStore((s) => s.setIsSettingsOpen);
+  const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
+  const [providers, setProviders] = useState<ProviderConfigInfo[] | null>(null);
 
   const [documentTitle, setDocumentTitle] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -92,6 +109,44 @@ const PdfChatPanel: React.FC = () => {
   const [streaming, setStreaming] = useState(false);
   const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
   const [sessionNonce, setSessionNonce] = useState(0);
+  const [answerLevel, setAnswerLevel] = useState<AnswerLevel>('undergraduate');
+  const [scopeMode, setScopeMode] = useState<PageScopeMode>('full');
+  const [pageInput, setPageInput] = useState('');
+  const [scopeError, setScopeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.allSettled([
+      getSystemInfo(controller.signal),
+      listProviders(controller.signal),
+    ]).then(([infoResult, providersResult]) => {
+      if (controller.signal.aborted) return;
+      if (infoResult.status === 'fulfilled') setSystemInfo(infoResult.value);
+      if (providersResult.status === 'fulfilled') setProviders(providersResult.value);
+    });
+    return () => controller.abort();
+  }, []);
+
+  const providerList = providers ?? [];
+  const capabilityState = resolveChatCapability({
+    ragSupported: systemInfo?.capabilities.rag_chat !== false,
+    providersKnown: providers !== null,
+    hasChatProvider: providerList.some((provider) => provider.capabilities.includes('chat')),
+    hasEmbeddingProvider: providerList.some((provider) =>
+      provider.capabilities.includes('embedding')
+    ),
+  });
+  const canAsk = capabilityState === 'ready';
+  const capabilityMessage =
+    capabilityState === 'rag_unavailable'
+      ? t('后端未启用 RAG 检索能力（缺少向量检索依赖），当前无法进行带引用的文献问答。')
+      : capabilityState === 'missing_both'
+        ? t('后端已支持文献问答，但尚未配置对话模型（Chat）与向量模型（Embedding）。')
+        : capabilityState === 'missing_chat'
+          ? t('后端已支持文献问答，但尚未配置对话模型（Chat）。')
+          : capabilityState === 'missing_embedding'
+            ? t('后端已支持文献问答，但尚未配置向量模型（Embedding），文档尚未建立向量索引。')
+            : '';
 
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -107,6 +162,9 @@ const PdfChatPanel: React.FC = () => {
     abortRef.current?.abort();
     abortRef.current = null;
     setDocumentTitle('');
+    setScopeMode('full');
+    setPageInput('');
+    setScopeError(null);
     if (!openDocumentId) return;
 
     let cancelled = false;
@@ -150,7 +208,13 @@ const PdfChatPanel: React.FC = () => {
 
   const handleSend = useCallback(async () => {
     const question = draft.trim();
-    if (!question || streaming || !sessionId || !openDocumentId) return;
+    if (!question || streaming || !sessionId || !openDocumentId || !canAsk) return;
+    const scope = resolvePageScope(scopeMode, currentPage, pageInput);
+    if (scope.error) {
+      setScopeError(t('页码范围格式无效，请输入如 1-3, 5'));
+      return;
+    }
+    setScopeError(null);
     setDraft('');
     setStreaming(true);
 
@@ -192,7 +256,8 @@ const PdfChatPanel: React.FC = () => {
         question,
         document_id: openDocumentId,
         language: 'auto',
-        answer_level: 'undergraduate',
+        answer_level: answerLevel,
+        ...(scope.page_scope ? { page_scope: scope.page_scope } : {}),
       },
       {
         onStart: (info) => updateAssistant({ modelName: info.model.name }),
@@ -252,7 +317,18 @@ const PdfChatPanel: React.FC = () => {
 
     abortRef.current = null;
     setStreaming(false);
-  }, [draft, openDocumentId, sessionId, streaming, t]);
+  }, [
+    answerLevel,
+    canAsk,
+    currentPage,
+    draft,
+    openDocumentId,
+    pageInput,
+    scopeMode,
+    sessionId,
+    streaming,
+    t,
+  ]);
 
   const handleStop = useCallback(() => {
     abortRef.current?.abort();
@@ -349,6 +425,27 @@ const PdfChatPanel: React.FC = () => {
           <MessageSquarePlus className="h-4 w-4" />
         </button>
       </div>
+
+      {capabilityState !== 'ready' && (
+        <div
+          role="status"
+          data-chat-capability-banner={capabilityState}
+          className="mx-3 mt-3 flex flex-col gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+        >
+          <p>{capabilityMessage}</p>
+          {capabilityState !== 'rag_unavailable' && (
+            <button
+              type="button"
+              data-open-settings-from-chat="true"
+              onClick={() => setIsSettingsOpen(true, 'model')}
+              className="inline-flex w-fit items-center gap-1 rounded-md border border-amber-300 px-2 py-1 text-[11px] font-medium hover:bg-amber-100 dark:border-amber-800 dark:hover:bg-amber-950/50"
+            >
+              <Settings className="h-3 w-3" />
+              {t('打开设置')}
+            </button>
+          )}
+        </div>
+      )}
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {creatingSession && (
@@ -500,6 +597,64 @@ const PdfChatPanel: React.FC = () => {
       </div>
 
       <div className="border-t border-neutral-200 p-2.5 dark:border-neutral-800">
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+          <label className="inline-flex items-center gap-1">
+            <span>{t('回答深度')}</span>
+            <select
+              data-answer-level="true"
+              value={answerLevel}
+              onChange={(event) => setAnswerLevel(event.target.value as AnswerLevel)}
+              disabled={!canAsk}
+              className="rounded-md border border-neutral-200 bg-white px-1.5 py-0.5 text-[11px] text-neutral-700 outline-none focus:border-fox-orange disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+            >
+              {ANSWER_LEVEL_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {t(option.labelKey)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="inline-flex items-center gap-1">
+            <span>{t('检索范围')}</span>
+            <select
+              data-page-scope="true"
+              value={scopeMode}
+              onChange={(event) => {
+                setScopeMode(event.target.value as PageScopeMode);
+                setScopeError(null);
+              }}
+              disabled={!canAsk}
+              className="rounded-md border border-neutral-200 bg-white px-1.5 py-0.5 text-[11px] text-neutral-700 outline-none focus:border-fox-orange disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+            >
+              <option value="full">{t('全文')}</option>
+              <option value="current">{t('当前页')}</option>
+              <option value="custom">{t('指定页码')}</option>
+            </select>
+          </label>
+          {scopeMode === 'current' && (
+            <span data-page-scope-current="true" className="text-[11px] text-neutral-400">
+              {t('第 {page} 页', { page: currentPage })}
+            </span>
+          )}
+          {scopeMode === 'custom' && (
+            <input
+              data-page-scope-input="true"
+              value={pageInput}
+              onChange={(event) => {
+                setPageInput(event.target.value);
+                setScopeError(null);
+              }}
+              placeholder={t('例如：1-3, 5')}
+              disabled={!canAsk}
+              className="w-28 rounded-md border border-neutral-200 bg-white px-1.5 py-0.5 text-[11px] text-neutral-700 outline-none focus:border-fox-orange disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+            />
+          )}
+        </div>
+        {scopeError && (
+          <p role="alert" className="mb-1.5 text-[11px] text-red-600 dark:text-red-400">
+            {scopeError}
+          </p>
+        )}
         <div className="flex items-end gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50/60 px-2.5 py-2 focus-within:border-fox-orange dark:border-neutral-700 dark:bg-neutral-900/40">
           <textarea
             ref={inputRef}
@@ -513,7 +668,7 @@ const PdfChatPanel: React.FC = () => {
             }}
             rows={2}
             placeholder={t('就这篇文档提问…')}
-            disabled={!sessionId || creatingSession || Boolean(sessionError)}
+            disabled={!sessionId || creatingSession || Boolean(sessionError) || !canAsk}
             className="min-h-[2.5rem] flex-1 resize-none bg-transparent text-xs text-neutral-800 outline-none placeholder:text-neutral-400 disabled:opacity-60 dark:text-neutral-100"
           />
           {streaming ? (
@@ -529,7 +684,7 @@ const PdfChatPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleSend()}
-              disabled={!draft.trim() || !sessionId || creatingSession}
+              disabled={!draft.trim() || !sessionId || creatingSession || !canAsk}
               title={t('发送')}
               className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-fox-orange text-white hover:bg-fox-darkOrange disabled:opacity-40"
             >

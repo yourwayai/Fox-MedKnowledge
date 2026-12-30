@@ -31,6 +31,7 @@ Fox-MedKnowledge is built on top of [`yourwayai/fox`](https://github.com/yourway
 - [x] Synthetic chemistry evaluation set + layered RDKit InChIKey evaluation harness; DECIMER 3.0.0 / MolScribe code & weight license verification and DECIMER CPU benchmark (see ADR-0004)
 - [x] Structure pins + verification drawer UI (source labels, RDKit SVG preview, manual SMILES correction, quick SMILES check, Ask-AI hand-off)
 - [x] CI `compose-smoke` job: real Docker Compose full-stack smoke (Nginx + API + worker + PostgreSQL + Redis + Qdrant + MinIO)
+- [x] Sprint 4 UI closure: lazy Study Notes modal (list/search/delete/open in MarkdownReader), PDF Q&A answer level + page scope controls, capability hints for missing providers/OCSR; security regression + dependency audit; CI Actions upgraded to Node 24 releases
 
 ### Architecture
 
@@ -117,6 +118,7 @@ Fox-MedKnowledge 基于开源项目 [`yourwayai/fox`](https://github.com/yourway
 - [x] Sprint 3（核心化学闭环）：启发式结构候选检测、RDKit 校验与 2D SVG 渲染、Structures API（人工修正保留原始 SMILES 与修订记录）、PdfReader 结构 Pins 与核验抽屉、可选 OCSR 适配器骨架（默认禁用，见 ADR-0004）
 - [x] Sprint 3（第二段）：合成化学评估集与分层 RDKit 评估脚本（InChIKey 连通性/立体化学分层匹配 + 候选检测 precision/recall）、DECIMER / MolScribe 代码与权重许可证核验、DECIMER 3.0.0 CPU 实测（ADR-0004）
 - [x] CI `compose-smoke`：真实 Docker Compose 全栈冒烟（Nginx + API + Worker + PostgreSQL + Redis + Qdrant + MinIO）
+- [x] Sprint 4 前半：最小 UI 收口（学习笔记列表/查看/搜索/删除并复用 `MarkdownReader`、PDF 问答 `answer_level` 与 `page_scope` 选择、Chat/OCSR 能力提示）；安全与回归专项（加密/畸形/超大 PDF、越权、Prompt Injection、密钥零泄漏、级联删除、固定基线）；依赖审计（npm 0 漏洞，Python 修复 cryptography/pytest，pillow 已知无修复 CVE 记录）；Actions 升至 Node 24 版本
 - [ ] Sprint 4：端到端测试、安全审计、评估集与 `v0.1.0` 发布
 
 ### 详细文档
