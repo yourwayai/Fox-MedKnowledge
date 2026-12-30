@@ -14,6 +14,10 @@ from sqlalchemy.orm import Session
 from app.adapters.ocsr.base import OCSRProvider, OCSRResult, OCSRUnavailableError
 from app.models import ChemicalStructure, DocumentAsset, DocumentPage
 from app.services.chemistry.candidate_detector import CandidateDecision
+from app.services.chemistry.sanity import (
+    SanityReport,
+    check_structure_sanity,
+)
 from app.services.chemistry.validator import (
     ChemistryValidation,
     rdkit_version,
@@ -77,6 +81,17 @@ def structure_revisions(structure: ChemicalStructure) -> list[dict[str, Any]]:
     return []
 
 
+def structure_sanity_findings(structure: ChemicalStructure) -> list[dict[str, Any]]:
+    details = structure.validation_details or {}
+    sanity = details.get("sanity")
+    if not isinstance(sanity, dict):
+        return []
+    findings = sanity.get("findings")
+    if not isinstance(findings, list):
+        return []
+    return [item for item in findings if isinstance(item, dict) and item.get("code")]
+
+
 def _utcnow_iso() -> str:
     return datetime.now(UTC).isoformat()
 
@@ -99,6 +114,7 @@ def build_structure_draft(
     decision: CandidateDecision,
     provider: OCSRProvider,
     bbox: list[float] | None = None,
+    context_text: str | None = None,
 ) -> StructureDraft:
     """Run OCSR (or the disabled provider) + RDKit on one candidate asset.
 
@@ -125,8 +141,17 @@ def build_structure_draft(
     raw_smiles = (result.raw_smiles or "").strip() or None
     ocsr_warnings = list(result.warnings)
     validation = validate_smiles(raw_smiles) if raw_smiles else None
+    sanity = (
+        check_structure_sanity(raw_smiles, context_text=context_text)
+        if validation is not None and validation.valid
+        else SanityReport()
+    )
 
-    warnings = _merge_warnings(ocsr_warnings, validation.warnings if validation else [])
+    warnings = _merge_warnings(
+        ocsr_warnings,
+        validation.warnings if validation else [],
+        sanity.warnings,
+    )
     status = "needs_review"
     if validation is not None:
         if validation.status == "invalid":
@@ -143,6 +168,8 @@ def build_structure_draft(
             )
         else:
             status = "valid"
+        if sanity.requires_review and status in {"valid", "uncertain"}:
+            status = "needs_review"
     elif not raw_smiles:
         warnings = _merge_warnings(
             warnings,
@@ -155,6 +182,7 @@ def build_structure_draft(
         "warnings": warnings,
         "rdkit": validation.details if validation else None,
         "rdkit_version": rdkit_version(),
+        "sanity": sanity.to_dict(),
         "revisions": [],
     }
     return StructureDraft(
@@ -181,10 +209,18 @@ def apply_validation(
     validation: ChemistryValidation | None,
     *,
     extra_warnings: list[str] | None = None,
+    sanity: SanityReport | None = None,
+    escalate_review: bool = False,
 ) -> None:
-    """Update RDKit-derived fields without touching raw_smiles / revisions."""
+    """Update RDKit-derived fields without touching raw_smiles / revisions.
+
+    ``sanity`` findings are stored in ``validation_details['sanity']``; when
+    ``escalate_review`` is true (raw OCSR output, not a user correction) a
+    review-level finding downgrades ``valid``/``uncertain`` to ``needs_review``.
+    """
     details = dict(structure.validation_details or {})
     base_warnings = list(details.get("ocsr_warnings") or [])
+    sanity = sanity or SanityReport()
     if validation is None:
         structure.canonical_smiles = None
         structure.isomeric_smiles = None
@@ -197,12 +233,14 @@ def apply_validation(
             base_warnings,
             ["No SMILES is available; enter or correct the SMILES manually."],
             extra_warnings or [],
+            sanity.warnings,
         )
         details.update(
             {
                 "warnings": warnings,
                 "rdkit": None,
                 "rdkit_version": rdkit_version(),
+                "sanity": sanity.to_dict(),
                 "validated_at": _utcnow_iso(),
             }
         )
@@ -221,26 +259,54 @@ def apply_validation(
         structure.validation_status = "uncertain"
     else:
         structure.validation_status = "valid"
-    warnings = _merge_warnings(base_warnings, validation.warnings, extra_warnings or [])
+    if (
+        escalate_review
+        and sanity.requires_review
+        and structure.validation_status in {"valid", "uncertain"}
+    ):
+        structure.validation_status = "needs_review"
+    warnings = _merge_warnings(
+        base_warnings,
+        validation.warnings,
+        extra_warnings or [],
+        sanity.warnings,
+    )
     details.update(
         {
             "warnings": warnings,
             "rdkit": validation.details,
             "rdkit_version": rdkit_version(),
+            "sanity": sanity.to_dict(),
             "validated_at": _utcnow_iso(),
         }
     )
     structure.validation_details = details
 
 
-def revalidate_structure(structure: ChemicalStructure) -> None:
-    """Re-run RDKit on the effective (corrected or raw) SMILES."""
+def revalidate_structure(
+    structure: ChemicalStructure, *, context_text: str | None = None
+) -> None:
+    """Re-run RDKit on the effective (corrected or raw) SMILES.
+
+    Sanity findings are always recorded; they only force ``needs_review`` when
+    the structure is still raw OCSR output (user corrections are trusted).
+    """
     smiles = effective_smiles(structure)
     if not smiles:
         apply_validation(structure, None)
         return
     validation = validate_smiles(smiles)
-    apply_validation(structure, validation)
+    sanity = (
+        check_structure_sanity(smiles, context_text=context_text)
+        if validation.valid
+        else SanityReport()
+    )
+    apply_validation(
+        structure,
+        validation,
+        sanity=sanity,
+        escalate_review=not structure.user_corrected,
+    )
 
 
 def correct_structure_smiles(
@@ -248,6 +314,7 @@ def correct_structure_smiles(
     *,
     smiles: str,
     note: str | None = None,
+    context_text: str | None = None,
 ) -> None:
     """Store a user correction separately from raw_smiles and append an audit record."""
     cleaned = (smiles or "").strip()
@@ -258,7 +325,8 @@ def correct_structure_smiles(
 
     structure.corrected_smiles = cleaned
     structure.user_corrected = True
-    apply_validation(structure, validation)
+    sanity = check_structure_sanity(cleaned, context_text=context_text)
+    apply_validation(structure, validation, sanity=sanity, escalate_review=False)
     details = dict(structure.validation_details or {})
     revisions = [item for item in details.get("revisions") or [] if isinstance(item, dict)]
     revisions.append(

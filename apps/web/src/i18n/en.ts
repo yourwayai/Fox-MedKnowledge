@@ -777,6 +777,16 @@ export const en: Record<string, string> = {
   研究生: 'Graduate',
   专家: 'Expert',
 
+  // ── Fox-MedKnowledge: post-OCSR structure sanity checks ──
+  结构合理性提示: 'Structure sanity checks',
+  金属原子: 'Metal atom',
+  '占位原子 (*)': 'Wildcard atom (*)',
+  自由基: 'Radical',
+  形式电荷: 'Formal charge',
+  非常见元素: 'Uncommon element',
+  '超长 SMILES': 'Unusually long SMILES',
+  结构提示: 'Structure note',
+
   // ── Fox-MedKnowledge: scanned PDF notice ──
   '未提取到文本块：若该 PDF 为扫描件，当前 OCR 引擎未启用（仅支持页面预览与结构候选）。': 'No text blocks were extracted. If this PDF is a scanned document, OCR is disabled in this deployment (page previews and structure candidates are still available).',
 };

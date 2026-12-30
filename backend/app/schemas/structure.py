@@ -15,6 +15,12 @@ class StructureRevisionResponse(BaseModel):
     source: str | None = None
 
 
+class StructureSanityFinding(BaseModel):
+    code: str
+    severity: str
+    message: str
+
+
 class StructureResponse(BaseModel):
     id: uuid.UUID
     document_id: uuid.UUID
@@ -36,6 +42,7 @@ class StructureResponse(BaseModel):
     molecular_weight: float | None = None
     validation_status: str
     warnings: list[str] = Field(default_factory=list)
+    sanity_findings: list[StructureSanityFinding] = Field(default_factory=list)
     revisions: list[StructureRevisionResponse] = Field(default_factory=list)
     user_corrected: bool = False
     asset_image_url: str | None = None

@@ -315,3 +315,33 @@ def test_document_without_candidates_returns_empty_structure_list(api_ctx):
     response = api_ctx.client.get(f"/api/v1/documents/{document_id}/structures")
     assert response.status_code == 200
     assert response.json() == {"items": [], "total": 0}
+
+
+def test_validate_endpoint_reports_sanity_findings_and_clears_them_after_correction(api_ctx):
+    document_id, structure_id = _seed_structure(
+        api_ctx,
+        raw_smiles=(
+            "COC1=CC(=CC=C1O)/C=C/C(=C/C(=O)/C=C/C2=CC=C(C(=C2)OC)O)/O.[Cu]"
+        ),
+        engine="decimer",
+    )
+    validated = api_ctx.client.post(f"/api/v1/structures/{structure_id}/validate")
+    assert validated.status_code == 200
+    body = validated.json()
+    # The seeded caption ("Figure 1. Aspirin") does not mention copper, so the
+    # hallucinated [Cu] forces needs_review with a structured finding.
+    assert body["validation_status"] == "needs_review"
+    assert any(
+        finding["code"] == "metal_atom" and finding["severity"] == "review"
+        for finding in body["sanity_findings"]
+    )
+    assert any("Metal atom Cu" in warning for warning in body["warnings"])
+
+    corrected = api_ctx.client.patch(
+        f"/api/v1/structures/{structure_id}", json={"smiles": ASPIRIN}
+    )
+    assert corrected.status_code == 200
+    corrected_body = corrected.json()
+    assert corrected_body["validation_status"] == "valid"
+    assert corrected_body["sanity_findings"] == []
+    assert not any("Metal atom" in warning for warning in corrected_body["warnings"])

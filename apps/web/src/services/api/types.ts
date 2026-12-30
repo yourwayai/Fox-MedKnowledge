@@ -279,6 +279,12 @@ export interface StructureRevisionInfo {
   source: string | null;
 }
 
+export interface StructureSanityFinding {
+  code: string;
+  severity: 'info' | 'warning' | 'review' | string;
+  message: string;
+}
+
 export interface StructureInfo {
   id: string;
   document_id: string;
@@ -300,6 +306,7 @@ export interface StructureInfo {
   molecular_weight: number | null;
   validation_status: StructureValidationStatus | string;
   warnings: string[];
+  sanity_findings: StructureSanityFinding[];
   revisions: StructureRevisionInfo[];
   user_corrected: boolean;
   asset_image_url: string | null;

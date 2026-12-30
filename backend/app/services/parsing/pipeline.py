@@ -21,6 +21,7 @@ from app.models import (
     Job,
 )
 from app.services.chemistry.candidate_detector import classify_chemical_candidate
+from app.services.chemistry.sanity import build_context_text
 from app.services.chemistry.structures import (
     StructureDraft,
     apply_carried_correction,
@@ -184,7 +185,9 @@ def run_parse_pdf(
         job.progress = 70
         session.commit()
         asset_records: list[tuple[uuid.UUID, int, str, list[float] | None, str | None, str]] = []
-        candidates: list[tuple[uuid.UUID, int, bytes, object, list[float] | None]] = []
+        candidates: list[
+            tuple[uuid.UUID, int, bytes, object, list[float] | None, str | None, str]
+        ] = []
         for page in parsed.pages:
             for asset in page.assets:
                 asset_id = uuid.uuid4()
@@ -198,7 +201,15 @@ def run_parse_pdf(
                 )
                 if decision.is_candidate:
                     candidates.append(
-                        (asset_id, page.page_number, asset.image_png, decision, asset.bbox)
+                        (
+                            asset_id,
+                            page.page_number,
+                            asset.image_png,
+                            decision,
+                            asset.bbox,
+                            asset.caption,
+                            page.text,
+                        )
                     )
 
         structure_drafts: list[StructureDraft] = []
@@ -207,7 +218,15 @@ def run_parse_pdf(
             job.progress = 78
             session.commit()
             ocsr_provider = build_ocsr_provider(settings)
-            for asset_id, page_number, image_png, decision, decision_bbox in candidates:
+            for (
+                asset_id,
+                page_number,
+                image_png,
+                decision,
+                decision_bbox,
+                caption,
+                page_text,
+            ) in candidates:
                 structure_drafts.append(
                     build_structure_draft(
                         page_number=page_number,
@@ -216,6 +235,7 @@ def run_parse_pdf(
                         decision=decision,  # type: ignore[arg-type]
                         provider=ocsr_provider,
                         bbox=decision_bbox,
+                        context_text=build_context_text(caption, page_text),
                     )
                 )
 

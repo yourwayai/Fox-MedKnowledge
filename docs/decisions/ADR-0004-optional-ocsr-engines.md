@@ -92,6 +92,32 @@ Notes:
   enabling; measure CPU latency/RSS on the deployment target before promoting
   it from experimental.
 
+## Post-OCSR Sanity Checks (v0.2.0, 2026-12-30)
+
+RDKit sanitisation only proves the SMILES is syntactically valid. On real
+open-access crops DECIMER produced chemistry-level errors that RDKit accepts
+(an invented `[Cu]` counter-ion, a wildcard `*` placeholder for a protein
+adduct, a dropped phenoxyl radical, a -8 charged silicate oligomer). The
+engine-agnostic post-check in `app/services/chemistry/sanity.py` runs after
+RDKit on every OCSR result (and on revalidation) and returns structured
+findings (`code`, `severity`, `message`) surfaced as `sanity_findings` in the
+structures API and in the structure drawer:
+
+- `metal_atom`: metal atom detected. If the asset caption or page text does not
+  mention the element symbol/name, severity is `review` (forces `needs_review`);
+  if mentioned, `warning`.
+- `wildcard_atom`: placeholder `*` atom → `review` (incomplete structure).
+- `radical_electron`: unpaired electrons on non-metal atoms → `review` (OCSR
+  handling of radicals is unreliable; radical *loss* cannot be detected from
+  the output alone).
+- `charged_species`: net formal charge |q| ≥ 4 → `review`, 1–3 → `warning`.
+- `uncommon_element`: elements outside common organic chemistry → `warning`.
+- `long_smiles`: > 600 characters → `review` (degenerate/polymeric output).
+
+`review` findings downgrade raw OCSR output from `valid`/`uncertain` to
+`needs_review`; user corrections are trusted and only record findings as
+warnings. No extra dependencies are required (RDKit only).
+
 ## Consequences
 
 - The core image stays light and Apache-2.0 compatible; RDKit is the only core

@@ -19,6 +19,7 @@ from app.schemas.structure import (
     StructureResponse,
 )
 from app.services.chemistry.presentation import build_structure_response
+from app.services.chemistry.sanity import build_context_text
 from app.services.chemistry.structures import (
     StructureValidationError,
     correct_structure_smiles,
@@ -56,6 +57,15 @@ def _response(
     structure: ChemicalStructure, asset: DocumentAsset | None, page_number: int
 ) -> StructureResponse:
     return build_structure_response(structure, asset, page_number)
+
+
+def _sanity_context(
+    db: Session, structure: ChemicalStructure, asset: DocumentAsset | None
+) -> str | None:
+    page_text = db.scalar(
+        select(DocumentPage.text_content).where(DocumentPage.id == structure.page_id)
+    )
+    return build_context_text(asset.caption if asset is not None else None, page_text)
 
 
 @router.post("/parse", response_model=StructureParseResponse)
@@ -96,7 +106,7 @@ def validate_structure(
     structure_id: uuid.UUID, db: DbSession, user_id: CurrentUserId
 ) -> StructureResponse:
     structure, asset, page_number = _get_owned_structure(db, user_id, structure_id)
-    revalidate_structure(structure)
+    revalidate_structure(structure, context_text=_sanity_context(db, structure, asset))
     db.commit()
     db.refresh(structure)
     return _response(structure, asset, page_number)
@@ -111,7 +121,12 @@ def correct_structure(
 ) -> StructureResponse:
     structure, asset, page_number = _get_owned_structure(db, user_id, structure_id)
     try:
-        correct_structure_smiles(structure, smiles=payload.smiles, note=payload.note)
+        correct_structure_smiles(
+            structure,
+            smiles=payload.smiles,
+            note=payload.note,
+            context_text=_sanity_context(db, structure, asset),
+        )
     except StructureValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.message) from None
     db.commit()

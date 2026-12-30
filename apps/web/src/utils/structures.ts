@@ -42,11 +42,39 @@ export function structureSourceTags(structure: StructureInfo): StructureSourceTa
   return tags;
 }
 
+export type StructureSanityTone = 'warning' | 'review';
+
+export function structureSanityTone(severity: string): StructureSanityTone {
+  return severity === 'review' ? 'review' : 'warning';
+}
+
+/** i18n key for a backend sanity finding code (see services/chemistry/sanity.py). */
+export function structureSanityLabelKey(code: string): string {
+  switch (code) {
+    case 'metal_atom':
+      return '金属原子';
+    case 'wildcard_atom':
+      return '占位原子 (*)';
+    case 'radical_electron':
+      return '自由基';
+    case 'charged_species':
+      return '形式电荷';
+    case 'uncommon_element':
+      return '非常见元素';
+    case 'long_smiles':
+      return '超长 SMILES';
+    default:
+      return '结构提示';
+  }
+}
+
 export function isStructureRenderable(structure: StructureInfo): boolean {
   return Boolean(
     structure.rendered_image_url &&
       structure.effective_smiles &&
-      (structure.validation_status === 'valid' || structure.validation_status === 'uncertain')
+      (structure.validation_status === 'valid' ||
+        structure.validation_status === 'uncertain' ||
+        structure.validation_status === 'needs_review')
   );
 }
 

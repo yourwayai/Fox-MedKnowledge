@@ -2428,6 +2428,7 @@ ${'后续内容 '.repeat(100)}
         molecular_weight: 180.159,
         validation_status: 'valid',
         warnings: [],
+        sanity_findings: [],
         revisions: [],
         user_corrected: false,
         asset_image_url: '/api/v1/documents/d1/assets/a1/image',
@@ -2464,9 +2465,21 @@ ${'后续内容 '.repeat(100)}
       assert.equal(helpers.structureStatusLabelKey('needs_review'), '待核验');
       assert.equal(helpers.isStructureRenderable(base), true);
       assert.equal(
+        helpers.isStructureRenderable({ ...base, validation_status: 'needs_review' }),
+        true
+      );
+      assert.equal(
         helpers.isStructureRenderable({ ...base, validation_status: 'invalid' }),
         false
       );
+      assert.equal(helpers.structureSanityTone('review'), 'review');
+      assert.equal(helpers.structureSanityTone('warning'), 'warning');
+      assert.equal(helpers.structureSanityTone('info'), 'warning');
+      assert.equal(helpers.structureSanityLabelKey('metal_atom'), '金属原子');
+      assert.equal(helpers.structureSanityLabelKey('wildcard_atom'), '占位原子 (*)');
+      assert.equal(helpers.structureSanityLabelKey('radical_electron'), '自由基');
+      assert.equal(helpers.structureSanityLabelKey('charged_species'), '形式电荷');
+      assert.equal(helpers.structureSanityLabelKey('unknown_code'), '结构提示');
       const question = helpers.buildStructureQuestion(base);
       assert.ok(question.includes('SMILES: CC(=O)Oc1ccccc1C(=O)O'));
       assert.ok(question.includes('formula: C9H8O4'));
@@ -2503,6 +2516,10 @@ ${'后续内容 '.repeat(100)}
         'RDKit 计算',
         '用户已修正',
         'SMILES 解析成功不代表与原图完全一致，请结合原始裁剪图核对。',
+        'data-structure-sanity',
+        'data-structure-sanity-finding',
+        'structureSanityLabelKey',
+        '结构合理性提示',
       ]) {
         assert.ok(drawer.includes(marker), `StructureDrawer must include ${marker}`);
       }

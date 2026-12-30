@@ -26,6 +26,8 @@ import type { StructureInfo, StructureParseResult } from '../../services/api/typ
 import { usePdfWorkspaceStore } from '../../store/pdfWorkspaceStore';
 import {
   buildStructureQuestion,
+  structureSanityLabelKey,
+  structureSanityTone,
   structureSourceTags,
   structureStatusLabelKey,
   structureStatusTone,
@@ -135,6 +137,9 @@ const StructureDrawer: React.FC<StructureDrawerProps> = ({ structure, onClose })
   const tags = structureSourceTags(structure);
   const cropUrl =
     structure.asset_image_url || assetImageUrl(structure.document_id, structure.asset_id);
+  const sanityFindings = structure.sanity_findings || [];
+  const sanityMessages = new Set(sanityFindings.map((finding) => finding.message));
+  const otherWarnings = structure.warnings.filter((warning) => !sanityMessages.has(warning));
   const saving = correctMutation.isPending;
   const validating = validateMutation.isPending;
 
@@ -274,6 +279,41 @@ const StructureDrawer: React.FC<StructureDrawerProps> = ({ structure, onClose })
           </p>
         )}
 
+        {sanityFindings.length > 0 && (
+          <section
+            data-structure-sanity="true"
+            className="space-y-1.5 rounded-lg border border-orange-200 bg-orange-50/80 px-2.5 py-2 dark:border-orange-900/50 dark:bg-orange-950/20"
+          >
+            <p className="flex items-center gap-1 text-[11px] font-semibold text-orange-800 dark:text-orange-200">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              {t('结构合理性提示')}
+            </p>
+            <ul className="space-y-1">
+              {sanityFindings.map((finding, index) => (
+                <li
+                  key={`${finding.code}-${index}`}
+                  data-structure-sanity-finding={finding.code}
+                  data-sanity-tone={structureSanityTone(finding.severity)}
+                  className="text-[11px] leading-snug"
+                >
+                  <span
+                    className={`mr-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      structureSanityTone(finding.severity) === 'review'
+                        ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-200'
+                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
+                    }`}
+                  >
+                    {t(structureSanityLabelKey(finding.code))}
+                  </span>
+                  <span className="text-orange-900/90 dark:text-orange-100/90">
+                    {finding.message}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="space-y-2 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-800">
           <h4 className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200">
             <ScanSearch className="h-3.5 w-3.5 text-neutral-400" />
@@ -328,13 +368,13 @@ const StructureDrawer: React.FC<StructureDrawerProps> = ({ structure, onClose })
             <Field label={t('InChIKey')} mono selectable value={structure.inchikey || '—'} />
             <Field label={t('校验状态')} value={<StatusBadge status={structure.validation_status} />} />
           </dl>
-          {structure.warnings.length > 0 && (
+          {otherWarnings.length > 0 && (
             <div className="space-y-1">
               <p className="text-[10px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
                 {t('警告')}
               </p>
               <ul className="list-disc space-y-1 pl-4 text-[11px] leading-snug text-amber-700 dark:text-amber-300">
-                {structure.warnings.map((warning, index) => (
+                {otherWarnings.map((warning, index) => (
                   <li key={index}>{warning}</li>
                 ))}
               </ul>

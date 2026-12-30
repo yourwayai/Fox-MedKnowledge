@@ -8,10 +8,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import ChemicalStructure, DocumentAsset, DocumentPage
-from app.schemas.structure import StructureResponse, StructureRevisionResponse
+from app.schemas.structure import (
+    StructureResponse,
+    StructureRevisionResponse,
+    StructureSanityFinding,
+)
 from app.services.chemistry.structures import (
     effective_smiles,
     structure_revisions,
+    structure_sanity_findings,
     structure_warnings,
 )
 from app.services.chemistry.validator import svg_cache_version
@@ -23,7 +28,14 @@ def build_structure_response(
     page_number: int,
 ) -> StructureResponse:
     effective = effective_smiles(structure)
-    can_render = effective is not None and structure.validation_status in {"valid", "uncertain"}
+    # ``needs_review`` can still carry a syntactically valid SMILES (e.g. an OCSR
+    # output flagged by the sanity checks); rendering it lets the user compare the
+    # 2D structure with the source crop.
+    can_render = effective is not None and structure.validation_status in {
+        "valid",
+        "uncertain",
+        "needs_review",
+    }
     rendered_url = (
         f"/api/v1/structures/{structure.id}/image?v={svg_cache_version(effective)}"
         if can_render
@@ -62,6 +74,14 @@ def build_structure_response(
         ),
         validation_status=structure.validation_status,
         warnings=structure_warnings(structure),
+        sanity_findings=[
+            StructureSanityFinding(
+                code=str(item.get("code") or ""),
+                severity=str(item.get("severity") or "warning"),
+                message=str(item.get("message") or ""),
+            )
+            for item in structure_sanity_findings(structure)
+        ],
         revisions=revisions,
         user_corrected=structure.user_corrected,
         asset_image_url=(
